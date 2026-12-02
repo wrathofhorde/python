@@ -14,18 +14,18 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "data" / "teams.json"
 
-# (연고지 팀명, 약칭, 내부용 팀 컬러)
+# (연고지 팀명, 약칭, 내부용 팀 컬러, 감독 성향: 공격형 / 균형형 / 수비형 — engine/team.py의 MANAGER_STYLES)
 TEAM_POOL = [
-    ("서울 호크스", "호크스", "#1E5AA8"),
-    ("부산 웨일즈", "웨일즈", "#C8102E"),
-    ("인천 마린즈", "마린즈", "#0B2545"),
-    ("대구 블레이즈", "블레이즈", "#F26B21"),
-    ("광주 피닉스", "피닉스", "#6A1B9A"),
-    ("대전 스타즈", "스타즈", "#2E7D32"),
-    ("수원 나이츠", "나이츠", "#37474F"),
-    ("울산 샤크스", "샤크스", "#00838F"),
-    ("청주 레인저스", "레인저스", "#8D6E63"),
-    ("제주 오션스", "오션스", "#0288D1"),
+    ("서울 호크스", "호크스", "#1E5AA8", "균형형"),
+    ("부산 웨일즈", "웨일즈", "#C8102E", "수비형"),
+    ("인천 마린즈", "마린즈", "#0B2545", "공격형"),
+    ("대구 블레이즈", "블레이즈", "#F26B21", "균형형"),
+    ("광주 피닉스", "피닉스", "#6A1B9A", "공격형"),
+    ("대전 스타즈", "스타즈", "#2E7D32", "수비형"),
+    ("수원 나이츠", "나이츠", "#37474F", "균형형"),
+    ("울산 샤크스", "샤크스", "#00838F", "공격형"),
+    ("청주 레인저스", "레인저스", "#8D6E63", "수비형"),
+    ("제주 오션스", "오션스", "#0288D1", "균형형"),
 ]
 
 SURNAMES = list("김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진나지엄채원천방공현")
@@ -145,7 +145,7 @@ def make_pool(seed: int) -> list[dict]:
     teams = []
     pit_adjs = []
     bat_adjs = []
-    for full, short, color in TEAM_POOL:
+    for full, short, color, manager in TEAM_POOL:
         bat_adj = rng.gauss(0, 3)  # 팀 전력 차이
         pit_adj = rng.gauss(0, 3)
         pit_adjs.append(pit_adj)
@@ -164,7 +164,7 @@ def make_pool(seed: int) -> list[dict]:
                 "stamina": clamp(60 + rng.gauss(0, 8)),
                 "role": "SP",
             })
-        teams.append({"name": full, "short": short, "color": color, "rotation": rotation, "lineup": lineup})
+        teams.append({"name": full, "short": short, "color": color, "manager": manager, "rotation": rotation, "lineup": lineup})
 
     # 불펜은 별도 난수로 만들어, 불펜 구성을 바꿔도 기존 타자·선발이 그대로 유지되게 한다
     rng2 = random.Random(seed + 1)

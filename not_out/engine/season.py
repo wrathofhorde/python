@@ -10,7 +10,7 @@ from .farm import build_squad
 from .game import Game
 from .player import Batter, Pitcher
 from .stats import BattingLine, PitchingLine
-from .team import KEY_BAT_EXEMPT, KEY_FIELDING, KEY_POSITIONS, Team, key_exempt
+from .team import KEY_FIELDING, KEY_POSITIONS, MANAGER_STYLES, Team
 
 QUALIFY_PA_PER_GAME = 3.1  # 규정타석: 팀 경기 수 × 3.1
 QUALIFY_IP_PER_GAME = 1.0  # 규정이닝: 팀 경기 수 × 1.0
@@ -565,14 +565,27 @@ class Season:
         order = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"]
         out.append("  [수비 위치별 실책]")
         out.append("    " + "  ".join(f"{k} {self.errors_by_pos.get(k, 0)}" for k in order))
-        key = [(b, pos) for t in self.teams for b, pos in zip(t.starters, t.slot_positions) if pos in KEY_POSITIONS]
-        short = [(b, pos) for b, pos in key if b.fielding < KEY_FIELDING]
+        key = [(t, b, pos) for t in self.teams for b, pos in zip(t.starters, t.slot_positions) if pos in KEY_POSITIONS]
+        short = [x for x in key if x[1].fielding < KEY_FIELDING]
         out.append(f"  [센터라인(2루수·유격수·중견수) 주전 {len(key)}명 — 시즌 종료 시점]")
-        out.append(f"    수비력 평균 {sum(b.fielding for b, _ in key) / max(1, len(key)):.1f}, 기준({KEY_FIELDING}) 미달 {len(short)}명"
-                   f" (그중 타격 평균 {KEY_BAT_EXEMPT} 이상이라 수비력을 보지 않는 선수 {sum(1 for b, _ in short if key_exempt(b))}명)")
-        for b, pos in sorted(short, key=lambda x: x[0].fielding):
-            out.append(f"    {ljust(b.name, 8)}{ljust(self.player_team[b].short, 10)}{ljust(pos, 3)} 수비력 {b.fielding:>2}"
+        out.append(f"    수비력 평균 {sum(b.fielding for _, b, _ in key) / max(1, len(key)):.1f}, 기준({KEY_FIELDING}) 미달 {len(short)}명"
+                   f" (그중 감독이 타격을 보고 수비력을 따지지 않는 선수 {sum(1 for t, b, _ in short if t.key_exempt(b))}명)")
+        for t, b, pos in sorted(short, key=lambda x: x[1].fielding):
+            out.append(f"    {ljust(b.name, 8)}{ljust(t.short, 10)}{ljust(t.manager, 8)}{ljust(pos, 3)} 수비력 {b.fielding:>2}"
                        f"  타격 평균 {b.value / 3:.1f}  {bl[b].games:>3}경기  실책 {bl[b].e:>2}  OPS {bl[b].ops:.3f}")
+        out.append("  [감독 성향별 — 센터라인 주전 평균과 팀 성적]")
+        for name, st in MANAGER_STYLES.items():
+            teams = [t for t in self.teams if t.manager == name]
+            if not teams:
+                continue
+            mine = [b for t, b, _ in key if t in teams]
+            g = max(1, sum(self.standings[t].games for t in teams))
+            out.append(f"    {ljust(name, 8)}{len(teams)}팀  타격 평균 {sum(b.value for b in mine) / 3 / len(mine):.1f}"
+                       f"  수비력 {sum(b.fielding for b in mine) / len(mine):.1f}"
+                       f"  경기당 실책 {sum(self.errors[t] for t in teams) / g:.2f}"
+                       f"  득점 {sum(self.standings[t].rs for t in teams) / g:.2f}  실점 {sum(self.standings[t].ra for t in teams) / g:.2f}"
+                       f"  승률 {sum(self.standings[t].w for t in teams) / max(1, sum(self.standings[t].w + self.standings[t].l for t in teams)):.3f}"
+                       f"  ({', '.join(t.short for t in teams)})")
         away = sum(1 for t in self.teams for b, pos in zip(t.starters, t.slot_positions) if pos != "DH" and b.position != pos)
         out.append(f"  주 포지션이 아닌 자리를 맡은 주전 {away}명 (시즌 종료 시점, 수비력 -8 적용)")
         return "\n".join(out)

@@ -3,6 +3,7 @@
   "name": "서울 호크스",
   "short": "호크스",
   "color": "#1E5AA8",
+  "manager": "균형형",
   "rotation": [
    {
     "name": "노준혁",
@@ -941,6 +942,7 @@
   "name": "부산 웨일즈",
   "short": "웨일즈",
   "color": "#C8102E",
+  "manager": "수비형",
   "rotation": [
    {
     "name": "유도훈",
@@ -1885,6 +1887,7 @@
   "name": "인천 마린즈",
   "short": "마린즈",
   "color": "#0B2545",
+  "manager": "공격형",
   "rotation": [
    {
     "name": "최승민",
@@ -2824,6 +2827,7 @@
   "name": "대구 블레이즈",
   "short": "블레이즈",
   "color": "#F26B21",
+  "manager": "균형형",
   "rotation": [
    {
     "name": "홍현우",
@@ -3762,6 +3766,7 @@
   "name": "광주 피닉스",
   "short": "피닉스",
   "color": "#6A1B9A",
+  "manager": "공격형",
   "rotation": [
    {
     "name": "차준혁",
@@ -4701,6 +4706,7 @@
   "name": "대전 스타즈",
   "short": "스타즈",
   "color": "#2E7D32",
+  "manager": "수비형",
   "rotation": [
    {
     "name": "나태민",
@@ -5646,6 +5652,7 @@
   "name": "수원 나이츠",
   "short": "나이츠",
   "color": "#37474F",
+  "manager": "균형형",
   "rotation": [
    {
     "name": "천태민",
@@ -6583,6 +6590,7 @@
   "name": "울산 샤크스",
   "short": "샤크스",
   "color": "#00838F",
+  "manager": "공격형",
   "rotation": [
    {
     "name": "송시현",
@@ -7526,6 +7534,7 @@
   "name": "청주 레인저스",
   "short": "레인저스",
   "color": "#8D6E63",
+  "manager": "수비형",
   "rotation": [
    {
     "name": "조상우",
@@ -8461,6 +8470,7 @@
   "name": "제주 오션스",
   "short": "오션스",
   "color": "#0288D1",
+  "manager": "균형형",
   "rotation": [
    {
     "name": "허도현",

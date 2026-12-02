@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .player import Batter, Pitcher
-from .team import KEY_POSITIONS, SKIP_AT, Team, lineup_value
+from .team import KEY_POSITIONS, SKIP_AT, Team
 
 if TYPE_CHECKING:
     from .season import Season
@@ -108,7 +108,7 @@ def manage(team: Team, day: int, season: "Season") -> list[Move]:
         cands = [b for b in team.farm_batters if b.group == down.group and ready(b)]
         same = [b for b in cands if b.position == down.position]
         if same:  # 센터라인이면 수비 감점을 반영해 고른다
-            return max(same, key=lambda b: lineup_value(b, b.position) + farm_bonus(b))
+            return max(same, key=lambda b: team.lineup_value(b, b.position) + farm_bonus(b))
         return best(cands)
 
     def execute(down, up, kind: str, note: str = "") -> None:
@@ -187,18 +187,21 @@ def manage(team: Team, day: int, season: "Season") -> list[Move]:
         if up and st.pa >= need * patience(b, up):
             execute(b, up, "부진", f"OPS {st.ops:.3f}")
 
-    # 4) 수비 보강: 센터라인 주전이 수비 감점을 받고 있고, 2군에 더 나은 그 포지션 선수가 있으면 올린다.
+    # 4) 수비 보강: 센터라인 주전이 수비 감점을 받고 있거나 2군 선수가 수비 가점을 받을 때,
+    #    감독의 평가로 2군의 그 포지션 선수가 더 나으면 올린다.
     #    내려가는 선수는 같은 포지션 그룹의 벤치에서 기량이 가장 낮은 선수 (없으면 그 주전)
     for starter, pos in zip(list(team.starters), team.slot_positions):
         if full():
             break
-        if pos not in KEY_POSITIONS or starter.position != pos or lineup_value(starter, pos) >= starter.value:
+        if pos not in KEY_POSITIONS or starter.position != pos:
             continue
         cands = [b for b in team.farm_batters if b.position == pos and ready(b)]
         if not cands:
             continue
-        up = max(cands, key=lambda b: lineup_value(b, pos) + farm_bonus(b))
-        if lineup_value(up, pos) + farm_bonus(up) < lineup_value(starter, pos) + DEFENSE_MARGIN:
+        up = max(cands, key=lambda b: team.lineup_value(b, pos) + farm_bonus(b))
+        if team.lineup_value(starter, pos) >= starter.value and team.lineup_value(up, pos) <= up.value:
+            continue  # 수비력이 평가에 영향을 주지 않는 비교는 부진·휴식 판단에 맡긴다
+        if team.lineup_value(up, pos) + farm_bonus(up) < team.lineup_value(starter, pos) + DEFENSE_MARGIN:
             continue
         bench = [b for b in team.bench if b.group == starter.group]
         down = min(bench, key=lambda b: b.value) if bench else starter

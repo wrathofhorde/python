@@ -27,25 +27,26 @@ FARM_DAILY_RECOVERY = 1.2  # 2군에서 하루에 회복하는 시즌 체력
 TRAVEL_RECOVERY = 0.6  # 이동일의 회복량 배율 (투수의 경기 피로·시즌 체력, 쉬는 타자의 시즌 체력)
 TRAVEL_DRAIN = 1.3  # 이동일에 출장한 타자의 시즌 체력 소모 배율
 
-# ---- 센터라인 수비 ----
+# ---- 센터라인 수비와 감독 성향 ----
 # 2루수·유격수·중견수는 수비 비중이 커서, 주전을 고를 때 수비력이 기준에 못 미치면 타격 기량에서 깎아 본다.
-# 타격이 충분히 좋으면 수비력을 따지지 않고 기용한다
+# 타격이 충분히 좋으면 수비력을 따지지 않고 기용한다. 얼마나 깎고 어디서부터 봐주는지는 감독 성향에 달렸다
 KEY_POSITIONS = ("2B", "SS", "CF")
 KEY_FIELDING = 50  # 기준 수비력
-KEY_BAT_EXEMPT = 52  # 타격 능력치 평균(컨택·파워·선구안)이 이 이상이면 수비력을 보지 않는다
-KEY_FIELDING_WEIGHT = 0.5  # 기준보다 수비력이 1 모자랄 때마다 타격 능력치 평균을 이만큼 낮춰 본다
 
 
-def key_exempt(b: Batter) -> bool:
-    """타격만으로 센터라인 주전을 맡길 만한 선수인지."""
-    return b.value / 3 >= KEY_BAT_EXEMPT
+@dataclass(frozen=True)
+class ManagerStyle:
+    short_weight: float  # 기준보다 수비력이 1 모자랄 때마다 타격 능력치 평균을 이만큼 낮춰 본다
+    bat_exempt: float  # 타격 능력치 평균(컨택·파워·선구안)이 이 이상이면 수비력 부족을 따지지 않는다
+    plus_weight: float  # 기준보다 수비력이 1 높을 때마다 타격 능력치 평균을 이만큼 높여 본다
 
 
-def lineup_value(b: Batter, pos: str) -> float:
-    """pos 자리의 주전을 고를 때 감독이 보는 기량 (능력치 합계 단위)."""
-    if pos in KEY_POSITIONS and not key_exempt(b):
-        return b.value - 3 * KEY_FIELDING_WEIGHT * max(0, KEY_FIELDING - b.fielding)
-    return b.value
+MANAGER_STYLES = {
+    "공격형": ManagerStyle(short_weight=0.2, bat_exempt=49, plus_weight=0.0),  # 수비가 조금 모자라도 잘 치는 선수
+    "균형형": ManagerStyle(short_weight=0.5, bat_exempt=52, plus_weight=0.0),
+    "수비형": ManagerStyle(short_weight=0.9, bat_exempt=56, plus_weight=0.3),  # 수비가 좋은 선수를 먼저
+}
+DEFAULT_MANAGER = "균형형"
 
 
 # ---- 불펜 분류 ----
@@ -65,6 +66,7 @@ class Team:
     bench: list[Batter] = field(default_factory=list)
     farm_batters: list[Batter] = field(default_factory=list)  # 2군
     farm_pitchers: list[Pitcher] = field(default_factory=list)
+    manager: str = DEFAULT_MANAGER  # 감독 성향: 공격형 / 균형형 / 수비형
     starters: list[Batter] = field(init=False)  # 타순별 주전 9명
     slot_positions: list[str] = field(init=False)  # 타순별 수비 위치 (선수가 바뀌어도 고정)
     bench_today: list[Batter] = field(init=False)  # 오늘 아직 안 나온 벤치
@@ -179,6 +181,24 @@ class Team:
         up.fatigue = 0
         self.reorder_batters()
 
+    @property
+    def style(self) -> ManagerStyle:
+        return MANAGER_STYLES[self.manager]
+
+    def key_exempt(self, b: Batter) -> bool:
+        """이 감독이 타격만 보고 센터라인 주전을 맡길 만한 선수인지."""
+        return b.value / 3 >= self.style.bat_exempt
+
+    def lineup_value(self, b: Batter, pos: str) -> float:
+        """pos 자리의 주전을 고를 때 감독이 보는 기량 (능력치 합계 단위)."""
+        if pos not in KEY_POSITIONS:
+            return b.value
+        st = self.style
+        v = b.value + 3 * st.plus_weight * max(0, b.fielding - KEY_FIELDING)
+        if not self.key_exempt(b):
+            v -= 3 * st.short_weight * max(0, KEY_FIELDING - b.fielding)
+        return v
+
     def reorder_batters(self) -> None:
         """자리마다 그 포지션이 주 포지션인 선수 중 기량이 가장 좋은 선수를 주전으로 세운다.
         2루수·유격수·중견수 자리는 수비력이 기준에 못 미치는 만큼 기량을 낮춰 본다 (lineup_value).
@@ -193,7 +213,7 @@ class Team:
             for i in slots:
                 pos = self.slot_positions[i]
                 fits = [b for b in left if b.position == pos != "DH"]
-                fit = max(fits, key=lambda b: lineup_value(b, pos)) if fits else None  # 같으면 기량 순
+                fit = max(fits, key=lambda b: self.lineup_value(b, pos)) if fits else None  # 같으면 기량 순
                 if fit:
                     starters[i] = fit
                     left.remove(fit)
@@ -320,6 +340,7 @@ class Team:
             name=d["name"],
             short=d["short"],
             color=d.get("color", "#888888"),
+            manager=d.get("manager", DEFAULT_MANAGER),
             lineup=[Batter(**b) for b in d["lineup"]],  # JSON의 lineup은 주전 9명
             rotation=[Pitcher(**p) for p in d["rotation"]],
             bullpen=[Pitcher(**p) for p in d["bullpen"]],
