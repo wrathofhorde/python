@@ -67,6 +67,7 @@ class Team:
     farm_batters: list[Batter] = field(default_factory=list)  # 2군
     farm_pitchers: list[Pitcher] = field(default_factory=list)
     manager: str = DEFAULT_MANAGER  # 감독 성향: 공격형 / 균형형 / 수비형
+    slots: list[str] | None = None  # 타순별 수비 위치. 없으면 lineup 선수들의 주 포지션
     starters: list[Batter] = field(init=False)  # 타순별 주전 9명
     slot_positions: list[str] = field(init=False)  # 타순별 수비 위치 (선수가 바뀌어도 고정)
     bench_today: list[Batter] = field(init=False)  # 오늘 아직 안 나온 벤치
@@ -84,7 +85,7 @@ class Team:
     def __post_init__(self) -> None:
         self.pitcher = self.rotation[0]
         self.starters = list(self.lineup)
-        self.slot_positions = [b.position for b in self.starters]
+        self.slot_positions = list(self.slots) if self.slots else [b.position for b in self.starters]
         self.bench_today = list(self.bench)
         self.rotation_order = list(self.rotation)
         self._initial = (
@@ -341,6 +342,7 @@ class Team:
             short=d["short"],
             color=d.get("color", "#888888"),
             manager=d.get("manager", DEFAULT_MANAGER),
+            slots=d.get("slots"),
             lineup=[Batter(**b) for b in d["lineup"]],  # JSON의 lineup은 주전 9명
             rotation=[Pitcher(**p) for p in d["rotation"]],
             bullpen=[Pitcher(**p) for p in d["bullpen"]],
@@ -348,6 +350,20 @@ class Team:
             farm_batters=[Batter(**b) for b in farm.get("batters", [])],
             farm_pitchers=[Pitcher(**p) for p in farm.get("pitchers", [])],
         )
+
+
+    def to_dict(self) -> dict:
+        """지금 명단을 from_dict가 읽는 형태로 (다음 시즌으로 넘기거나 저장할 때)."""
+        return {
+            "name": self.name, "short": self.short, "color": self.color, "manager": self.manager,
+            "slots": list(self.slot_positions),
+            "rotation": [p.to_dict() for p in self.rotation],
+            "lineup": [b.to_dict() for b in self.starters],
+            "bullpen": [p.to_dict() for p in self.bullpen],
+            "bench": [b.to_dict() for b in self.bench],
+            "farm": {"batters": [b.to_dict() for b in self.farm_batters],
+                     "pitchers": [p.to_dict() for p in self.farm_pitchers]},
+        }
 
 
 def load_teams(path: str | Path, count: int | None = None) -> list[Team]:

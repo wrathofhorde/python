@@ -10,9 +10,18 @@
 import argparse
 import json
 import random
+import sys
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "data" / "teams.json"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "teams.json"
+sys.path.insert(0, str(ROOT))
+
+# 선수 한 명을 만드는 부품(이름, 좌우, 수비력, 구종, 잠재력)은 오프시즌 신인 생성과 함께 쓰도록 엔진에 있다
+from engine.newplayer import (  # noqa: E402
+    FARM_BATTER_TEMPLATES, FARM_PITCHERS, GIVEN, GIVEN_FARM, SURNAMES, SWITCH_HITTERS,
+    batter_extras, clamp, initial_career, pitcher_extras,
+)
 
 # (연고지 팀명, 약칭, 내부용 팀 컬러, 감독 성향: 공격형 / 균형형 / 수비형 — engine/team.py의 MANAGER_STYLES)
 TEAM_POOL = [
@@ -26,21 +35,6 @@ TEAM_POOL = [
     ("울산 샤크스", "샤크스", "#00838F", "공격형"),
     ("청주 레인저스", "레인저스", "#8D6E63", "수비형"),
     ("제주 오션스", "오션스", "#0288D1", "균형형"),
-]
-
-SURNAMES = list("김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진나지엄채원천방공현")
-GIVEN = [
-    "민준", "서준", "도윤", "예준", "시우", "하준", "주원", "지호", "지후", "준우",
-    "현우", "준서", "도현", "건우", "우진", "선우", "서진", "민재", "현준", "연우",
-    "유준", "정우", "승우", "승현", "시윤", "준혁", "은우", "지환", "승민", "지훈",
-    "유찬", "윤우", "민성", "준영", "시후", "진우", "지원", "수호", "재윤", "시현",
-    "태윤", "한결", "태민", "동현", "재민", "성민", "민혁", "태양", "강민", "동혁",
-    "재현", "은찬", "시원", "태경", "준혁", "승호", "현수", "우빈", "도훈", "상우",
-]
-# 2군 선수용 추가 이름 (기존 선수 이름이 바뀌지 않도록 별도 목록으로 둔다)
-GIVEN_FARM = GIVEN + [
-    "성현", "재원", "지성", "태현", "영준", "민호", "정민", "경민", "세준", "형준",
-    "동욱", "상현", "기현", "주환", "병찬", "석진", "용준", "인호", "창민", "효준",
 ]
 
 # 타순별 성향: (컨택, 파워, 선구안, 주력) 기준값
@@ -58,10 +52,6 @@ LINEUP_SLOTS = [
 ROTATION_SIZE = 4
 
 
-def clamp(v: float) -> int:
-    return max(20, min(95, round(v)))
-
-
 BULLPEN_SIZE = 7  # 기본 불펜: 중간계투 6명 + 마무리 1명
 
 # ---- KBO 1군 엔트리: 28명 등록, 경기당 26명 출장 ----
@@ -73,14 +63,6 @@ EXTRA_RELIEVERS = 2
 # ---- 2군 37명: 투수 18 (선발 7 + 불펜 11), 포수 4, 내야수 9, 외야수 6 ----
 ORG_SIZE = 65  # KBO 구단 소속 선수 정원
 FARM_BATTERS = {"C": 4, "IF": 9, "OF": 6}
-FARM_BATTER_TEMPLATES = {
-    "C": [("C", (42, 38, 42, 30))],
-    "IF": [("2B", (48, 36, 46, 58)), ("3B", (46, 50, 44, 44)), ("SS", (47, 38, 45, 62)), ("1B", (46, 54, 45, 36))],
-    "OF": [("CF", (49, 38, 46, 66)), ("LF", (47, 52, 44, 50)), ("RF", (48, 48, 45, 54))],
-}
-# (역할, 인원, 구위, 제구, 체력) 기준값
-FARM_PITCHERS = [("SP", 7, 44, 44, 58), ("RP", 11, 45, 43, 50)]
-
 BENCH_SLOTS = [
     ("C", (44, 40, 43, 30)),
     ("2B", (51, 38, 48, 60)),
@@ -88,46 +70,6 @@ BENCH_SLOTS = [
     ("CF", (52, 40, 48, 68)),
     ("LF", (49, 56, 46, 50)),
 ]
-
-
-# ---- 좌우 ----
-LEFTY_PITCHER_RATE = 0.28
-# 왼손으로 던지는 야수는 1루수·외야수·지명타자뿐이다
-LEFT_THROW_RATE = {"1B": 0.30, "LF": 0.22, "CF": 0.22, "RF": 0.22, "DH": 0.15}
-LEFT_THROWER_BATS_RIGHT = 0.06  # 좌투우타 (드묾)
-RIGHT_THROWER_BATS_LEFT = 0.28  # 우투좌타
-SWITCH_HITTERS = 4  # 스위치 히터(우투양타) 수: 리그 전체 650명의 1% 미만
-
-# ---- 수비력: 포지션별 기준값 ----
-FIELDING_BASE = {"C": 52, "SS": 56, "2B": 54, "CF": 55, "3B": 51, "RF": 50, "LF": 47, "1B": 47, "DH": 38}
-
-# ---- 구종: 직구는 누구나, 나머지는 비중대로 뽑는다 ----
-PITCH_TYPES = {"슬라이더": 9, "체인지업": 6, "커브": 6, "포크볼": 4, "커터": 3, "투심": 3, "싱커": 2, "스플리터": 2}
-PITCH_COUNT = {"SP": 4, "RP": 3, "CL": 3}  # 기준 구종 수. 여기서 ±1
-PITCH_COUNT_SHIFT = [-1, 0, 0, 0, 1]
-
-
-def batter_extras(r: random.Random, position: str, farm: bool) -> dict:
-    throws = "L" if r.random() < LEFT_THROW_RATE.get(position, 0.0) else "R"
-    roll = r.random()
-    if throws == "L":
-        bats = "R" if roll < LEFT_THROWER_BATS_RIGHT else "L"
-    else:
-        bats = "L" if roll < RIGHT_THROWER_BATS_LEFT else "R"
-    fielding = clamp(FIELDING_BASE[position] - (3 if farm else 0) + r.gauss(0, 8))
-    return {"throws": throws, "bats": bats, "fielding": fielding}
-
-
-def pitcher_extras(r: random.Random, role: str) -> dict:
-    n = PITCH_COUNT[role] + r.choice(PITCH_COUNT_SHIFT)
-    pool = dict(PITCH_TYPES)
-    picks = []
-    for _ in range(n - 1):
-        pick = r.choices(list(pool), weights=list(pool.values()), k=1)[0]
-        del pool[pick]
-        picks.append(pick)
-    picks.sort(key=list(PITCH_TYPES).index)
-    return {"throws": "L" if r.random() < LEFTY_PITCHER_RATE else "R", "repertoire": ["직구"] + picks}
 
 
 def make_pool(seed: int) -> list[dict]:
@@ -258,6 +200,14 @@ def make_pool(seed: int) -> list[dict]:
     righties = [b for t in teams for b in t["lineup"] + t["bench"] + t["farm"]["batters"] if b["throws"] == "R"]
     for b in rng6.sample(righties, SWITCH_HITTERS):
         b["bats"] = "S"
+
+    # 잠재력과 프로 연차도 별도 난수로 부여 (기존 능력치 유지)
+    rng7 = random.Random(seed + 6)
+    for team in teams:
+        for b in team["lineup"] + team["bench"] + team["farm"]["batters"]:
+            b.update(initial_career(rng7, (b["contact"] + b["power"] + b["eye"]) / 3, b["age"]))
+        for p in team["rotation"] + team["bullpen"] + team["farm"]["pitchers"]:
+            p.update(initial_career(rng7, (p["stuff"] + p["control"]) / 2, p["age"]))
     return teams
 
 

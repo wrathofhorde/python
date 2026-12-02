@@ -1,0 +1,157 @@
+"""선수 한 명을 만드는 부품: 이름, 좌우, 수비력, 구종, 잠재력, 그리고 신인 선수.
+
+tools/make_teams.py(처음 팀 풀 생성)와 engine/offseason.py(해마다 들어오는 신인)가 함께 쓴다.
+"""
+
+import random
+
+SURNAMES = list("김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진나지엄채원천방공현")
+GIVEN = [
+    "민준", "서준", "도윤", "예준", "시우", "하준", "주원", "지호", "지후", "준우",
+    "현우", "준서", "도현", "건우", "우진", "선우", "서진", "민재", "현준", "연우",
+    "유준", "정우", "승우", "승현", "시윤", "준혁", "은우", "지환", "승민", "지훈",
+    "유찬", "윤우", "민성", "준영", "시후", "진우", "지원", "수호", "재윤", "시현",
+    "태윤", "한결", "태민", "동현", "재민", "성민", "민혁", "태양", "강민", "동혁",
+    "재현", "은찬", "시원", "태경", "준혁", "승호", "현수", "우빈", "도훈", "상우",
+]
+# 2군 선수용 추가 이름 (기존 선수 이름이 바뀌지 않도록 별도 목록으로 둔다)
+GIVEN_FARM = GIVEN + [
+    "성현", "재원", "지성", "태현", "영준", "민호", "정민", "경민", "세준", "형준",
+    "동욱", "상현", "기현", "주환", "병찬", "석진", "용준", "인호", "창민", "효준",
+]
+
+
+def clamp(v: float) -> int:
+    return max(20, min(95, round(v)))
+
+
+
+# 2군 선수 기준값. 신인은 여기서 더 낮게 시작한다
+# 포지션 그룹별 (포지션, (컨택, 파워, 선구안, 주력))
+FARM_BATTER_TEMPLATES = {
+    "C": [("C", (42, 38, 42, 30))],
+    "IF": [("2B", (48, 36, 46, 58)), ("3B", (46, 50, 44, 44)), ("SS", (47, 38, 45, 62)), ("1B", (46, 54, 45, 36))],
+    "OF": [("CF", (49, 38, 46, 66)), ("LF", (47, 52, 44, 50)), ("RF", (48, 48, 45, 54))],
+}
+# (역할, 인원, 구위, 제구, 체력) 기준값
+FARM_PITCHERS = [("SP", 7, 44, 44, 58), ("RP", 11, 45, 43, 50)]
+
+
+# ---- 좌우 ----
+LEFTY_PITCHER_RATE = 0.28
+# 왼손으로 던지는 야수는 1루수·외야수·지명타자뿐이다
+LEFT_THROW_RATE = {"1B": 0.30, "LF": 0.22, "CF": 0.22, "RF": 0.22, "DH": 0.15}
+LEFT_THROWER_BATS_RIGHT = 0.06  # 좌투우타 (드묾)
+RIGHT_THROWER_BATS_LEFT = 0.28  # 우투좌타
+SWITCH_HITTERS = 4  # 스위치 히터(우투양타) 수: 리그 전체 650명의 1% 미만
+
+# ---- 수비력: 포지션별 기준값 ----
+FIELDING_BASE = {"C": 52, "SS": 56, "2B": 54, "CF": 55, "3B": 51, "RF": 50, "LF": 47, "1B": 47, "DH": 38}
+
+# ---- 구종: 직구는 누구나, 나머지는 비중대로 뽑는다 ----
+PITCH_TYPES = {"슬라이더": 9, "체인지업": 6, "커브": 6, "포크볼": 4, "커터": 3, "투심": 3, "싱커": 2, "스플리터": 2}
+PITCH_COUNT = {"SP": 4, "RP": 3, "CL": 3}  # 기준 구종 수. 여기서 ±1
+PITCH_COUNT_SHIFT = [-1, 0, 0, 0, 1]
+
+
+def batter_extras(r: random.Random, position: str, farm: bool) -> dict:
+    throws = "L" if r.random() < LEFT_THROW_RATE.get(position, 0.0) else "R"
+    roll = r.random()
+    if throws == "L":
+        bats = "R" if roll < LEFT_THROWER_BATS_RIGHT else "L"
+    else:
+        bats = "L" if roll < RIGHT_THROWER_BATS_LEFT else "R"
+    fielding = clamp(FIELDING_BASE[position] - (3 if farm else 0) + r.gauss(0, 8))
+    return {"throws": throws, "bats": bats, "fielding": fielding}
+
+
+def pitcher_extras(r: random.Random, role: str) -> dict:
+    n = PITCH_COUNT[role] + r.choice(PITCH_COUNT_SHIFT)
+    pool = dict(PITCH_TYPES)
+    picks = []
+    for _ in range(n - 1):
+        pick = r.choices(list(pool), weights=list(pool.values()), k=1)[0]
+        del pool[pick]
+        picks.append(pick)
+    picks.sort(key=list(PITCH_TYPES).index)
+    return {"throws": "L" if r.random() < LEFTY_PITCHER_RATE else "R", "repertoire": ["직구"] + picks}
+
+
+# ---- 잠재력 ----
+# 잠재력은 타자는 컨택·파워·선구안의 평균, 투수는 구위·제구의 평균이 오를 수 있는 한계다
+PEAK_AGE = 27  # 이 나이쯤이면 잠재력에 거의 닿는다
+MAX_POTENTIAL = 90
+
+
+def initial_career(r: random.Random, overall: float, age: int) -> dict:
+    """이미 프로에 있는 선수의 잠재력과 연차. 어릴수록 더 오를 여지가 크다."""
+    room = max(0.0, r.gauss(1.4 * max(0, PEAK_AGE - age), 4.0)) if age < PEAK_AGE else 0.0
+    potential = min(MAX_POTENTIAL, round(overall + room))
+    return {"potential": max(potential, round(overall)), "pro_years": max(0, age - r.choice([19, 19, 20, 23]))}
+
+
+# ---- 신인 ----
+ROOKIE_AGES = [19, 19, 19, 20, 22, 23, 23]  # 고졸이 조금 더 많다
+COLLEGE_AGE = 22  # 이 나이 이상이면 대졸: 지금 기량은 높고 더 오를 여지는 적다
+ROOKIE_GAP = {"고졸": 8, "대졸": 4}  # 2군 기준값보다 낮게 시작하는 폭
+ROOKIE_ROOM = {"고졸": (10, 7), "대졸": (5, 5)}  # 잠재력까지 남은 폭의 (평균, 표준편차)
+ROOKIE_MIN_ROOM = 2
+_TEMPLATE = {pos: base for group in FARM_BATTER_TEMPLATES.values() for pos, base in group}
+_TEMPLATE["DH"] = _TEMPLATE["1B"]
+_PITCHER_BASE = {role: (stuff, control, stamina) for role, _, stuff, control, stamina in FARM_PITCHERS}
+
+
+def make_name(r: random.Random, used: set[str]) -> str:
+    """리그에 없는 이름을 만든다."""
+    for _ in range(1000):
+        n = r.choice(SURNAMES) + r.choice(GIVEN_FARM)
+        if n not in used:
+            break
+    used.add(n)
+    return n
+
+
+def _rookie_body(r: random.Random) -> tuple[int, str, dict]:
+    age = r.choice(ROOKIE_AGES)
+    kind = "대졸" if age >= COLLEGE_AGE else "고졸"
+    return age, kind, {"age": age, "durability": max(20, min(90, round(r.gauss(50, 13)))), "pro_years": 0}
+
+
+def _potential(r: random.Random, overall: float, kind: str) -> int:
+    mean, sd = ROOKIE_ROOM[kind]
+    return min(MAX_POTENTIAL, round(overall + max(ROOKIE_MIN_ROOM, r.gauss(mean, sd))))
+
+
+def rookie_batter(r: random.Random, position: str, used: set[str]) -> dict:
+    age, kind, body = _rookie_body(r)
+    gap = ROOKIE_GAP[kind]
+    c, p, e, sp = (clamp(b - (gap if i < 3 else 0) + r.gauss(0, 6)) for i, b in enumerate(_TEMPLATE[position]))
+    d = {"name": make_name(r, used), "position": position, "contact": c, "power": p, "eye": e, "speed": sp, **body}
+    d.update(batter_extras(r, position, farm=True))
+    d["fielding"] = clamp(d["fielding"] - gap / 2)
+    d["potential"] = _potential(r, (c + p + e) / 3, kind)
+    return d
+
+
+def rookie_pitcher(r: random.Random, role: str, used: set[str]) -> dict:
+    age, kind, body = _rookie_body(r)
+    gap = ROOKIE_GAP[kind]
+    stuff, control, stamina = _PITCHER_BASE[role]
+    s, c = clamp(stuff - gap + r.gauss(0, 6)), clamp(control - gap + r.gauss(0, 6))
+    d = {"name": make_name(r, used), "stuff": s, "control": c, "stamina": clamp(stamina + r.gauss(0, 8)),
+         "role": role, **body}
+    d.update(pitcher_extras(r, role))
+    d["potential"] = _potential(r, (s + c) / 2, kind)
+    return d
+
+
+def amateur_line(r: random.Random, d: dict) -> str:
+    """드래프트 자료에 실리는 아마추어 성적. 경기를 돌리지 않고 능력치에서 바로 만든다 (표시용)."""
+    school = "대학" if d["age"] >= COLLEGE_AGE else "고교"
+    if "stuff" in d:
+        era = max(0.8, 5.2 - (d["stuff"] + d["control"] - 70) * 0.085 + r.gauss(0, 0.5))
+        k9 = max(3.0, 5.5 + (d["stuff"] - 35) * 0.16 + r.gauss(0, 0.8))
+        return f"{school} ERA {era:.2f}, 9이닝당 삼진 {k9:.1f}"
+    avg = max(0.180, 0.270 + (d["contact"] - 40) * 0.0045 + r.gauss(0, 0.02))
+    hr = max(0, round((d["power"] - 38) * 0.22 + r.gauss(0, 1.2)))
+    return f"{school} 타율 {f'{avg:.3f}'.lstrip('0')}, {hr}홈런"

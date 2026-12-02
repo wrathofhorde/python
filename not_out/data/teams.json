@@ -19,7 +19,9 @@
      "슬라이더",
      "체인지업",
      "커브"
-    ]
+    ],
+    "potential": 60,
+    "pro_years": 10
    },
    {
     "name": "심민성",
@@ -34,7 +36,9 @@
      "직구",
      "커터",
      "투심"
-    ]
+    ],
+    "potential": 60,
+    "pro_years": 8
    },
    {
     "name": "권동혁",
@@ -50,7 +54,9 @@
      "슬라이더",
      "체인지업",
      "커터"
-    ]
+    ],
+    "potential": 56,
+    "pro_years": 11
    },
    {
     "name": "조성민",
@@ -66,7 +72,9 @@
      "슬라이더",
      "커브",
      "투심"
-    ]
+    ],
+    "potential": 50,
+    "pro_years": 7
    },
    {
     "name": "문태경",
@@ -82,7 +90,9 @@
      "체인지업",
      "커브",
      "포크볼"
-    ]
+    ],
+    "potential": 50,
+    "pro_years": 11
    }
   ],
   "lineup": [
@@ -97,7 +107,9 @@
     "durability": 35,
     "throws": "R",
     "bats": "R",
-    "fielding": 57
+    "fielding": 57,
+    "potential": 52,
+    "pro_years": 8
    },
    {
     "name": "현윤우",
@@ -110,7 +122,9 @@
     "durability": 40,
     "throws": "R",
     "bats": "R",
-    "fielding": 40
+    "fielding": 40,
+    "potential": 48,
+    "pro_years": 11
    },
    {
     "name": "윤현준",
@@ -123,7 +137,9 @@
     "durability": 49,
     "throws": "R",
     "bats": "R",
-    "fielding": 54
+    "fielding": 54,
+    "potential": 60,
+    "pro_years": 17
    },
    {
     "name": "엄유준",
@@ -136,7 +152,9 @@
     "durability": 48,
     "throws": "R",
     "bats": "L",
-    "fielding": 49
+    "fielding": 49,
+    "potential": 71,
+    "pro_years": 3
    },
    {
     "name": "손태양",
@@ -149,7 +167,9 @@
     "durability": 79,
     "throws": "R",
     "bats": "R",
-    "fielding": 46
+    "fielding": 46,
+    "potential": 64,
+    "pro_years": 5
    },
    {
     "name": "류현준",
@@ -162,7 +182,9 @@
     "durability": 44,
     "throws": "R",
     "bats": "R",
-    "fielding": 50
+    "fielding": 50,
+    "potential": 70,
+    "pro_years": 0
    },
    {
     "name": "이준혁",
@@ -175,7 +197,9 @@
     "durability": 38,
     "throws": "R",
     "bats": "L",
-    "fielding": 47
+    "fielding": 47,
+    "potential": 51,
+    "pro_years": 6
    },
    {
     "name": "우진우",
@@ -188,7 +212,9 @@
     "durability": 50,
     "throws": "R",
     "bats": "R",
-    "fielding": 67
+    "fielding": 67,
+    "potential": 50,
+    "pro_years": 5
    },
    {
     "name": "구현수",
@@ -201,7 +227,9 @@
     "durability": 37,
     "throws": "R",
     "bats": "L",
-    "fielding": 70
+    "fielding": 70,
+    "potential": 49,
+    "pro_years": 6
    }
   ],
   "bullpen": [
@@ -219,7 +247,9 @@
      "슬라이더",
      "커브",
      "싱커"
-    ]
+    ],
+    "potential": 55,
+    "pro_years": 7
    },
    {
     "name": "오준혁",
@@ -234,7 +264,9 @@
      "직구",
      "커브",
      "투심"
-    ]
+    ],
+    "potential": 56,
+    "pro_years": 9
    },
    {
     "name": "송현준",
@@ -248,7 +280,9 @@
     "repertoire": [
      "직구",
      "슬라이더"
-    ]
+    ],
+    "potential": 50,
+    "pro_years": 9
    },
    {
     "name": "안강민",
@@ -262,7 +296,9 @@
     "repertoire": [
      "직구",
      "투심"
-    ]
+    ],
+    "potential": 53,
+    "pro_years": 7
    },
    {
     "name": "안지환",
@@ -277,7 +313,9 @@
      "직구",
      "체인지업",
      "싱커"
-    ]
+    ],
+    "potential": 57,
+    "pro_years": 3
    },
    {
     "name": "권준혁",
@@ -292,7 +330,9 @@
      "직구",
      "투심",
      "싱커"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 1
    },
    {
     "name": "남승현",
@@ -307,7 +347,9 @@
      "직구",
      "커브",
      "투심"
-    ]
+    ],
+    "potential": 61,
+    "pro_years": 7
    },
    {
     "name": "지민준",
@@ -321,7 +363,9 @@
     "repertoire": [
      "직구",
      "체인지업"
-    ]
+    ],
+    "potential": 56,
+    "pro_years": 4
    },
    {
     "name": "문준영",
@@ -336,7 +380,9 @@
      "직구",
      "체인지업",
      "투심"
-    ]
+    ],
+    "potential": 58,
+    "pro_years": 6
    }
   ],
   "bench": [
@@ -351,7 +397,9 @@
     "durability": 55,
     "throws": "R",
     "bats": "R",
-    "fielding": 53
+    "fielding": 53,
+    "potential": 41,
+    "pro_years": 7
    },
    {
     "name": "심강민",
@@ -364,7 +412,9 @@
     "durability": 52,
     "throws": "R",
     "bats": "R",
-    "fielding": 44
+    "fielding": 44,
+    "potential": 50,
+    "pro_years": 11
    },
    {
     "name": "주도현",
@@ -377,7 +427,9 @@
     "durability": 45,
     "throws": "R",
     "bats": "R",
-    "fielding": 61
+    "fielding": 61,
+    "potential": 54,
+    "pro_years": 14
    },
    {
     "name": "천유찬",
@@ -390,7 +442,9 @@
     "durability": 40,
     "throws": "R",
     "bats": "R",
-    "fielding": 62
+    "fielding": 62,
+    "potential": 54,
+    "pro_years": 7
    },
    {
     "name": "노준서",
@@ -403,7 +457,9 @@
     "durability": 69,
     "throws": "R",
     "bats": "R",
-    "fielding": 49
+    "fielding": 49,
+    "potential": 51,
+    "pro_years": 8
    }
   ],
   "farm": {
@@ -419,7 +475,9 @@
      "durability": 55,
      "throws": "R",
      "bats": "R",
-     "fielding": 51
+     "fielding": 51,
+     "potential": 41,
+     "pro_years": 4
     },
     {
      "name": "현정민",
@@ -432,7 +490,9 @@
      "durability": 65,
      "throws": "R",
      "bats": "L",
-     "fielding": 58
+     "fielding": 58,
+     "potential": 33,
+     "pro_years": 6
     },
     {
      "name": "임지훈",
@@ -445,7 +505,9 @@
      "durability": 54,
      "throws": "R",
      "bats": "R",
-     "fielding": 55
+     "fielding": 55,
+     "potential": 41,
+     "pro_years": 4
     },
     {
      "name": "전한결",
@@ -458,7 +520,9 @@
      "durability": 27,
      "throws": "R",
      "bats": "L",
-     "fielding": 37
+     "fielding": 37,
+     "potential": 57,
+     "pro_years": 4
     },
     {
      "name": "엄민재",
@@ -471,7 +535,9 @@
      "durability": 64,
      "throws": "R",
      "bats": "L",
-     "fielding": 53
+     "fielding": 53,
+     "potential": 42,
+     "pro_years": 3
     },
     {
      "name": "오정우",
@@ -484,7 +550,9 @@
      "durability": 89,
      "throws": "R",
      "bats": "L",
-     "fielding": 53
+     "fielding": 53,
+     "potential": 50,
+     "pro_years": 8
     },
     {
      "name": "최유준",
@@ -497,7 +565,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "R",
-     "fielding": 54
+     "fielding": 54,
+     "potential": 49,
+     "pro_years": 7
     },
     {
      "name": "배도윤",
@@ -510,7 +580,9 @@
      "durability": 39,
      "throws": "L",
      "bats": "L",
-     "fielding": 36
+     "fielding": 36,
+     "potential": 52,
+     "pro_years": 10
     },
     {
      "name": "손승호",
@@ -523,7 +595,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "L",
-     "fielding": 53
+     "fielding": 53,
+     "potential": 51,
+     "pro_years": 7
     },
     {
      "name": "현진우",
@@ -536,7 +610,9 @@
      "durability": 64,
      "throws": "R",
      "bats": "R",
-     "fielding": 54
+     "fielding": 54,
+     "potential": 50,
+     "pro_years": 1
     },
     {
      "name": "지한결",
@@ -549,7 +625,9 @@
      "durability": 65,
      "throws": "R",
      "bats": "L",
-     "fielding": 65
+     "fielding": 65,
+     "potential": 63,
+     "pro_years": 3
     },
     {
      "name": "유한결",
@@ -562,7 +640,9 @@
      "durability": 50,
      "throws": "R",
      "bats": "R",
-     "fielding": 36
+     "fielding": 36,
+     "potential": 56,
+     "pro_years": 5
     },
     {
      "name": "유주환",
@@ -575,7 +655,9 @@
      "durability": 54,
      "throws": "R",
      "bats": "R",
-     "fielding": 52
+     "fielding": 52,
+     "potential": 59,
+     "pro_years": 1
     },
     {
      "name": "양재민",
@@ -588,7 +670,9 @@
      "durability": 61,
      "throws": "R",
      "bats": "R",
-     "fielding": 58
+     "fielding": 58,
+     "potential": 61,
+     "pro_years": 4
     },
     {
      "name": "정재민",
@@ -601,7 +685,9 @@
      "durability": 43,
      "throws": "R",
      "bats": "R",
-     "fielding": 56
+     "fielding": 56,
+     "potential": 64,
+     "pro_years": 2
     },
     {
      "name": "허수호",
@@ -614,7 +700,9 @@
      "durability": 64,
      "throws": "R",
      "bats": "L",
-     "fielding": 54
+     "fielding": 54,
+     "potential": 50,
+     "pro_years": 10
     },
     {
      "name": "하병찬",
@@ -627,7 +715,9 @@
      "durability": 35,
      "throws": "R",
      "bats": "R",
-     "fielding": 55
+     "fielding": 55,
+     "potential": 48,
+     "pro_years": 11
     },
     {
      "name": "안승현",
@@ -640,7 +730,9 @@
      "durability": 47,
      "throws": "R",
      "bats": "R",
-     "fielding": 38
+     "fielding": 38,
+     "potential": 48,
+     "pro_years": 7
     },
     {
      "name": "방지훈",
@@ -653,7 +745,9 @@
      "durability": 42,
      "throws": "R",
      "bats": "L",
-     "fielding": 58
+     "fielding": 58,
+     "potential": 60,
+     "pro_years": 0
     }
    ],
    "pitchers": [
@@ -672,7 +766,9 @@
       "커브",
       "포크볼",
       "스플리터"
-     ]
+     ],
+     "potential": 40,
+     "pro_years": 9
     },
     {
      "name": "오동혁",
@@ -688,7 +784,9 @@
       "커브",
       "포크볼",
       "투심"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 7
     },
     {
      "name": "손정민",
@@ -704,7 +802,9 @@
       "슬라이더",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 47,
+     "pro_years": 5
     },
     {
      "name": "노주원",
@@ -720,7 +820,9 @@
       "슬라이더",
       "투심",
       "싱커"
-     ]
+     ],
+     "potential": 49,
+     "pro_years": 1
     },
     {
      "name": "민민준",
@@ -735,7 +837,9 @@
       "직구",
       "슬라이더",
       "체인지업"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 1
     },
     {
      "name": "구동현",
@@ -751,7 +855,9 @@
       "체인지업",
       "커브",
       "커터"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 7
     },
     {
      "name": "허준혁",
@@ -768,7 +874,9 @@
       "커브",
       "투심",
       "싱커"
-     ]
+     ],
+     "potential": 42,
+     "pro_years": 0
     },
     {
      "name": "차병찬",
@@ -783,7 +891,9 @@
       "직구",
       "슬라이더",
       "싱커"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 6
     },
     {
      "name": "송재원",
@@ -798,7 +908,9 @@
       "직구",
       "포크볼",
       "커터"
-     ]
+     ],
+     "potential": 56,
+     "pro_years": 1
     },
     {
      "name": "송창민",
@@ -814,7 +926,9 @@
       "체인지업",
       "포크볼",
       "스플리터"
-     ]
+     ],
+     "potential": 61,
+     "pro_years": 6
     },
     {
      "name": "황주원",
@@ -830,7 +944,9 @@
       "슬라이더",
       "커터",
       "투심"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 5
     },
     {
      "name": "차진우",
@@ -845,7 +961,9 @@
       "직구",
       "슬라이더",
       "스플리터"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 1
     },
     {
      "name": "조형준",
@@ -861,7 +979,9 @@
       "슬라이더",
       "체인지업",
       "투심"
-     ]
+     ],
+     "potential": 59,
+     "pro_years": 3
     },
     {
      "name": "황도윤",
@@ -875,7 +995,9 @@
      "repertoire": [
       "직구",
       "슬라이더"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 6
     },
     {
      "name": "현지후",
@@ -889,7 +1011,9 @@
      "repertoire": [
       "직구",
       "포크볼"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 7
     },
     {
      "name": "노성현",
@@ -903,7 +1027,9 @@
      "repertoire": [
       "직구",
       "슬라이더"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 2
     },
     {
      "name": "박형준",
@@ -918,7 +1044,9 @@
       "직구",
       "포크볼",
       "커터"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 7
     },
     {
      "name": "김민호",
@@ -933,7 +1061,9 @@
       "직구",
       "슬라이더",
       "체인지업"
-     ]
+     ],
+     "potential": 41,
+     "pro_years": 5
     }
    ]
   }
@@ -958,7 +1088,9 @@
      "체인지업",
      "커브",
      "스플리터"
-    ]
+    ],
+    "potential": 58,
+    "pro_years": 12
    },
    {
     "name": "강시현",
@@ -975,7 +1107,9 @@
      "커브",
      "포크볼",
      "커터"
-    ]
+    ],
+    "potential": 53,
+    "pro_years": 11
    },
    {
     "name": "민도윤",
@@ -991,7 +1125,9 @@
      "슬라이더",
      "커브",
      "커터"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 9
    },
    {
     "name": "임민준",
@@ -1007,7 +1143,9 @@
      "슬라이더",
      "커브",
      "투심"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 13
    },
    {
     "name": "우재현",
@@ -1023,7 +1161,9 @@
      "슬라이더",
      "투심",
      "싱커"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 4
    }
   ],
   "lineup": [
@@ -1038,7 +1178,9 @@
     "durability": 39,
     "throws": "R",
     "bats": "L",
-    "fielding": 39
+    "fielding": 39,
+    "potential": 48,
+    "pro_years": 4
    },
    {
     "name": "하재민",
@@ -1051,7 +1193,9 @@
     "durability": 46,
     "throws": "R",
     "bats": "R",
-    "fielding": 64
+    "fielding": 64,
+    "potential": 45,
+    "pro_years": 16
    },
    {
     "name": "송민준",
@@ -1064,7 +1208,9 @@
     "durability": 24,
     "throws": "R",
     "bats": "R",
-    "fielding": 56
+    "fielding": 56,
+    "potential": 53,
+    "pro_years": 8
    },
    {
     "name": "곽상우",
@@ -1077,7 +1223,9 @@
     "durability": 44,
     "throws": "L",
     "bats": "L",
-    "fielding": 51
+    "fielding": 51,
+    "potential": 60,
+    "pro_years": 5
    },
    {
     "name": "하동혁",
@@ -1090,7 +1238,9 @@
     "durability": 37,
     "throws": "R",
     "bats": "L",
-    "fielding": 54
+    "fielding": 54,
+    "potential": 51,
+    "pro_years": 4
    },
    {
     "name": "류유준",
@@ -1103,7 +1253,9 @@
     "durability": 61,
     "throws": "L",
     "bats": "L",
-    "fielding": 53
+    "fielding": 53,
+    "potential": 45,
+    "pro_years": 8
    },
    {
     "name": "하서진",
@@ -1116,7 +1268,9 @@
     "durability": 20,
     "throws": "R",
     "bats": "R",
-    "fielding": 46
+    "fielding": 46,
+    "potential": 45,
+    "pro_years": 8
    },
    {
     "name": "심시우",
@@ -1129,7 +1283,9 @@
     "durability": 68,
     "throws": "R",
     "bats": "R",
-    "fielding": 51
+    "fielding": 51,
+    "potential": 43,
+    "pro_years": 2
    },
    {
     "name": "백준우",
@@ -1142,7 +1298,9 @@
     "durability": 33,
     "throws": "R",
     "bats": "R",
-    "fielding": 72
+    "fielding": 72,
+    "potential": 36,
+    "pro_years": 6
    }
   ],
   "bullpen": [
@@ -1160,7 +1318,9 @@
      "체인지업",
      "싱커",
      "스플리터"
-    ]
+    ],
+    "potential": 49,
+    "pro_years": 7
    },
    {
     "name": "안준영",
@@ -1176,7 +1336,9 @@
      "슬라이더",
      "체인지업",
      "커브"
-    ]
+    ],
+    "potential": 60,
+    "pro_years": 9
    },
    {
     "name": "강강민",
@@ -1191,7 +1353,9 @@
      "직구",
      "체인지업",
      "포크볼"
-    ]
+    ],
+    "potential": 48,
+    "pro_years": 8
    },
    {
     "name": "강은찬",
@@ -1206,7 +1370,9 @@
      "직구",
      "슬라이더",
      "투심"
-    ]
+    ],
+    "potential": 44,
+    "pro_years": 9
    },
    {
     "name": "노우진",
@@ -1222,7 +1388,9 @@
      "슬라이더",
      "커브",
      "커터"
-    ]
+    ],
+    "potential": 47,
+    "pro_years": 8
    },
    {
     "name": "우태윤",
@@ -1236,7 +1404,9 @@
     "repertoire": [
      "직구",
      "슬라이더"
-    ]
+    ],
+    "potential": 57,
+    "pro_years": 5
    },
    {
     "name": "윤시현",
@@ -1251,7 +1421,9 @@
      "직구",
      "체인지업",
      "커터"
-    ]
+    ],
+    "potential": 58,
+    "pro_years": 8
    },
    {
     "name": "권민혁",
@@ -1265,7 +1437,9 @@
     "repertoire": [
      "직구",
      "커터"
-    ]
+    ],
+    "potential": 62,
+    "pro_years": 2
    },
    {
     "name": "우건우",
@@ -1280,7 +1454,9 @@
      "직구",
      "슬라이더",
      "투심"
-    ]
+    ],
+    "potential": 44,
+    "pro_years": 6
    }
   ],
   "bench": [
@@ -1295,7 +1471,9 @@
     "durability": 30,
     "throws": "R",
     "bats": "R",
-    "fielding": 50
+    "fielding": 50,
+    "potential": 32,
+    "pro_years": 14
    },
    {
     "name": "백승호",
@@ -1308,7 +1486,9 @@
     "durability": 64,
     "throws": "R",
     "bats": "R",
-    "fielding": 62
+    "fielding": 62,
+    "potential": 48,
+    "pro_years": 10
    },
    {
     "name": "엄준혁",
@@ -1321,7 +1501,9 @@
     "durability": 49,
     "throws": "R",
     "bats": "R",
-    "fielding": 51
+    "fielding": 51,
+    "potential": 43,
+    "pro_years": 15
    },
    {
     "name": "조민준",
@@ -1334,7 +1516,9 @@
     "durability": 47,
     "throws": "R",
     "bats": "R",
-    "fielding": 47
+    "fielding": 47,
+    "potential": 41,
+    "pro_years": 12
    },
    {
     "name": "박강민",
@@ -1347,7 +1531,9 @@
     "durability": 48,
     "throws": "R",
     "bats": "L",
-    "fielding": 45
+    "fielding": 45,
+    "potential": 55,
+    "pro_years": 0
    }
   ],
   "farm": {
@@ -1363,7 +1549,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "R",
-     "fielding": 53
+     "fielding": 53,
+     "potential": 42,
+     "pro_years": 7
     },
     {
      "name": "임연우",
@@ -1376,7 +1564,9 @@
      "durability": 44,
      "throws": "R",
      "bats": "R",
-     "fielding": 40
+     "fielding": 40,
+     "potential": 40,
+     "pro_years": 7
     },
     {
      "name": "장주환",
@@ -1389,7 +1579,9 @@
      "durability": 45,
      "throws": "R",
      "bats": "S",
-     "fielding": 41
+     "fielding": 41,
+     "potential": 34,
+     "pro_years": 8
     },
     {
      "name": "주지후",
@@ -1402,7 +1594,9 @@
      "durability": 41,
      "throws": "R",
      "bats": "R",
-     "fielding": 47
+     "fielding": 47,
+     "potential": 49,
+     "pro_years": 1
     },
     {
      "name": "홍태현",
@@ -1415,7 +1609,9 @@
      "durability": 50,
      "throws": "R",
      "bats": "R",
-     "fielding": 43
+     "fielding": 43,
+     "potential": 59,
+     "pro_years": 0
     },
     {
      "name": "심도현",
@@ -1428,7 +1624,9 @@
      "durability": 48,
      "throws": "R",
      "bats": "R",
-     "fielding": 57
+     "fielding": 57,
+     "potential": 58,
+     "pro_years": 0
     },
     {
      "name": "엄형준",
@@ -1441,7 +1639,9 @@
      "durability": 40,
      "throws": "R",
      "bats": "R",
-     "fielding": 55
+     "fielding": 55,
+     "potential": 52,
+     "pro_years": 1
     },
     {
      "name": "서지호",
@@ -1454,7 +1654,9 @@
      "durability": 44,
      "throws": "L",
      "bats": "L",
-     "fielding": 41
+     "fielding": 41,
+     "potential": 48,
+     "pro_years": 5
     },
     {
      "name": "진선우",
@@ -1467,7 +1669,9 @@
      "durability": 51,
      "throws": "R",
      "bats": "R",
-     "fielding": 56
+     "fielding": 56,
+     "potential": 43,
+     "pro_years": 6
     },
     {
      "name": "류건우",
@@ -1480,7 +1684,9 @@
      "durability": 55,
      "throws": "R",
      "bats": "R",
-     "fielding": 40
+     "fielding": 40,
+     "potential": 52,
+     "pro_years": 3
     },
     {
      "name": "유태민",
@@ -1493,7 +1699,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "R",
-     "fielding": 45
+     "fielding": 45,
+     "potential": 56,
+     "pro_years": 0
     },
     {
      "name": "한지후",
@@ -1506,7 +1714,9 @@
      "durability": 65,
      "throws": "R",
      "bats": "R",
-     "fielding": 35
+     "fielding": 35,
+     "potential": 61,
+     "pro_years": 0
     },
     {
      "name": "엄재현",
@@ -1519,7 +1729,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "R",
-     "fielding": 61
+     "fielding": 61,
+     "potential": 43,
+     "pro_years": 7
     },
     {
      "name": "권지환",
@@ -1532,7 +1744,9 @@
      "durability": 54,
      "throws": "R",
      "bats": "R",
-     "fielding": 44
+     "fielding": 44,
+     "potential": 53,
+     "pro_years": 0
     },
     {
      "name": "강세준",
@@ -1545,7 +1759,9 @@
      "durability": 38,
      "throws": "R",
      "bats": "R",
-     "fielding": 59
+     "fielding": 59,
+     "potential": 47,
+     "pro_years": 5
     },
     {
      "name": "조경민",
@@ -1558,7 +1774,9 @@
      "durability": 47,
      "throws": "R",
      "bats": "R",
-     "fielding": 60
+     "fielding": 60,
+     "potential": 54,
+     "pro_years": 0
     },
     {
      "name": "차영준",
@@ -1571,7 +1789,9 @@
      "durability": 42,
      "throws": "L",
      "bats": "L",
-     "fielding": 67
+     "fielding": 67,
+     "potential": 39,
+     "pro_years": 2
     },
     {
      "name": "고선우",
@@ -1584,7 +1804,9 @@
      "durability": 57,
      "throws": "R",
      "bats": "R",
-     "fielding": 39
+     "fielding": 39,
+     "potential": 43,
+     "pro_years": 0
     },
     {
      "name": "민태민",
@@ -1597,7 +1819,9 @@
      "durability": 45,
      "throws": "R",
      "bats": "R",
-     "fielding": 57
+     "fielding": 57,
+     "potential": 59,
+     "pro_years": 0
     }
    ],
    "pitchers": [
@@ -1616,7 +1840,9 @@
       "포크볼",
       "커터",
       "스플리터"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 3
     },
     {
      "name": "황연우",
@@ -1632,7 +1858,9 @@
       "슬라이더",
       "체인지업",
       "싱커"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 8
     },
     {
      "name": "주승민",
@@ -1648,7 +1876,9 @@
       "슬라이더",
       "체인지업",
       "싱커"
-     ]
+     ],
+     "potential": 43,
+     "pro_years": 2
     },
     {
      "name": "유승현",
@@ -1663,7 +1893,9 @@
       "직구",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 56,
+     "pro_years": 0
     },
     {
      "name": "성윤우",
@@ -1679,7 +1911,9 @@
       "슬라이더",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 3
     },
     {
      "name": "양지환",
@@ -1696,7 +1930,9 @@
       "체인지업",
       "커브",
       "커터"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 9
     },
     {
      "name": "임동욱",
@@ -1713,7 +1949,9 @@
       "체인지업",
       "커터",
       "싱커"
-     ]
+     ],
+     "potential": 62,
+     "pro_years": 0
     },
     {
      "name": "류승우",
@@ -1728,7 +1966,9 @@
       "직구",
       "슬라이더",
       "스플리터"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 4
     },
     {
      "name": "방정우",
@@ -1743,7 +1983,9 @@
       "직구",
       "투심",
       "스플리터"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 2
     },
     {
      "name": "송동욱",
@@ -1757,7 +1999,9 @@
      "repertoire": [
       "직구",
       "커브"
-     ]
+     ],
+     "potential": 51,
+     "pro_years": 11
     },
     {
      "name": "양지원",
@@ -1771,7 +2015,9 @@
      "repertoire": [
       "직구",
       "포크볼"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 2
     },
     {
      "name": "안동혁",
@@ -1786,7 +2032,9 @@
       "직구",
       "슬라이더",
       "체인지업"
-     ]
+     ],
+     "potential": 55,
+     "pro_years": 5
     },
     {
      "name": "손한결",
@@ -1801,7 +2049,9 @@
       "직구",
       "커브",
       "포크볼"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 3
     },
     {
      "name": "김승호",
@@ -1817,7 +2067,9 @@
       "슬라이더",
       "커터",
       "스플리터"
-     ]
+     ],
+     "potential": 51,
+     "pro_years": 9
     },
     {
      "name": "안시원",
@@ -1832,7 +2084,9 @@
       "직구",
       "체인지업",
       "스플리터"
-     ]
+     ],
+     "potential": 45,
+     "pro_years": 4
     },
     {
      "name": "하태현",
@@ -1847,7 +2101,9 @@
       "직구",
       "체인지업",
       "투심"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 0
     },
     {
      "name": "방동현",
@@ -1863,7 +2119,9 @@
       "체인지업",
       "투심",
       "싱커"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 5
     },
     {
      "name": "현현우",
@@ -1878,7 +2136,9 @@
       "직구",
       "슬라이더",
       "커브"
-     ]
+     ],
+     "potential": 58,
+     "pro_years": 3
     }
    ]
   }
@@ -1903,7 +2163,9 @@
      "슬라이더",
      "체인지업",
      "포크볼"
-    ]
+    ],
+    "potential": 50,
+    "pro_years": 7
    },
    {
     "name": "이지후",
@@ -1919,7 +2181,9 @@
      "슬라이더",
      "커브",
      "포크볼"
-    ]
+    ],
+    "potential": 58,
+    "pro_years": 0
    },
    {
     "name": "곽우빈",
@@ -1935,7 +2199,9 @@
      "슬라이더",
      "체인지업",
      "커터"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 7
    },
    {
     "name": "허시후",
@@ -1950,7 +2216,9 @@
      "직구",
      "체인지업",
      "커브"
-    ]
+    ],
+    "potential": 48,
+    "pro_years": 3
    },
    {
     "name": "천민준",
@@ -1967,7 +2235,9 @@
      "체인지업",
      "커브",
      "포크볼"
-    ]
+    ],
+    "potential": 49,
+    "pro_years": 3
    }
   ],
   "lineup": [
@@ -1982,7 +2252,9 @@
     "durability": 69,
     "throws": "R",
     "bats": "L",
-    "fielding": 36
+    "fielding": 36,
+    "potential": 51,
+    "pro_years": 10
    },
    {
     "name": "지현우",
@@ -1995,7 +2267,9 @@
     "durability": 41,
     "throws": "R",
     "bats": "S",
-    "fielding": 62
+    "fielding": 62,
+    "potential": 64,
+    "pro_years": 6
    },
    {
     "name": "백시윤",
@@ -2008,7 +2282,9 @@
     "durability": 30,
     "throws": "R",
     "bats": "R",
-    "fielding": 44
+    "fielding": 44,
+    "potential": 63,
+    "pro_years": 4
    },
    {
     "name": "조시윤",
@@ -2021,7 +2297,9 @@
     "durability": 37,
     "throws": "R",
     "bats": "L",
-    "fielding": 45
+    "fielding": 45,
+    "potential": 60,
+    "pro_years": 12
    },
    {
     "name": "현서준",
@@ -2034,7 +2312,9 @@
     "durability": 58,
     "throws": "R",
     "bats": "R",
-    "fielding": 63
+    "fielding": 63,
+    "potential": 59,
+    "pro_years": 7
    },
    {
     "name": "윤윤우",
@@ -2047,7 +2327,9 @@
     "durability": 64,
     "throws": "L",
     "bats": "L",
-    "fielding": 37
+    "fielding": 37,
+    "potential": 54,
+    "pro_years": 11
    },
    {
     "name": "곽건우",
@@ -2060,7 +2342,9 @@
     "durability": 58,
     "throws": "R",
     "bats": "R",
-    "fielding": 42
+    "fielding": 42,
+    "potential": 54,
+    "pro_years": 8
    },
    {
     "name": "정진우",
@@ -2073,7 +2357,9 @@
     "durability": 41,
     "throws": "R",
     "bats": "L",
-    "fielding": 46
+    "fielding": 46,
+    "potential": 43,
+    "pro_years": 6
    },
    {
     "name": "성상우",
@@ -2086,7 +2372,9 @@
     "durability": 55,
     "throws": "R",
     "bats": "R",
-    "fielding": 37
+    "fielding": 37,
+    "potential": 45,
+    "pro_years": 9
    }
   ],
   "bullpen": [
@@ -2103,7 +2391,9 @@
      "직구",
      "슬라이더",
      "커브"
-    ]
+    ],
+    "potential": 44,
+    "pro_years": 13
    },
    {
     "name": "손시원",
@@ -2119,7 +2409,9 @@
      "체인지업",
      "커브",
      "스플리터"
-    ]
+    ],
+    "potential": 51,
+    "pro_years": 4
    },
    {
     "name": "손지훈",
@@ -2133,7 +2425,9 @@
     "repertoire": [
      "직구",
      "싱커"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 8
    },
    {
     "name": "채재현",
@@ -2148,7 +2442,9 @@
      "직구",
      "슬라이더",
      "스플리터"
-    ]
+    ],
+    "potential": 42,
+    "pro_years": 6
    },
    {
     "name": "임건우",
@@ -2163,7 +2459,9 @@
      "직구",
      "슬라이더",
      "커브"
-    ]
+    ],
+    "potential": 47,
+    "pro_years": 5
    },
    {
     "name": "전윤우",
@@ -2178,7 +2476,9 @@
      "직구",
      "체인지업",
      "포크볼"
-    ]
+    ],
+    "potential": 42,
+    "pro_years": 9
    },
    {
     "name": "유태양",
@@ -2193,7 +2493,9 @@
      "직구",
      "커브",
      "싱커"
-    ]
+    ],
+    "potential": 56,
+    "pro_years": 10
    },
    {
     "name": "고시원",
@@ -2209,7 +2511,9 @@
      "슬라이더",
      "커브",
      "포크볼"
-    ]
+    ],
+    "potential": 40,
+    "pro_years": 5
    },
    {
     "name": "고민혁",
@@ -2224,7 +2528,9 @@
      "직구",
      "커브",
      "커터"
-    ]
+    ],
+    "potential": 38,
+    "pro_years": 4
    }
   ],
   "bench": [
@@ -2239,7 +2545,9 @@
     "durability": 56,
     "throws": "R",
     "bats": "R",
-    "fielding": 55
+    "fielding": 55,
+    "potential": 45,
+    "pro_years": 6
    },
    {
     "name": "박주원",
@@ -2252,7 +2560,9 @@
     "durability": 63,
     "throws": "R",
     "bats": "R",
-    "fielding": 55
+    "fielding": 55,
+    "potential": 59,
+    "pro_years": 3
    },
    {
     "name": "한강민",
@@ -2265,7 +2575,9 @@
     "durability": 64,
     "throws": "R",
     "bats": "L",
-    "fielding": 43
+    "fielding": 43,
+    "potential": 53,
+    "pro_years": 8
    },
    {
     "name": "지승우",
@@ -2278,7 +2590,9 @@
     "durability": 60,
     "throws": "R",
     "bats": "L",
-    "fielding": 59
+    "fielding": 59,
+    "potential": 52,
+    "pro_years": 5
    },
    {
     "name": "장성민",
@@ -2291,7 +2605,9 @@
     "durability": 41,
     "throws": "R",
     "bats": "R",
-    "fielding": 41
+    "fielding": 41,
+    "potential": 48,
+    "pro_years": 7
    }
   ],
   "farm": {
@@ -2307,7 +2623,9 @@
      "durability": 32,
      "throws": "R",
      "bats": "R",
-     "fielding": 45
+     "fielding": 45,
+     "potential": 50,
+     "pro_years": 0
     },
     {
      "name": "방재민",
@@ -2320,7 +2638,9 @@
      "durability": 47,
      "throws": "R",
      "bats": "L",
-     "fielding": 61
+     "fielding": 61,
+     "potential": 39,
+     "pro_years": 14
     },
     {
      "name": "현한결",
@@ -2333,7 +2653,9 @@
      "durability": 23,
      "throws": "R",
      "bats": "L",
-     "fielding": 43
+     "fielding": 43,
+     "potential": 45,
+     "pro_years": 2
     },
     {
      "name": "백연우",
@@ -2346,7 +2668,9 @@
      "durability": 47,
      "throws": "R",
      "bats": "R",
-     "fielding": 48
+     "fielding": 48,
+     "potential": 37,
+     "pro_years": 5
     },
     {
      "name": "성시현",
@@ -2359,7 +2683,9 @@
      "durability": 59,
      "throws": "R",
      "bats": "L",
-     "fielding": 50
+     "fielding": 50,
+     "potential": 41,
+     "pro_years": 8
     },
     {
      "name": "성지호",
@@ -2372,7 +2698,9 @@
      "durability": 69,
      "throws": "R",
      "bats": "R",
-     "fielding": 42
+     "fielding": 42,
+     "potential": 46,
+     "pro_years": 5
     },
     {
      "name": "곽재민",
@@ -2385,7 +2713,9 @@
      "durability": 44,
      "throws": "R",
      "bats": "R",
-     "fielding": 46
+     "fielding": 46,
+     "potential": 52,
+     "pro_years": 6
     },
     {
      "name": "강예준",
@@ -2398,7 +2728,9 @@
      "durability": 28,
      "throws": "R",
      "bats": "R",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 45,
+     "pro_years": 11
     },
     {
      "name": "서정민",
@@ -2411,7 +2743,9 @@
      "durability": 50,
      "throws": "R",
      "bats": "L",
-     "fielding": 45
+     "fielding": 45,
+     "potential": 41,
+     "pro_years": 8
     },
     {
      "name": "허하준",
@@ -2424,7 +2758,9 @@
      "durability": 45,
      "throws": "R",
      "bats": "R",
-     "fielding": 52
+     "fielding": 52,
+     "potential": 50,
+     "pro_years": 7
     },
     {
      "name": "고현준",
@@ -2437,7 +2773,9 @@
      "durability": 56,
      "throws": "R",
      "bats": "R",
-     "fielding": 56
+     "fielding": 56,
+     "potential": 56,
+     "pro_years": 3
     },
     {
      "name": "심우진",
@@ -2450,7 +2788,9 @@
      "durability": 29,
      "throws": "R",
      "bats": "R",
-     "fielding": 48
+     "fielding": 48,
+     "potential": 63,
+     "pro_years": 2
     },
     {
      "name": "채준우",
@@ -2463,7 +2803,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "R",
-     "fielding": 56
+     "fielding": 56,
+     "potential": 46,
+     "pro_years": 6
     },
     {
      "name": "홍현준",
@@ -2476,7 +2818,9 @@
      "durability": 61,
      "throws": "R",
      "bats": "R",
-     "fielding": 46
+     "fielding": 46,
+     "potential": 45,
+     "pro_years": 2
     },
     {
      "name": "현태윤",
@@ -2489,7 +2833,9 @@
      "durability": 42,
      "throws": "L",
      "bats": "L",
-     "fielding": 53
+     "fielding": 53,
+     "potential": 62,
+     "pro_years": 5
     },
     {
      "name": "안유찬",
@@ -2502,7 +2848,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "L",
-     "fielding": 44
+     "fielding": 44,
+     "potential": 39,
+     "pro_years": 9
     },
     {
      "name": "홍예준",
@@ -2515,7 +2863,9 @@
      "durability": 57,
      "throws": "R",
      "bats": "R",
-     "fielding": 47
+     "fielding": 47,
+     "potential": 46,
+     "pro_years": 15
     },
     {
      "name": "배시윤",
@@ -2528,7 +2878,9 @@
      "durability": 30,
      "throws": "R",
      "bats": "R",
-     "fielding": 27
+     "fielding": 27,
+     "potential": 54,
+     "pro_years": 6
     },
     {
      "name": "채재윤",
@@ -2541,7 +2893,9 @@
      "durability": 50,
      "throws": "R",
      "bats": "R",
-     "fielding": 60
+     "fielding": 60,
+     "potential": 54,
+     "pro_years": 5
     }
    ],
    "pitchers": [
@@ -2558,7 +2912,9 @@
       "직구",
       "커브",
       "투심"
-     ]
+     ],
+     "potential": 40,
+     "pro_years": 6
     },
     {
      "name": "박도윤",
@@ -2573,7 +2929,9 @@
       "직구",
       "슬라이더",
       "커터"
-     ]
+     ],
+     "potential": 41,
+     "pro_years": 5
     },
     {
      "name": "박하준",
@@ -2589,7 +2947,9 @@
       "슬라이더",
       "커브",
       "싱커"
-     ]
+     ],
+     "potential": 49,
+     "pro_years": 2
     },
     {
      "name": "방재현",
@@ -2606,7 +2966,9 @@
       "커브",
       "커터",
       "투심"
-     ]
+     ],
+     "potential": 45,
+     "pro_years": 6
     },
     {
      "name": "진서준",
@@ -2623,7 +2985,9 @@
       "커브",
       "포크볼",
       "투심"
-     ]
+     ],
+     "potential": 59,
+     "pro_years": 0
     },
     {
      "name": "고민재",
@@ -2639,7 +3003,9 @@
       "체인지업",
       "포크볼",
       "투심"
-     ]
+     ],
+     "potential": 40,
+     "pro_years": 5
     },
     {
      "name": "강성민",
@@ -2654,7 +3020,9 @@
       "직구",
       "슬라이더",
       "체인지업"
-     ]
+     ],
+     "potential": 51,
+     "pro_years": 2
     },
     {
      "name": "공선우",
@@ -2668,7 +3036,9 @@
      "repertoire": [
       "직구",
       "포크볼"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 6
     },
     {
      "name": "류태양",
@@ -2684,7 +3054,9 @@
       "슬라이더",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 39,
+     "pro_years": 8
     },
     {
      "name": "정창민",
@@ -2699,7 +3071,9 @@
       "직구",
       "포크볼",
       "싱커"
-     ]
+     ],
+     "potential": 36,
+     "pro_years": 4
     },
     {
      "name": "현태민",
@@ -2715,7 +3089,9 @@
       "슬라이더",
       "체인지업",
       "투심"
-     ]
+     ],
+     "potential": 41,
+     "pro_years": 7
     },
     {
      "name": "나건우",
@@ -2729,7 +3105,9 @@
      "repertoire": [
       "직구",
       "슬라이더"
-     ]
+     ],
+     "potential": 31,
+     "pro_years": 13
     },
     {
      "name": "전시현",
@@ -2744,7 +3122,9 @@
       "직구",
       "슬라이더",
       "포크볼"
-     ]
+     ],
+     "potential": 38,
+     "pro_years": 8
     },
     {
      "name": "곽성현",
@@ -2758,7 +3138,9 @@
      "repertoire": [
       "직구",
       "커터"
-     ]
+     ],
+     "potential": 56,
+     "pro_years": 0
     },
     {
      "name": "강민준",
@@ -2773,7 +3155,9 @@
       "직구",
       "체인지업",
       "커터"
-     ]
+     ],
+     "potential": 49,
+     "pro_years": 7
     },
     {
      "name": "원세준",
@@ -2788,7 +3172,9 @@
       "직구",
       "슬라이더",
       "포크볼"
-     ]
+     ],
+     "potential": 47,
+     "pro_years": 1
     },
     {
      "name": "곽재현",
@@ -2803,7 +3189,9 @@
       "직구",
       "슬라이더",
       "커터"
-     ]
+     ],
+     "potential": 51,
+     "pro_years": 2
     },
     {
      "name": "허효준",
@@ -2818,7 +3206,9 @@
       "직구",
       "포크볼",
       "투심"
-     ]
+     ],
+     "potential": 42,
+     "pro_years": 5
     }
    ]
   }
@@ -2844,7 +3234,9 @@
      "커브",
      "포크볼",
      "스플리터"
-    ]
+    ],
+    "potential": 61,
+    "pro_years": 11
    },
    {
     "name": "현서진",
@@ -2860,7 +3252,9 @@
      "슬라이더",
      "체인지업",
      "커터"
-    ]
+    ],
+    "potential": 60,
+    "pro_years": 16
    },
    {
     "name": "조선우",
@@ -2876,7 +3270,9 @@
      "슬라이더",
      "포크볼",
      "투심"
-    ]
+    ],
+    "potential": 56,
+    "pro_years": 11
    },
    {
     "name": "문유준",
@@ -2892,7 +3288,9 @@
      "체인지업",
      "커브",
      "투심"
-    ]
+    ],
+    "potential": 50,
+    "pro_years": 12
    },
    {
     "name": "공승현",
@@ -2908,7 +3306,9 @@
      "슬라이더",
      "체인지업",
      "포크볼"
-    ]
+    ],
+    "potential": 57,
+    "pro_years": 0
    }
   ],
   "lineup": [
@@ -2923,7 +3323,9 @@
     "durability": 52,
     "throws": "R",
     "bats": "L",
-    "fielding": 62
+    "fielding": 62,
+    "potential": 53,
+    "pro_years": 5
    },
    {
     "name": "송시원",
@@ -2936,7 +3338,9 @@
     "durability": 50,
     "throws": "R",
     "bats": "R",
-    "fielding": 55
+    "fielding": 55,
+    "potential": 53,
+    "pro_years": 4
    },
    {
     "name": "남한결",
@@ -2949,7 +3353,9 @@
     "durability": 31,
     "throws": "L",
     "bats": "L",
-    "fielding": 47
+    "fielding": 47,
+    "potential": 61,
+    "pro_years": 4
    },
    {
     "name": "오서준",
@@ -2962,7 +3368,9 @@
     "durability": 58,
     "throws": "R",
     "bats": "R",
-    "fielding": 48
+    "fielding": 48,
+    "potential": 67,
+    "pro_years": 0
    },
    {
     "name": "성건우",
@@ -2975,7 +3383,9 @@
     "durability": 75,
     "throws": "R",
     "bats": "R",
-    "fielding": 71
+    "fielding": 71,
+    "potential": 53,
+    "pro_years": 8
    },
    {
     "name": "신지원",
@@ -2988,7 +3398,9 @@
     "durability": 60,
     "throws": "R",
     "bats": "R",
-    "fielding": 49
+    "fielding": 49,
+    "potential": 52,
+    "pro_years": 15
    },
    {
     "name": "안주원",
@@ -3001,7 +3413,9 @@
     "durability": 55,
     "throws": "R",
     "bats": "R",
-    "fielding": 33
+    "fielding": 33,
+    "potential": 56,
+    "pro_years": 4
    },
    {
     "name": "천은찬",
@@ -3014,7 +3428,9 @@
     "durability": 65,
     "throws": "R",
     "bats": "R",
-    "fielding": 69
+    "fielding": 69,
+    "potential": 44,
+    "pro_years": 12
    },
    {
     "name": "정현준",
@@ -3027,7 +3443,9 @@
     "durability": 66,
     "throws": "R",
     "bats": "R",
-    "fielding": 63
+    "fielding": 63,
+    "potential": 45,
+    "pro_years": 11
    }
   ],
   "bullpen": [
@@ -3044,7 +3462,9 @@
      "직구",
      "커터",
      "투심"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 5
    },
    {
     "name": "나준영",
@@ -3059,7 +3479,9 @@
      "직구",
      "슬라이더",
      "커브"
-    ]
+    ],
+    "potential": 51,
+    "pro_years": 4
    },
    {
     "name": "류승호",
@@ -3075,7 +3497,9 @@
      "슬라이더",
      "커브",
      "커터"
-    ]
+    ],
+    "potential": 64,
+    "pro_years": 0
    },
    {
     "name": "전건우",
@@ -3090,7 +3514,9 @@
      "직구",
      "커터",
      "투심"
-    ]
+    ],
+    "potential": 56,
+    "pro_years": 7
    },
    {
     "name": "엄현준",
@@ -3105,7 +3531,9 @@
      "직구",
      "슬라이더",
      "커터"
-    ]
+    ],
+    "potential": 54,
+    "pro_years": 7
    },
    {
     "name": "조주원",
@@ -3121,7 +3549,9 @@
      "커브",
      "커터",
      "싱커"
-    ]
+    ],
+    "potential": 54,
+    "pro_years": 10
    },
    {
     "name": "방지후",
@@ -3135,7 +3565,9 @@
     "repertoire": [
      "직구",
      "커브"
-    ]
+    ],
+    "potential": 64,
+    "pro_years": 8
    },
    {
     "name": "채민성",
@@ -3150,7 +3582,9 @@
      "직구",
      "체인지업",
      "커브"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 15
    },
    {
     "name": "류우빈",
@@ -3165,7 +3599,9 @@
      "직구",
      "슬라이더",
      "체인지업"
-    ]
+    ],
+    "potential": 56,
+    "pro_years": 3
    }
   ],
   "bench": [
@@ -3180,7 +3616,9 @@
     "durability": 51,
     "throws": "R",
     "bats": "L",
-    "fielding": 53
+    "fielding": 53,
+    "potential": 43,
+    "pro_years": 4
    },
    {
     "name": "이태양",
@@ -3193,7 +3631,9 @@
     "durability": 36,
     "throws": "R",
     "bats": "R",
-    "fielding": 51
+    "fielding": 51,
+    "potential": 42,
+    "pro_years": 2
    },
    {
     "name": "공시우",
@@ -3206,7 +3646,9 @@
     "durability": 39,
     "throws": "R",
     "bats": "R",
-    "fielding": 40
+    "fielding": 40,
+    "potential": 45,
+    "pro_years": 13
    },
    {
     "name": "성승우",
@@ -3219,7 +3661,9 @@
     "durability": 57,
     "throws": "R",
     "bats": "R",
-    "fielding": 68
+    "fielding": 68,
+    "potential": 48,
+    "pro_years": 6
    },
    {
     "name": "장우빈",
@@ -3232,7 +3676,9 @@
     "durability": 63,
     "throws": "R",
     "bats": "L",
-    "fielding": 51
+    "fielding": 51,
+    "potential": 50,
+    "pro_years": 8
    }
   ],
   "farm": {
@@ -3248,7 +3694,9 @@
      "durability": 43,
      "throws": "R",
      "bats": "R",
-     "fielding": 44
+     "fielding": 44,
+     "potential": 42,
+     "pro_years": 6
     },
     {
      "name": "진우빈",
@@ -3261,7 +3709,9 @@
      "durability": 39,
      "throws": "R",
      "bats": "R",
-     "fielding": 57
+     "fielding": 57,
+     "potential": 54,
+     "pro_years": 4
     },
     {
      "name": "진수호",
@@ -3274,7 +3724,9 @@
      "durability": 35,
      "throws": "R",
      "bats": "L",
-     "fielding": 50
+     "fielding": 50,
+     "potential": 42,
+     "pro_years": 5
     },
     {
      "name": "신도현",
@@ -3287,7 +3739,9 @@
      "durability": 58,
      "throws": "R",
      "bats": "L",
-     "fielding": 52
+     "fielding": 52,
+     "potential": 49,
+     "pro_years": 3
     },
     {
      "name": "나형준",
@@ -3300,7 +3754,9 @@
      "durability": 40,
      "throws": "R",
      "bats": "R",
-     "fielding": 40
+     "fielding": 40,
+     "potential": 50,
+     "pro_years": 0
     },
     {
      "name": "구재민",
@@ -3313,7 +3769,9 @@
      "durability": 58,
      "throws": "R",
      "bats": "R",
-     "fielding": 59
+     "fielding": 59,
+     "potential": 48,
+     "pro_years": 4
     },
     {
      "name": "홍지훈",
@@ -3326,7 +3784,9 @@
      "durability": 42,
      "throws": "R",
      "bats": "R",
-     "fielding": 63
+     "fielding": 63,
+     "potential": 49,
+     "pro_years": 11
     },
     {
      "name": "방도훈",
@@ -3339,7 +3799,9 @@
      "durability": 34,
      "throws": "L",
      "bats": "L",
-     "fielding": 54
+     "fielding": 54,
+     "potential": 56,
+     "pro_years": 0
     },
     {
      "name": "우인호",
@@ -3352,7 +3814,9 @@
      "durability": 47,
      "throws": "R",
      "bats": "R",
-     "fielding": 42
+     "fielding": 42,
+     "potential": 49,
+     "pro_years": 0
     },
     {
      "name": "정석진",
@@ -3365,7 +3829,9 @@
      "durability": 52,
      "throws": "R",
      "bats": "L",
-     "fielding": 65
+     "fielding": 65,
+     "potential": 46,
+     "pro_years": 3
     },
     {
      "name": "안민혁",
@@ -3378,7 +3844,9 @@
      "durability": 50,
      "throws": "R",
      "bats": "L",
-     "fielding": 58
+     "fielding": 58,
+     "potential": 48,
+     "pro_years": 3
     },
     {
      "name": "오재윤",
@@ -3391,7 +3859,9 @@
      "durability": 72,
      "throws": "R",
      "bats": "R",
-     "fielding": 41
+     "fielding": 41,
+     "potential": 58,
+     "pro_years": 2
     },
     {
      "name": "김준우",
@@ -3404,7 +3874,9 @@
      "durability": 41,
      "throws": "R",
      "bats": "L",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 44,
+     "pro_years": 4
     },
     {
      "name": "민준서",
@@ -3417,7 +3889,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "R",
-     "fielding": 57
+     "fielding": 57,
+     "potential": 55,
+     "pro_years": 0
     },
     {
      "name": "공민성",
@@ -3430,7 +3904,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "R",
-     "fielding": 46
+     "fielding": 46,
+     "potential": 62,
+     "pro_years": 4
     },
     {
      "name": "나준혁",
@@ -3443,7 +3919,9 @@
      "durability": 75,
      "throws": "R",
      "bats": "L",
-     "fielding": 53
+     "fielding": 53,
+     "potential": 50,
+     "pro_years": 2
     },
     {
      "name": "고건우",
@@ -3456,7 +3934,9 @@
      "durability": 38,
      "throws": "R",
      "bats": "R",
-     "fielding": 55
+     "fielding": 55,
+     "potential": 40,
+     "pro_years": 9
     },
     {
      "name": "문정민",
@@ -3469,7 +3949,9 @@
      "durability": 67,
      "throws": "R",
      "bats": "R",
-     "fielding": 44
+     "fielding": 44,
+     "potential": 55,
+     "pro_years": 3
     },
     {
      "name": "최재원",
@@ -3482,7 +3964,9 @@
      "durability": 66,
      "throws": "R",
      "bats": "R",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 53,
+     "pro_years": 0
     }
    ],
    "pitchers": [
@@ -3501,7 +3985,9 @@
       "커브",
       "포크볼",
       "투심"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 8
     },
     {
      "name": "하지성",
@@ -3516,7 +4002,9 @@
       "직구",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 59,
+     "pro_years": 4
     },
     {
      "name": "성민재",
@@ -3532,7 +4020,9 @@
       "슬라이더",
       "포크볼",
       "투심"
-     ]
+     ],
+     "potential": 63,
+     "pro_years": 0
     },
     {
      "name": "고세준",
@@ -3548,7 +4038,9 @@
       "커브",
       "포크볼",
       "싱커"
-     ]
+     ],
+     "potential": 56,
+     "pro_years": 0
     },
     {
      "name": "조병찬",
@@ -3564,7 +4056,9 @@
       "슬라이더",
       "커브",
       "포크볼"
-     ]
+     ],
+     "potential": 56,
+     "pro_years": 0
     },
     {
      "name": "나하준",
@@ -3579,7 +4073,9 @@
       "직구",
       "포크볼",
       "스플리터"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 11
     },
     {
      "name": "조연우",
@@ -3596,7 +4092,9 @@
       "체인지업",
       "커브",
       "포크볼"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 5
     },
     {
      "name": "신현우",
@@ -3611,7 +4109,9 @@
       "직구",
       "체인지업",
       "싱커"
-     ]
+     ],
+     "potential": 45,
+     "pro_years": 7
     },
     {
      "name": "지수호",
@@ -3625,7 +4125,9 @@
      "repertoire": [
       "직구",
       "포크볼"
-     ]
+     ],
+     "potential": 53,
+     "pro_years": 4
     },
     {
      "name": "방선우",
@@ -3639,7 +4141,9 @@
      "repertoire": [
       "직구",
       "슬라이더"
-     ]
+     ],
+     "potential": 53,
+     "pro_years": 1
     },
     {
      "name": "이재원",
@@ -3654,7 +4158,9 @@
       "직구",
       "슬라이더",
       "커브"
-     ]
+     ],
+     "potential": 43,
+     "pro_years": 5
     },
     {
      "name": "배준혁",
@@ -3668,7 +4174,9 @@
      "repertoire": [
       "직구",
       "포크볼"
-     ]
+     ],
+     "potential": 54,
+     "pro_years": 2
     },
     {
      "name": "우상현",
@@ -3684,7 +4192,9 @@
       "슬라이더",
       "커터",
       "싱커"
-     ]
+     ],
+     "potential": 42,
+     "pro_years": 5
     },
     {
      "name": "엄지호",
@@ -3698,7 +4208,9 @@
      "repertoire": [
       "직구",
       "투심"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 2
     },
     {
      "name": "배상현",
@@ -3713,7 +4225,9 @@
       "직구",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 47,
+     "pro_years": 5
     },
     {
      "name": "진동욱",
@@ -3728,7 +4242,9 @@
       "직구",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 56,
+     "pro_years": 3
     },
     {
      "name": "임민혁",
@@ -3742,7 +4258,9 @@
      "repertoire": [
       "직구",
       "스플리터"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 8
     },
     {
      "name": "조재민",
@@ -3757,7 +4275,9 @@
       "직구",
       "커브",
       "포크볼"
-     ]
+     ],
+     "potential": 54,
+     "pro_years": 3
     }
    ]
   }
@@ -3782,7 +4302,9 @@
      "슬라이더",
      "커브",
      "포크볼"
-    ]
+    ],
+    "potential": 59,
+    "pro_years": 0
    },
    {
     "name": "성유찬",
@@ -3797,7 +4319,9 @@
      "직구",
      "슬라이더",
      "커브"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 9
    },
    {
     "name": "장태윤",
@@ -3814,7 +4338,9 @@
      "커브",
      "포크볼",
      "투심"
-    ]
+    ],
+    "potential": 42,
+    "pro_years": 11
    },
    {
     "name": "하시원",
@@ -3830,7 +4356,9 @@
      "커브",
      "커터",
      "스플리터"
-    ]
+    ],
+    "potential": 45,
+    "pro_years": 8
    },
    {
     "name": "백지훈",
@@ -3847,7 +4375,9 @@
      "커브",
      "커터",
      "투심"
-    ]
+    ],
+    "potential": 38,
+    "pro_years": 14
    }
   ],
   "lineup": [
@@ -3862,7 +4392,9 @@
     "durability": 46,
     "throws": "R",
     "bats": "R",
-    "fielding": 54
+    "fielding": 54,
+    "potential": 51,
+    "pro_years": 4
    },
    {
     "name": "안시윤",
@@ -3875,7 +4407,9 @@
     "durability": 44,
     "throws": "R",
     "bats": "R",
-    "fielding": 48
+    "fielding": 48,
+    "potential": 47,
+    "pro_years": 9
    },
    {
     "name": "이현준",
@@ -3888,7 +4422,9 @@
     "durability": 65,
     "throws": "R",
     "bats": "R",
-    "fielding": 58
+    "fielding": 58,
+    "potential": 62,
+    "pro_years": 14
    },
    {
     "name": "윤연우",
@@ -3901,7 +4437,9 @@
     "durability": 52,
     "throws": "L",
     "bats": "L",
-    "fielding": 49
+    "fielding": 49,
+    "potential": 69,
+    "pro_years": 0
    },
    {
     "name": "고도현",
@@ -3914,7 +4452,9 @@
     "durability": 62,
     "throws": "R",
     "bats": "R",
-    "fielding": 51
+    "fielding": 51,
+    "potential": 55,
+    "pro_years": 2
    },
    {
     "name": "윤도윤",
@@ -3927,7 +4467,9 @@
     "durability": 66,
     "throws": "R",
     "bats": "R",
-    "fielding": 44
+    "fielding": 44,
+    "potential": 53,
+    "pro_years": 5
    },
    {
     "name": "이지환",
@@ -3940,7 +4482,9 @@
     "durability": 60,
     "throws": "R",
     "bats": "R",
-    "fielding": 40
+    "fielding": 40,
+    "potential": 50,
+    "pro_years": 15
    },
    {
     "name": "백태민",
@@ -3953,7 +4497,9 @@
     "durability": 43,
     "throws": "R",
     "bats": "L",
-    "fielding": 50
+    "fielding": 50,
+    "potential": 40,
+    "pro_years": 9
    },
    {
     "name": "성동현",
@@ -3966,7 +4512,9 @@
     "durability": 51,
     "throws": "R",
     "bats": "R",
-    "fielding": 50
+    "fielding": 50,
+    "potential": 40,
+    "pro_years": 7
    }
   ],
   "bullpen": [
@@ -3983,7 +4531,9 @@
      "직구",
      "체인지업",
      "투심"
-    ]
+    ],
+    "potential": 43,
+    "pro_years": 8
    },
    {
     "name": "성은우",
@@ -3997,7 +4547,9 @@
     "repertoire": [
      "직구",
      "커브"
-    ]
+    ],
+    "potential": 48,
+    "pro_years": 9
    },
    {
     "name": "서도훈",
@@ -4012,7 +4564,9 @@
      "직구",
      "슬라이더",
      "체인지업"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 11
    },
    {
     "name": "민현우",
@@ -4027,7 +4581,9 @@
      "직구",
      "슬라이더",
      "포크볼"
-    ]
+    ],
+    "potential": 54,
+    "pro_years": 0
    },
    {
     "name": "원승호",
@@ -4042,7 +4598,9 @@
      "직구",
      "슬라이더",
      "체인지업"
-    ]
+    ],
+    "potential": 47,
+    "pro_years": 10
    },
    {
     "name": "원민성",
@@ -4057,7 +4615,9 @@
      "직구",
      "커브",
      "투심"
-    ]
+    ],
+    "potential": 45,
+    "pro_years": 11
    },
    {
     "name": "류주원",
@@ -4072,7 +4632,9 @@
      "직구",
      "슬라이더",
      "커터"
-    ]
+    ],
+    "potential": 56,
+    "pro_years": 14
    },
    {
     "name": "지예준",
@@ -4087,7 +4649,9 @@
      "직구",
      "체인지업",
      "커브"
-    ]
+    ],
+    "potential": 44,
+    "pro_years": 5
    },
    {
     "name": "최동현",
@@ -4103,7 +4667,9 @@
      "슬라이더",
      "포크볼",
      "스플리터"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 6
    }
   ],
   "bench": [
@@ -4118,7 +4684,9 @@
     "durability": 36,
     "throws": "R",
     "bats": "R",
-    "fielding": 74
+    "fielding": 74,
+    "potential": 45,
+    "pro_years": 1
    },
    {
     "name": "심주원",
@@ -4131,7 +4699,9 @@
     "durability": 46,
     "throws": "R",
     "bats": "R",
-    "fielding": 57
+    "fielding": 57,
+    "potential": 38,
+    "pro_years": 10
    },
    {
     "name": "박재민",
@@ -4144,7 +4714,9 @@
     "durability": 70,
     "throws": "R",
     "bats": "R",
-    "fielding": 37
+    "fielding": 37,
+    "potential": 46,
+    "pro_years": 8
    },
    {
     "name": "한건우",
@@ -4157,7 +4729,9 @@
     "durability": 44,
     "throws": "R",
     "bats": "R",
-    "fielding": 57
+    "fielding": 57,
+    "potential": 44,
+    "pro_years": 9
    },
    {
     "name": "하건우",
@@ -4170,7 +4744,9 @@
     "durability": 49,
     "throws": "R",
     "bats": "R",
-    "fielding": 36
+    "fielding": 36,
+    "potential": 49,
+    "pro_years": 10
    }
   ],
   "farm": {
@@ -4186,7 +4762,9 @@
      "durability": 48,
      "throws": "R",
      "bats": "R",
-     "fielding": 64
+     "fielding": 64,
+     "potential": 51,
+     "pro_years": 0
     },
     {
      "name": "우우진",
@@ -4199,7 +4777,9 @@
      "durability": 41,
      "throws": "R",
      "bats": "R",
-     "fielding": 48
+     "fielding": 48,
+     "potential": 57,
+     "pro_years": 0
     },
     {
      "name": "조동혁",
@@ -4212,7 +4792,9 @@
      "durability": 79,
      "throws": "R",
      "bats": "L",
-     "fielding": 28
+     "fielding": 28,
+     "potential": 41,
+     "pro_years": 9
     },
     {
      "name": "오정민",
@@ -4225,7 +4807,9 @@
      "durability": 45,
      "throws": "R",
      "bats": "L",
-     "fielding": 48
+     "fielding": 48,
+     "potential": 47,
+     "pro_years": 4
     },
     {
      "name": "장상현",
@@ -4238,7 +4822,9 @@
      "durability": 46,
      "throws": "R",
      "bats": "R",
-     "fielding": 42
+     "fielding": 42,
+     "potential": 49,
+     "pro_years": 0
     },
     {
      "name": "남태양",
@@ -4251,7 +4837,9 @@
      "durability": 37,
      "throws": "R",
      "bats": "L",
-     "fielding": 52
+     "fielding": 52,
+     "potential": 61,
+     "pro_years": 0
     },
     {
      "name": "원재민",
@@ -4264,7 +4852,9 @@
      "durability": 25,
      "throws": "R",
      "bats": "R",
-     "fielding": 45
+     "fielding": 45,
+     "potential": 57,
+     "pro_years": 0
     },
     {
      "name": "김은우",
@@ -4277,7 +4867,9 @@
      "durability": 48,
      "throws": "R",
      "bats": "R",
-     "fielding": 60
+     "fielding": 60,
+     "potential": 51,
+     "pro_years": 9
     },
     {
      "name": "안승호",
@@ -4290,7 +4882,9 @@
      "durability": 65,
      "throws": "R",
      "bats": "R",
-     "fielding": 60
+     "fielding": 60,
+     "potential": 39,
+     "pro_years": 11
     },
     {
      "name": "김지훈",
@@ -4303,7 +4897,9 @@
      "durability": 52,
      "throws": "R",
      "bats": "R",
-     "fielding": 48
+     "fielding": 48,
+     "potential": 63,
+     "pro_years": 0
     },
     {
      "name": "유지환",
@@ -4316,7 +4912,9 @@
      "durability": 60,
      "throws": "R",
      "bats": "R",
-     "fielding": 44
+     "fielding": 44,
+     "potential": 51,
+     "pro_years": 5
     },
     {
      "name": "장준혁",
@@ -4329,7 +4927,9 @@
      "durability": 65,
      "throws": "R",
      "bats": "R",
-     "fielding": 51
+     "fielding": 51,
+     "potential": 51,
+     "pro_years": 4
     },
     {
      "name": "권윤우",
@@ -4342,7 +4942,9 @@
      "durability": 58,
      "throws": "R",
      "bats": "R",
-     "fielding": 60
+     "fielding": 60,
+     "potential": 49,
+     "pro_years": 7
     },
     {
      "name": "나주환",
@@ -4355,7 +4957,9 @@
      "durability": 56,
      "throws": "R",
      "bats": "R",
-     "fielding": 63
+     "fielding": 63,
+     "potential": 45,
+     "pro_years": 5
     },
     {
      "name": "심성현",
@@ -4368,7 +4972,9 @@
      "durability": 62,
      "throws": "R",
      "bats": "R",
-     "fielding": 35
+     "fielding": 35,
+     "potential": 53,
+     "pro_years": 2
     },
     {
      "name": "성한결",
@@ -4381,7 +4987,9 @@
      "durability": 59,
      "throws": "L",
      "bats": "L",
-     "fielding": 39
+     "fielding": 39,
+     "potential": 41,
+     "pro_years": 4
     },
     {
      "name": "유지후",
@@ -4394,7 +5002,9 @@
      "durability": 68,
      "throws": "R",
      "bats": "R",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 51,
+     "pro_years": 2
     },
     {
      "name": "남민혁",
@@ -4407,7 +5017,9 @@
      "durability": 65,
      "throws": "R",
      "bats": "R",
-     "fielding": 32
+     "fielding": 32,
+     "potential": 53,
+     "pro_years": 6
     },
     {
      "name": "곽기현",
@@ -4420,7 +5032,9 @@
      "durability": 41,
      "throws": "R",
      "bats": "R",
-     "fielding": 37
+     "fielding": 37,
+     "potential": 47,
+     "pro_years": 10
     }
    ],
    "pitchers": [
@@ -4437,7 +5051,9 @@
       "직구",
       "커브",
       "싱커"
-     ]
+     ],
+     "potential": 42,
+     "pro_years": 12
     },
     {
      "name": "배성민",
@@ -4453,7 +5069,9 @@
       "슬라이더",
       "체인지업",
       "포크볼"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 6
     },
     {
      "name": "황시후",
@@ -4469,7 +5087,9 @@
       "체인지업",
       "커터",
       "투심"
-     ]
+     ],
+     "potential": 47,
+     "pro_years": 0
     },
     {
      "name": "신태윤",
@@ -4485,7 +5105,9 @@
       "슬라이더",
       "체인지업",
       "포크볼"
-     ]
+     ],
+     "potential": 51,
+     "pro_years": 5
     },
     {
      "name": "노지원",
@@ -4500,7 +5122,9 @@
       "직구",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 40,
+     "pro_years": 5
     },
     {
      "name": "임성민",
@@ -4516,7 +5140,9 @@
       "슬라이더",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 38,
+     "pro_years": 5
     },
     {
      "name": "송도훈",
@@ -4532,7 +5158,9 @@
       "체인지업",
       "포크볼",
       "스플리터"
-     ]
+     ],
+     "potential": 42,
+     "pro_years": 1
     },
     {
      "name": "우승민",
@@ -4548,7 +5176,9 @@
       "슬라이더",
       "포크볼",
       "커터"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 1
     },
     {
      "name": "권동욱",
@@ -4563,7 +5193,9 @@
       "직구",
       "체인지업",
       "싱커"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 2
     },
     {
      "name": "정한결",
@@ -4577,7 +5209,9 @@
      "repertoire": [
       "직구",
       "커브"
-     ]
+     ],
+     "potential": 40,
+     "pro_years": 4
     },
     {
      "name": "나민성",
@@ -4592,7 +5226,9 @@
       "직구",
       "슬라이더",
       "체인지업"
-     ]
+     ],
+     "potential": 55,
+     "pro_years": 2
     },
     {
      "name": "우성현",
@@ -4607,7 +5243,9 @@
       "직구",
       "포크볼",
       "스플리터"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 0
     },
     {
      "name": "류석진",
@@ -4622,7 +5260,9 @@
       "직구",
       "체인지업",
       "스플리터"
-     ]
+     ],
+     "potential": 47,
+     "pro_years": 3
     },
     {
      "name": "남태경",
@@ -4637,7 +5277,9 @@
       "직구",
       "커브",
       "커터"
-     ]
+     ],
+     "potential": 49,
+     "pro_years": 0
     },
     {
      "name": "배창민",
@@ -4652,7 +5294,9 @@
       "직구",
       "슬라이더",
       "싱커"
-     ]
+     ],
+     "potential": 41,
+     "pro_years": 7
     },
     {
      "name": "양태윤",
@@ -4667,7 +5311,9 @@
       "직구",
       "슬라이더",
       "체인지업"
-     ]
+     ],
+     "potential": 38,
+     "pro_years": 8
     },
     {
      "name": "강동혁",
@@ -4682,7 +5328,9 @@
       "직구",
       "커브",
       "스플리터"
-     ]
+     ],
+     "potential": 42,
+     "pro_years": 11
     },
     {
      "name": "남도윤",
@@ -4697,7 +5345,9 @@
       "직구",
       "포크볼",
       "커터"
-     ]
+     ],
+     "potential": 49,
+     "pro_years": 4
     }
    ]
   }
@@ -4722,7 +5372,9 @@
      "커터",
      "투심",
      "스플리터"
-    ]
+    ],
+    "potential": 60,
+    "pro_years": 6
    },
    {
     "name": "고진우",
@@ -4739,7 +5391,9 @@
      "체인지업",
      "투심",
      "스플리터"
-    ]
+    ],
+    "potential": 54,
+    "pro_years": 18
    },
    {
     "name": "우태민",
@@ -4755,7 +5409,9 @@
      "슬라이더",
      "체인지업",
      "커브"
-    ]
+    ],
+    "potential": 49,
+    "pro_years": 4
    },
    {
     "name": "문지후",
@@ -4771,7 +5427,9 @@
      "체인지업",
      "포크볼",
      "싱커"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 11
    },
    {
     "name": "장민준",
@@ -4787,7 +5445,9 @@
      "슬라이더",
      "커브",
      "포크볼"
-    ]
+    ],
+    "potential": 47,
+    "pro_years": 6
    }
   ],
   "lineup": [
@@ -4802,7 +5462,9 @@
     "durability": 50,
     "throws": "L",
     "bats": "L",
-    "fielding": 50
+    "fielding": 50,
+    "potential": 53,
+    "pro_years": 8
    },
    {
     "name": "원승현",
@@ -4815,7 +5477,9 @@
     "durability": 53,
     "throws": "R",
     "bats": "R",
-    "fielding": 53
+    "fielding": 53,
+    "potential": 50,
+    "pro_years": 15
    },
    {
     "name": "서승현",
@@ -4828,7 +5492,9 @@
     "durability": 46,
     "throws": "R",
     "bats": "R",
-    "fielding": 46
+    "fielding": 46,
+    "potential": 63,
+    "pro_years": 6
    },
    {
     "name": "엄수호",
@@ -4841,7 +5507,9 @@
     "durability": 75,
     "throws": "R",
     "bats": "R",
-    "fielding": 29
+    "fielding": 29,
+    "potential": 70,
+    "pro_years": 0
    },
    {
     "name": "김승우",
@@ -4854,7 +5522,9 @@
     "durability": 65,
     "throws": "R",
     "bats": "R",
-    "fielding": 42
+    "fielding": 42,
+    "potential": 55,
+    "pro_years": 9
    },
    {
     "name": "진준서",
@@ -4867,7 +5537,9 @@
     "durability": 63,
     "throws": "R",
     "bats": "R",
-    "fielding": 39
+    "fielding": 39,
+    "potential": 54,
+    "pro_years": 2
    },
    {
     "name": "방주원",
@@ -4880,7 +5552,9 @@
     "durability": 40,
     "throws": "R",
     "bats": "L",
-    "fielding": 49
+    "fielding": 49,
+    "potential": 54,
+    "pro_years": 4
    },
    {
     "name": "우연우",
@@ -4893,7 +5567,9 @@
     "durability": 53,
     "throws": "R",
     "bats": "R",
-    "fielding": 54
+    "fielding": 54,
+    "potential": 46,
+    "pro_years": 5
    },
    {
     "name": "곽은찬",
@@ -4906,7 +5582,9 @@
     "durability": 53,
     "throws": "R",
     "bats": "R",
-    "fielding": 67
+    "fielding": 67,
+    "potential": 35,
+    "pro_years": 9
    }
   ],
   "bullpen": [
@@ -4922,7 +5600,9 @@
     "repertoire": [
      "직구",
      "슬라이더"
-    ]
+    ],
+    "potential": 48,
+    "pro_years": 5
    },
    {
     "name": "장윤우",
@@ -4937,7 +5617,9 @@
      "직구",
      "슬라이더",
      "포크볼"
-    ]
+    ],
+    "potential": 49,
+    "pro_years": 4
    },
    {
     "name": "최승호",
@@ -4952,7 +5634,9 @@
      "직구",
      "슬라이더",
      "커브"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 9
    },
    {
     "name": "한지훈",
@@ -4967,7 +5651,9 @@
      "직구",
      "슬라이더",
      "포크볼"
-    ]
+    ],
+    "potential": 43,
+    "pro_years": 10
    },
    {
     "name": "주한결",
@@ -4982,7 +5668,9 @@
      "직구",
      "슬라이더",
      "스플리터"
-    ]
+    ],
+    "potential": 48,
+    "pro_years": 8
    },
    {
     "name": "정우진",
@@ -4997,7 +5685,9 @@
      "직구",
      "커터",
      "스플리터"
-    ]
+    ],
+    "potential": 60,
+    "pro_years": 5
    },
    {
     "name": "한시윤",
@@ -5013,7 +5703,9 @@
      "체인지업",
      "커브",
      "싱커"
-    ]
+    ],
+    "potential": 57,
+    "pro_years": 3
    },
    {
     "name": "이시현",
@@ -5027,7 +5719,9 @@
     "repertoire": [
      "직구",
      "싱커"
-    ]
+    ],
+    "potential": 47,
+    "pro_years": 4
    },
    {
     "name": "송시윤",
@@ -5042,7 +5736,9 @@
      "직구",
      "커브",
      "투심"
-    ]
+    ],
+    "potential": 38,
+    "pro_years": 8
    }
   ],
   "bench": [
@@ -5057,7 +5753,9 @@
     "durability": 43,
     "throws": "R",
     "bats": "R",
-    "fielding": 53
+    "fielding": 53,
+    "potential": 37,
+    "pro_years": 6
    },
    {
     "name": "정태민",
@@ -5070,7 +5768,9 @@
     "durability": 55,
     "throws": "R",
     "bats": "R",
-    "fielding": 56
+    "fielding": 56,
+    "potential": 49,
+    "pro_years": 6
    },
    {
     "name": "정윤우",
@@ -5083,7 +5783,9 @@
     "durability": 53,
     "throws": "R",
     "bats": "R",
-    "fielding": 57
+    "fielding": 57,
+    "potential": 50,
+    "pro_years": 11
    },
    {
     "name": "전지훈",
@@ -5096,7 +5798,9 @@
     "durability": 57,
     "throws": "R",
     "bats": "R",
-    "fielding": 59
+    "fielding": 59,
+    "potential": 54,
+    "pro_years": 7
    },
    {
     "name": "정주원",
@@ -5109,7 +5813,9 @@
     "durability": 61,
     "throws": "R",
     "bats": "R",
-    "fielding": 43
+    "fielding": 43,
+    "potential": 53,
+    "pro_years": 2
    }
   ],
   "farm": {
@@ -5125,7 +5831,9 @@
      "durability": 69,
      "throws": "R",
      "bats": "R",
-     "fielding": 56
+     "fielding": 56,
+     "potential": 46,
+     "pro_years": 5
     },
     {
      "name": "공인호",
@@ -5138,7 +5846,9 @@
      "durability": 69,
      "throws": "R",
      "bats": "R",
-     "fielding": 54
+     "fielding": 54,
+     "potential": 43,
+     "pro_years": 0
     },
     {
      "name": "진시현",
@@ -5151,7 +5861,9 @@
      "durability": 39,
      "throws": "R",
      "bats": "R",
-     "fielding": 52
+     "fielding": 52,
+     "potential": 45,
+     "pro_years": 6
     },
     {
      "name": "안준혁",
@@ -5164,7 +5876,9 @@
      "durability": 39,
      "throws": "R",
      "bats": "R",
-     "fielding": 62
+     "fielding": 62,
+     "potential": 43,
+     "pro_years": 9
     },
     {
      "name": "서태현",
@@ -5177,7 +5891,9 @@
      "durability": 28,
      "throws": "R",
      "bats": "R",
-     "fielding": 51
+     "fielding": 51,
+     "potential": 47,
+     "pro_years": 4
     },
     {
      "name": "임지성",
@@ -5190,7 +5906,9 @@
      "durability": 63,
      "throws": "R",
      "bats": "R",
-     "fielding": 38
+     "fielding": 38,
+     "potential": 54,
+     "pro_years": 5
     },
     {
      "name": "차석진",
@@ -5203,7 +5921,9 @@
      "durability": 42,
      "throws": "R",
      "bats": "L",
-     "fielding": 63
+     "fielding": 63,
+     "potential": 47,
+     "pro_years": 2
     },
     {
      "name": "나재윤",
@@ -5216,7 +5936,9 @@
      "durability": 53,
      "throws": "R",
      "bats": "R",
-     "fielding": 53
+     "fielding": 53,
+     "potential": 53,
+     "pro_years": 0
     },
     {
      "name": "현동욱",
@@ -5229,7 +5951,9 @@
      "durability": 55,
      "throws": "R",
      "bats": "R",
-     "fielding": 52
+     "fielding": 52,
+     "potential": 46,
+     "pro_years": 7
     },
     {
      "name": "원준서",
@@ -5242,7 +5966,9 @@
      "durability": 45,
      "throws": "R",
      "bats": "R",
-     "fielding": 33
+     "fielding": 33,
+     "potential": 47,
+     "pro_years": 0
     },
     {
      "name": "나승우",
@@ -5255,7 +5981,9 @@
      "durability": 79,
      "throws": "R",
      "bats": "R",
-     "fielding": 60
+     "fielding": 60,
+     "potential": 43,
+     "pro_years": 6
     },
     {
      "name": "방민준",
@@ -5268,7 +5996,9 @@
      "durability": 29,
      "throws": "R",
      "bats": "R",
-     "fielding": 46
+     "fielding": 46,
+     "potential": 49,
+     "pro_years": 6
     },
     {
      "name": "우시윤",
@@ -5281,7 +6011,9 @@
      "durability": 50,
      "throws": "R",
      "bats": "R",
-     "fielding": 65
+     "fielding": 65,
+     "potential": 50,
+     "pro_years": 8
     },
     {
      "name": "유경민",
@@ -5294,7 +6026,9 @@
      "durability": 59,
      "throws": "R",
      "bats": "L",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 56,
+     "pro_years": 1
     },
     {
      "name": "윤창민",
@@ -5307,7 +6041,9 @@
      "durability": 44,
      "throws": "L",
      "bats": "L",
-     "fielding": 44
+     "fielding": 44,
+     "potential": 52,
+     "pro_years": 7
     },
     {
      "name": "양인호",
@@ -5320,7 +6056,9 @@
      "durability": 61,
      "throws": "R",
      "bats": "R",
-     "fielding": 48
+     "fielding": 48,
+     "potential": 57,
+     "pro_years": 1
     },
     {
      "name": "나서진",
@@ -5333,7 +6071,9 @@
      "durability": 56,
      "throws": "R",
      "bats": "L",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 51,
+     "pro_years": 3
     },
     {
      "name": "구강민",
@@ -5346,7 +6086,9 @@
      "durability": 60,
      "throws": "R",
      "bats": "R",
-     "fielding": 39
+     "fielding": 39,
+     "potential": 48,
+     "pro_years": 9
     },
     {
      "name": "천인호",
@@ -5359,7 +6101,9 @@
      "durability": 44,
      "throws": "R",
      "bats": "R",
-     "fielding": 63
+     "fielding": 63,
+     "potential": 45,
+     "pro_years": 10
     }
    ],
    "pitchers": [
@@ -5376,7 +6120,9 @@
       "직구",
       "슬라이더",
       "싱커"
-     ]
+     ],
+     "potential": 56,
+     "pro_years": 6
     },
     {
      "name": "홍지원",
@@ -5393,7 +6139,9 @@
       "체인지업",
       "커브",
       "커터"
-     ]
+     ],
+     "potential": 71,
+     "pro_years": 0
     },
     {
      "name": "권재현",
@@ -5410,7 +6158,9 @@
       "체인지업",
       "커브",
       "커터"
-     ]
+     ],
+     "potential": 40,
+     "pro_years": 9
     },
     {
      "name": "구도현",
@@ -5426,7 +6176,9 @@
       "슬라이더",
       "포크볼",
       "커터"
-     ]
+     ],
+     "potential": 47,
+     "pro_years": 9
     },
     {
      "name": "전재원",
@@ -5443,7 +6195,9 @@
       "커터",
       "투심",
       "스플리터"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 1
     },
     {
      "name": "한동욱",
@@ -5460,7 +6214,9 @@
       "커브",
       "포크볼",
       "싱커"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 1
     },
     {
      "name": "신승우",
@@ -5476,7 +6232,9 @@
       "슬라이더",
       "체인지업",
       "포크볼"
-     ]
+     ],
+     "potential": 49,
+     "pro_years": 1
     },
     {
      "name": "지준서",
@@ -5492,7 +6250,9 @@
       "슬라이더",
       "체인지업",
       "투심"
-     ]
+     ],
+     "potential": 45,
+     "pro_years": 5
     },
     {
      "name": "류인호",
@@ -5507,7 +6267,9 @@
       "직구",
       "체인지업",
       "포크볼"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 3
     },
     {
      "name": "안도현",
@@ -5523,7 +6285,9 @@
       "커브",
       "싱커",
       "스플리터"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 4
     },
     {
      "name": "남윤우",
@@ -5539,7 +6303,9 @@
       "슬라이더",
       "포크볼",
       "스플리터"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 2
     },
     {
      "name": "민서준",
@@ -5554,7 +6320,9 @@
       "직구",
       "슬라이더",
       "체인지업"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 3
     },
     {
      "name": "지성현",
@@ -5569,7 +6337,9 @@
       "직구",
       "슬라이더",
       "커터"
-     ]
+     ],
+     "potential": 32,
+     "pro_years": 8
     },
     {
      "name": "문승우",
@@ -5584,7 +6354,9 @@
       "직구",
       "커브",
       "스플리터"
-     ]
+     ],
+     "potential": 56,
+     "pro_years": 5
     },
     {
      "name": "나시후",
@@ -5599,7 +6371,9 @@
       "직구",
       "커브",
       "투심"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 7
     },
     {
      "name": "공민재",
@@ -5614,7 +6388,9 @@
       "직구",
       "슬라이더",
       "스플리터"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 6
     },
     {
      "name": "안한결",
@@ -5628,7 +6404,9 @@
      "repertoire": [
       "직구",
       "체인지업"
-     ]
+     ],
+     "potential": 60,
+     "pro_years": 0
     },
     {
      "name": "주재윤",
@@ -5643,7 +6421,9 @@
       "직구",
       "포크볼",
       "커터"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 5
     }
    ]
   }
@@ -5668,7 +6448,9 @@
      "슬라이더",
      "투심",
      "싱커"
-    ]
+    ],
+    "potential": 56,
+    "pro_years": 4
    },
    {
     "name": "권승호",
@@ -5684,7 +6466,9 @@
      "슬라이더",
      "체인지업",
      "포크볼"
-    ]
+    ],
+    "potential": 58,
+    "pro_years": 19
    },
    {
     "name": "문은우",
@@ -5700,7 +6484,9 @@
      "슬라이더",
      "커브",
      "포크볼"
-    ]
+    ],
+    "potential": 53,
+    "pro_years": 7
    },
    {
     "name": "주태민",
@@ -5716,7 +6502,9 @@
      "슬라이더",
      "커브",
      "포크볼"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 9
    },
    {
     "name": "방준우",
@@ -5732,7 +6520,9 @@
      "커브",
      "포크볼",
      "커터"
-    ]
+    ],
+    "potential": 53,
+    "pro_years": 12
    }
   ],
   "lineup": [
@@ -5747,7 +6537,9 @@
     "durability": 58,
     "throws": "R",
     "bats": "R",
-    "fielding": 60
+    "fielding": 60,
+    "potential": 46,
+    "pro_years": 15
    },
    {
     "name": "성준우",
@@ -5760,7 +6552,9 @@
     "durability": 59,
     "throws": "R",
     "bats": "R",
-    "fielding": 59
+    "fielding": 59,
+    "potential": 51,
+    "pro_years": 9
    },
    {
     "name": "나동혁",
@@ -5773,7 +6567,9 @@
     "durability": 75,
     "throws": "R",
     "bats": "R",
-    "fielding": 62
+    "fielding": 62,
+    "potential": 69,
+    "pro_years": 3
    },
    {
     "name": "임재윤",
@@ -5786,7 +6582,9 @@
     "durability": 69,
     "throws": "R",
     "bats": "L",
-    "fielding": 49
+    "fielding": 49,
+    "potential": 62,
+    "pro_years": 7
    },
    {
     "name": "천시우",
@@ -5799,7 +6597,9 @@
     "durability": 52,
     "throws": "R",
     "bats": "L",
-    "fielding": 57
+    "fielding": 57,
+    "potential": 57,
+    "pro_years": 1
    },
    {
     "name": "노지호",
@@ -5812,7 +6612,9 @@
     "durability": 51,
     "throws": "R",
     "bats": "R",
-    "fielding": 55
+    "fielding": 55,
+    "potential": 51,
+    "pro_years": 6
    },
    {
     "name": "우승우",
@@ -5825,7 +6627,9 @@
     "durability": 38,
     "throws": "R",
     "bats": "R",
-    "fielding": 31
+    "fielding": 31,
+    "potential": 48,
+    "pro_years": 6
    },
    {
     "name": "전서진",
@@ -5838,7 +6642,9 @@
     "durability": 61,
     "throws": "R",
     "bats": "R",
-    "fielding": 41
+    "fielding": 41,
+    "potential": 51,
+    "pro_years": 5
    },
    {
     "name": "고유준",
@@ -5851,7 +6657,9 @@
     "durability": 31,
     "throws": "R",
     "bats": "R",
-    "fielding": 52
+    "fielding": 52,
+    "potential": 52,
+    "pro_years": 3
    }
   ],
   "bullpen": [
@@ -5868,7 +6676,9 @@
      "직구",
      "체인지업",
      "커브"
-    ]
+    ],
+    "potential": 49,
+    "pro_years": 9
    },
    {
     "name": "한지원",
@@ -5883,7 +6693,9 @@
      "직구",
      "슬라이더",
      "체인지업"
-    ]
+    ],
+    "potential": 50,
+    "pro_years": 3
    },
    {
     "name": "안도윤",
@@ -5898,7 +6710,9 @@
      "직구",
      "슬라이더",
      "체인지업"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 7
    },
    {
     "name": "나유찬",
@@ -5913,7 +6727,9 @@
      "직구",
      "커브",
      "포크볼"
-    ]
+    ],
+    "potential": 49,
+    "pro_years": 5
    },
    {
     "name": "지태윤",
@@ -5929,7 +6745,9 @@
      "체인지업",
      "커브",
      "커터"
-    ]
+    ],
+    "potential": 49,
+    "pro_years": 3
    },
    {
     "name": "채태윤",
@@ -5944,7 +6762,9 @@
      "직구",
      "체인지업",
      "포크볼"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 12
    },
    {
     "name": "나주원",
@@ -5960,7 +6780,9 @@
      "슬라이더",
      "커브",
      "싱커"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 6
    },
    {
     "name": "권준서",
@@ -5975,7 +6797,9 @@
      "직구",
      "포크볼",
      "커터"
-    ]
+    ],
+    "potential": 47,
+    "pro_years": 9
    },
    {
     "name": "오우빈",
@@ -5990,7 +6814,9 @@
      "직구",
      "슬라이더",
      "커터"
-    ]
+    ],
+    "potential": 48,
+    "pro_years": 14
    }
   ],
   "bench": [
@@ -6005,7 +6831,9 @@
     "durability": 65,
     "throws": "R",
     "bats": "L",
-    "fielding": 52
+    "fielding": 52,
+    "potential": 49,
+    "pro_years": 5
    },
    {
     "name": "조서진",
@@ -6018,7 +6846,9 @@
     "durability": 53,
     "throws": "R",
     "bats": "R",
-    "fielding": 57
+    "fielding": 57,
+    "potential": 47,
+    "pro_years": 8
    },
    {
     "name": "노현준",
@@ -6031,7 +6861,9 @@
     "durability": 72,
     "throws": "R",
     "bats": "L",
-    "fielding": 52
+    "fielding": 52,
+    "potential": 48,
+    "pro_years": 11
    },
    {
     "name": "심승호",
@@ -6044,7 +6876,9 @@
     "durability": 90,
     "throws": "R",
     "bats": "R",
-    "fielding": 56
+    "fielding": 56,
+    "potential": 57,
+    "pro_years": 7
    },
    {
     "name": "고수호",
@@ -6057,7 +6891,9 @@
     "durability": 47,
     "throws": "R",
     "bats": "L",
-    "fielding": 45
+    "fielding": 45,
+    "potential": 53,
+    "pro_years": 8
    }
   ],
   "farm": {
@@ -6073,7 +6909,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "R",
-     "fielding": 53
+     "fielding": 53,
+     "potential": 45,
+     "pro_years": 1
     },
     {
      "name": "성현준",
@@ -6086,7 +6924,9 @@
      "durability": 60,
      "throws": "R",
      "bats": "R",
-     "fielding": 51
+     "fielding": 51,
+     "potential": 46,
+     "pro_years": 0
     },
     {
      "name": "엄시우",
@@ -6099,7 +6939,9 @@
      "durability": 61,
      "throws": "R",
      "bats": "R",
-     "fielding": 42
+     "fielding": 42,
+     "potential": 45,
+     "pro_years": 0
     },
     {
      "name": "손수호",
@@ -6112,7 +6954,9 @@
      "durability": 47,
      "throws": "R",
      "bats": "R",
-     "fielding": 62
+     "fielding": 62,
+     "potential": 34,
+     "pro_years": 8
     },
     {
      "name": "유태경",
@@ -6125,7 +6969,9 @@
      "durability": 54,
      "throws": "R",
      "bats": "R",
-     "fielding": 64
+     "fielding": 64,
+     "potential": 57,
+     "pro_years": 0
     },
     {
      "name": "채준혁",
@@ -6138,7 +6984,9 @@
      "durability": 57,
      "throws": "R",
      "bats": "R",
-     "fielding": 48
+     "fielding": 48,
+     "potential": 58,
+     "pro_years": 0
     },
     {
      "name": "유우진",
@@ -6151,7 +6999,9 @@
      "durability": 48,
      "throws": "R",
      "bats": "L",
-     "fielding": 39
+     "fielding": 39,
+     "potential": 48,
+     "pro_years": 1
     },
     {
      "name": "오태윤",
@@ -6164,7 +7014,9 @@
      "durability": 48,
      "throws": "L",
      "bats": "L",
-     "fielding": 35
+     "fielding": 35,
+     "potential": 48,
+     "pro_years": 9
     },
     {
      "name": "채태경",
@@ -6177,7 +7029,9 @@
      "durability": 39,
      "throws": "R",
      "bats": "R",
-     "fielding": 52
+     "fielding": 52,
+     "potential": 47,
+     "pro_years": 0
     },
     {
      "name": "곽상현",
@@ -6190,7 +7044,9 @@
      "durability": 44,
      "throws": "R",
      "bats": "R",
-     "fielding": 63
+     "fielding": 63,
+     "potential": 67,
+     "pro_years": 0
     },
     {
      "name": "손인호",
@@ -6203,7 +7059,9 @@
      "durability": 37,
      "throws": "R",
      "bats": "R",
-     "fielding": 55
+     "fielding": 55,
+     "potential": 53,
+     "pro_years": 2
     },
     {
      "name": "배준서",
@@ -6216,7 +7074,9 @@
      "durability": 63,
      "throws": "R",
      "bats": "R",
-     "fielding": 54
+     "fielding": 54,
+     "potential": 42,
+     "pro_years": 12
     },
     {
      "name": "허석진",
@@ -6229,7 +7089,9 @@
      "durability": 45,
      "throws": "R",
      "bats": "R",
-     "fielding": 68
+     "fielding": 68,
+     "potential": 54,
+     "pro_years": 6
     },
     {
      "name": "원연우",
@@ -6242,7 +7104,9 @@
      "durability": 53,
      "throws": "R",
      "bats": "R",
-     "fielding": 64
+     "fielding": 64,
+     "potential": 37,
+     "pro_years": 4
     },
     {
      "name": "전성현",
@@ -6255,7 +7119,9 @@
      "durability": 52,
      "throws": "R",
      "bats": "R",
-     "fielding": 51
+     "fielding": 51,
+     "potential": 45,
+     "pro_years": 14
     },
     {
      "name": "오시윤",
@@ -6268,7 +7134,9 @@
      "durability": 43,
      "throws": "R",
      "bats": "R",
-     "fielding": 37
+     "fielding": 37,
+     "potential": 52,
+     "pro_years": 7
     },
     {
      "name": "채서준",
@@ -6281,7 +7149,9 @@
      "durability": 43,
      "throws": "R",
      "bats": "R",
-     "fielding": 54
+     "fielding": 54,
+     "potential": 43,
+     "pro_years": 4
     },
     {
      "name": "송준서",
@@ -6294,7 +7164,9 @@
      "durability": 76,
      "throws": "R",
      "bats": "R",
-     "fielding": 39
+     "fielding": 39,
+     "potential": 43,
+     "pro_years": 4
     },
     {
      "name": "방승현",
@@ -6307,7 +7179,9 @@
      "durability": 64,
      "throws": "L",
      "bats": "L",
-     "fielding": 42
+     "fielding": 42,
+     "potential": 64,
+     "pro_years": 0
     }
    ],
    "pitchers": [
@@ -6325,7 +7199,9 @@
       "체인지업",
       "커터",
       "스플리터"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 4
     },
     {
      "name": "안은우",
@@ -6340,7 +7216,9 @@
       "직구",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 6
     },
     {
      "name": "신하준",
@@ -6356,7 +7234,9 @@
       "슬라이더",
       "체인지업",
       "스플리터"
-     ]
+     ],
+     "potential": 42,
+     "pro_years": 7
     },
     {
      "name": "천우진",
@@ -6372,7 +7252,9 @@
       "슬라이더",
       "체인지업",
       "포크볼"
-     ]
+     ],
+     "potential": 47,
+     "pro_years": 1
     },
     {
      "name": "지승현",
@@ -6387,7 +7269,9 @@
       "직구",
       "커터",
       "투심"
-     ]
+     ],
+     "potential": 42,
+     "pro_years": 8
     },
     {
      "name": "곽동현",
@@ -6402,7 +7286,9 @@
       "직구",
       "슬라이더",
       "스플리터"
-     ]
+     ],
+     "potential": 38,
+     "pro_years": 2
     },
     {
      "name": "윤현우",
@@ -6418,7 +7304,9 @@
       "포크볼",
       "투심",
       "스플리터"
-     ]
+     ],
+     "potential": 61,
+     "pro_years": 3
     },
     {
      "name": "성지훈",
@@ -6433,7 +7321,9 @@
       "직구",
       "슬라이더",
       "체인지업"
-     ]
+     ],
+     "potential": 40,
+     "pro_years": 4
     },
     {
      "name": "이현우",
@@ -6448,7 +7338,9 @@
       "직구",
       "슬라이더",
       "체인지업"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 2
     },
     {
      "name": "현도현",
@@ -6463,7 +7355,9 @@
       "직구",
       "체인지업",
       "커터"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 13
     },
     {
      "name": "전하준",
@@ -6478,7 +7372,9 @@
       "직구",
       "커브",
       "포크볼"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 4
     },
     {
      "name": "주주원",
@@ -6492,7 +7388,9 @@
      "repertoire": [
       "직구",
       "슬라이더"
-     ]
+     ],
+     "potential": 51,
+     "pro_years": 3
     },
     {
      "name": "오태민",
@@ -6507,7 +7405,9 @@
       "직구",
       "체인지업",
       "포크볼"
-     ]
+     ],
+     "potential": 38,
+     "pro_years": 3
     },
     {
      "name": "진시우",
@@ -6522,7 +7422,9 @@
       "직구",
       "슬라이더",
       "체인지업"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 8
     },
     {
      "name": "배석진",
@@ -6536,7 +7438,9 @@
      "repertoire": [
       "직구",
       "커브"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 10
     },
     {
      "name": "채정민",
@@ -6551,7 +7455,9 @@
       "직구",
       "슬라이더",
       "커브"
-     ]
+     ],
+     "potential": 56,
+     "pro_years": 2
     },
     {
      "name": "차민혁",
@@ -6566,7 +7472,9 @@
       "직구",
       "슬라이더",
       "체인지업"
-     ]
+     ],
+     "potential": 56,
+     "pro_years": 3
     },
     {
      "name": "박우빈",
@@ -6581,7 +7489,9 @@
       "직구",
       "커브",
       "투심"
-     ]
+     ],
+     "potential": 38,
+     "pro_years": 8
     }
    ]
   }
@@ -6606,7 +7516,9 @@
      "커브",
      "포크볼",
      "커터"
-    ]
+    ],
+    "potential": 69,
+    "pro_years": 0
    },
    {
     "name": "김주원",
@@ -6622,7 +7534,9 @@
      "슬라이더",
      "커터",
      "스플리터"
-    ]
+    ],
+    "potential": 58,
+    "pro_years": 12
    },
    {
     "name": "남건우",
@@ -6638,7 +7552,9 @@
      "커브",
      "포크볼",
      "스플리터"
-    ]
+    ],
+    "potential": 55,
+    "pro_years": 4
    },
    {
     "name": "원준영",
@@ -6654,7 +7570,9 @@
      "슬라이더",
      "커브",
      "커터"
-    ]
+    ],
+    "potential": 53,
+    "pro_years": 11
    },
    {
     "name": "서주원",
@@ -6669,7 +7587,9 @@
      "직구",
      "커브",
      "스플리터"
-    ]
+    ],
+    "potential": 60,
+    "pro_years": 0
    }
   ],
   "lineup": [
@@ -6684,7 +7604,9 @@
     "durability": 44,
     "throws": "R",
     "bats": "L",
-    "fielding": 59
+    "fielding": 59,
+    "potential": 61,
+    "pro_years": 2
    },
    {
     "name": "주지훈",
@@ -6697,7 +7619,9 @@
     "durability": 46,
     "throws": "R",
     "bats": "L",
-    "fielding": 50
+    "fielding": 50,
+    "potential": 51,
+    "pro_years": 5
    },
    {
     "name": "백정우",
@@ -6710,7 +7634,9 @@
     "durability": 24,
     "throws": "R",
     "bats": "R",
-    "fielding": 52
+    "fielding": 52,
+    "potential": 55,
+    "pro_years": 8
    },
    {
     "name": "진태경",
@@ -6723,7 +7649,9 @@
     "durability": 63,
     "throws": "R",
     "bats": "R",
-    "fielding": 38
+    "fielding": 38,
+    "potential": 61,
+    "pro_years": 8
    },
    {
     "name": "고예준",
@@ -6736,7 +7664,9 @@
     "durability": 60,
     "throws": "R",
     "bats": "L",
-    "fielding": 45
+    "fielding": 45,
+    "potential": 53,
+    "pro_years": 9
    },
    {
     "name": "안지후",
@@ -6749,7 +7679,9 @@
     "durability": 65,
     "throws": "L",
     "bats": "L",
-    "fielding": 47
+    "fielding": 47,
+    "potential": 55,
+    "pro_years": 5
    },
    {
     "name": "심준혁",
@@ -6762,7 +7694,9 @@
     "durability": 35,
     "throws": "R",
     "bats": "R",
-    "fielding": 33
+    "fielding": 33,
+    "potential": 52,
+    "pro_years": 1
    },
    {
     "name": "윤태민",
@@ -6775,7 +7709,9 @@
     "durability": 62,
     "throws": "R",
     "bats": "R",
-    "fielding": 61
+    "fielding": 61,
+    "potential": 46,
+    "pro_years": 10
    },
    {
     "name": "남민성",
@@ -6788,7 +7724,9 @@
     "durability": 70,
     "throws": "R",
     "bats": "R",
-    "fielding": 55
+    "fielding": 55,
+    "potential": 44,
+    "pro_years": 11
    }
   ],
   "bullpen": [
@@ -6805,7 +7743,9 @@
      "직구",
      "슬라이더",
      "체인지업"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 4
    },
    {
     "name": "나태양",
@@ -6820,7 +7760,9 @@
      "직구",
      "슬라이더",
      "체인지업"
-    ]
+    ],
+    "potential": 53,
+    "pro_years": 12
    },
    {
     "name": "최시우",
@@ -6835,7 +7777,9 @@
      "직구",
      "슬라이더",
      "투심"
-    ]
+    ],
+    "potential": 57,
+    "pro_years": 0
    },
    {
     "name": "유도윤",
@@ -6850,7 +7794,9 @@
      "직구",
      "커브",
      "스플리터"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 10
    },
    {
     "name": "구지훈",
@@ -6865,7 +7811,9 @@
      "직구",
      "슬라이더",
      "싱커"
-    ]
+    ],
+    "potential": 50,
+    "pro_years": 8
    },
    {
     "name": "유민재",
@@ -6880,7 +7828,9 @@
      "직구",
      "포크볼",
      "투심"
-    ]
+    ],
+    "potential": 47,
+    "pro_years": 6
    },
    {
     "name": "강도훈",
@@ -6896,7 +7846,9 @@
      "슬라이더",
      "커브",
      "스플리터"
-    ]
+    ],
+    "potential": 64,
+    "pro_years": 6
    },
    {
     "name": "홍은찬",
@@ -6911,7 +7863,9 @@
      "직구",
      "슬라이더",
      "체인지업"
-    ]
+    ],
+    "potential": 48,
+    "pro_years": 13
    },
    {
     "name": "문재현",
@@ -6926,7 +7880,9 @@
      "직구",
      "슬라이더",
      "투심"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 6
    }
   ],
   "bench": [
@@ -6941,7 +7897,9 @@
     "durability": 41,
     "throws": "R",
     "bats": "R",
-    "fielding": 55
+    "fielding": 55,
+    "potential": 44,
+    "pro_years": 3
    },
    {
     "name": "조우빈",
@@ -6954,7 +7912,9 @@
     "durability": 57,
     "throws": "R",
     "bats": "R",
-    "fielding": 50
+    "fielding": 50,
+    "potential": 50,
+    "pro_years": 11
    },
    {
     "name": "서민준",
@@ -6967,7 +7927,9 @@
     "durability": 35,
     "throws": "R",
     "bats": "R",
-    "fielding": 40
+    "fielding": 40,
+    "potential": 53,
+    "pro_years": 5
    },
    {
     "name": "천선우",
@@ -6980,7 +7942,9 @@
     "durability": 44,
     "throws": "R",
     "bats": "L",
-    "fielding": 54
+    "fielding": 54,
+    "potential": 51,
+    "pro_years": 0
    },
    {
     "name": "하현준",
@@ -6993,7 +7957,9 @@
     "durability": 52,
     "throws": "R",
     "bats": "R",
-    "fielding": 55
+    "fielding": 55,
+    "potential": 51,
+    "pro_years": 9
    }
   ],
   "farm": {
@@ -7009,7 +7975,9 @@
      "durability": 44,
      "throws": "R",
      "bats": "L",
-     "fielding": 42
+     "fielding": 42,
+     "potential": 53,
+     "pro_years": 3
     },
     {
      "name": "남지훈",
@@ -7022,7 +7990,9 @@
      "durability": 56,
      "throws": "R",
      "bats": "L",
-     "fielding": 51
+     "fielding": 51,
+     "potential": 42,
+     "pro_years": 8
     },
     {
      "name": "차동현",
@@ -7035,7 +8005,9 @@
      "durability": 33,
      "throws": "R",
      "bats": "R",
-     "fielding": 52
+     "fielding": 52,
+     "potential": 42,
+     "pro_years": 7
     },
     {
      "name": "천병찬",
@@ -7048,7 +8020,9 @@
      "durability": 57,
      "throws": "R",
      "bats": "L",
-     "fielding": 39
+     "fielding": 39,
+     "potential": 42,
+     "pro_years": 9
     },
     {
      "name": "배성현",
@@ -7061,7 +8035,9 @@
      "durability": 59,
      "throws": "R",
      "bats": "L",
-     "fielding": 45
+     "fielding": 45,
+     "potential": 52,
+     "pro_years": 2
     },
     {
      "name": "문민호",
@@ -7074,7 +8050,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "R",
-     "fielding": 45
+     "fielding": 45,
+     "potential": 56,
+     "pro_years": 0
     },
     {
      "name": "전태경",
@@ -7087,7 +8065,9 @@
      "durability": 72,
      "throws": "R",
      "bats": "R",
-     "fielding": 46
+     "fielding": 46,
+     "potential": 45,
+     "pro_years": 5
     },
     {
      "name": "방승우",
@@ -7100,7 +8080,9 @@
      "durability": 35,
      "throws": "R",
      "bats": "R",
-     "fielding": 51
+     "fielding": 51,
+     "potential": 65,
+     "pro_years": 2
     },
     {
      "name": "나성현",
@@ -7113,7 +8095,9 @@
      "durability": 35,
      "throws": "R",
      "bats": "R",
-     "fielding": 57
+     "fielding": 57,
+     "potential": 55,
+     "pro_years": 4
     },
     {
      "name": "손준혁",
@@ -7126,7 +8110,9 @@
      "durability": 74,
      "throws": "R",
      "bats": "R",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 46,
+     "pro_years": 4
     },
     {
      "name": "류지원",
@@ -7139,7 +8125,9 @@
      "durability": 55,
      "throws": "R",
      "bats": "R",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 46,
+     "pro_years": 6
     },
     {
      "name": "노한결",
@@ -7152,7 +8140,9 @@
      "durability": 54,
      "throws": "L",
      "bats": "L",
-     "fielding": 33
+     "fielding": 33,
+     "potential": 47,
+     "pro_years": 9
     },
     {
      "name": "천지성",
@@ -7165,7 +8155,9 @@
      "durability": 46,
      "throws": "R",
      "bats": "L",
-     "fielding": 38
+     "fielding": 38,
+     "potential": 38,
+     "pro_years": 0
     },
     {
      "name": "노우빈",
@@ -7178,7 +8170,9 @@
      "durability": 48,
      "throws": "R",
      "bats": "S",
-     "fielding": 63
+     "fielding": 63,
+     "potential": 48,
+     "pro_years": 8
     },
     {
      "name": "진도훈",
@@ -7191,7 +8185,9 @@
      "durability": 56,
      "throws": "L",
      "bats": "L",
-     "fielding": 35
+     "fielding": 35,
+     "potential": 59,
+     "pro_years": 0
     },
     {
      "name": "원태민",
@@ -7204,7 +8200,9 @@
      "durability": 48,
      "throws": "R",
      "bats": "R",
-     "fielding": 48
+     "fielding": 48,
+     "potential": 51,
+     "pro_years": 0
     },
     {
      "name": "노동혁",
@@ -7217,7 +8215,9 @@
      "durability": 56,
      "throws": "R",
      "bats": "R",
-     "fielding": 38
+     "fielding": 38,
+     "potential": 43,
+     "pro_years": 7
     },
     {
      "name": "송동현",
@@ -7230,7 +8230,9 @@
      "durability": 49,
      "throws": "L",
      "bats": "L",
-     "fielding": 51
+     "fielding": 51,
+     "potential": 47,
+     "pro_years": 6
     },
     {
      "name": "홍재윤",
@@ -7243,7 +8245,9 @@
      "durability": 54,
      "throws": "R",
      "bats": "R",
-     "fielding": 37
+     "fielding": 37,
+     "potential": 52,
+     "pro_years": 11
     }
    ],
    "pitchers": [
@@ -7262,7 +8266,9 @@
       "커브",
       "커터",
       "투심"
-     ]
+     ],
+     "potential": 58,
+     "pro_years": 0
     },
     {
      "name": "윤상현",
@@ -7279,7 +8285,9 @@
       "포크볼",
       "투심",
       "스플리터"
-     ]
+     ],
+     "potential": 59,
+     "pro_years": 2
     },
     {
      "name": "주은찬",
@@ -7294,7 +8302,9 @@
       "직구",
       "슬라이더",
       "포크볼"
-     ]
+     ],
+     "potential": 49,
+     "pro_years": 0
     },
     {
      "name": "민병찬",
@@ -7311,7 +8321,9 @@
       "체인지업",
       "커브",
       "투심"
-     ]
+     ],
+     "potential": 47,
+     "pro_years": 0
     },
     {
      "name": "서현수",
@@ -7327,7 +8339,9 @@
       "체인지업",
       "커브",
       "포크볼"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 13
     },
     {
      "name": "하영준",
@@ -7343,7 +8357,9 @@
       "슬라이더",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 0
     },
     {
      "name": "지준혁",
@@ -7358,7 +8374,9 @@
       "직구",
       "슬라이더",
       "커브"
-     ]
+     ],
+     "potential": 51,
+     "pro_years": 4
     },
     {
      "name": "강승우",
@@ -7374,7 +8392,9 @@
       "슬라이더",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 38,
+     "pro_years": 5
     },
     {
      "name": "원영준",
@@ -7390,7 +8410,9 @@
       "슬라이더",
       "체인지업",
       "포크볼"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 10
     },
     {
      "name": "강진우",
@@ -7405,7 +8427,9 @@
       "직구",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 39,
+     "pro_years": 7
     },
     {
      "name": "오시현",
@@ -7420,7 +8444,9 @@
       "직구",
       "슬라이더",
       "투심"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 8
     },
     {
      "name": "구준혁",
@@ -7436,7 +8462,9 @@
       "커브",
       "투심",
       "스플리터"
-     ]
+     ],
+     "potential": 61,
+     "pro_years": 3
     },
     {
      "name": "고석진",
@@ -7451,7 +8479,9 @@
       "직구",
       "슬라이더",
       "싱커"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 9
     },
     {
      "name": "천윤우",
@@ -7466,7 +8496,9 @@
       "직구",
       "포크볼",
       "투심"
-     ]
+     ],
+     "potential": 47,
+     "pro_years": 3
     },
     {
      "name": "구민호",
@@ -7481,7 +8513,9 @@
       "직구",
       "커브",
       "포크볼"
-     ]
+     ],
+     "potential": 42,
+     "pro_years": 7
     },
     {
      "name": "정세준",
@@ -7496,7 +8530,9 @@
       "직구",
       "싱커",
       "스플리터"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 0
     },
     {
      "name": "허상우",
@@ -7510,7 +8546,9 @@
      "repertoire": [
       "직구",
       "커브"
-     ]
+     ],
+     "potential": 64,
+     "pro_years": 0
     },
     {
      "name": "손동현",
@@ -7525,7 +8563,9 @@
       "직구",
       "커브",
       "스플리터"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 11
     }
    ]
   }
@@ -7550,7 +8590,9 @@
      "슬라이더",
      "커터",
      "투심"
-    ]
+    ],
+    "potential": 56,
+    "pro_years": 7
    },
    {
     "name": "하준혁",
@@ -7567,7 +8609,9 @@
      "커브",
      "포크볼",
      "투심"
-    ]
+    ],
+    "potential": 55,
+    "pro_years": 5
    },
    {
     "name": "송동혁",
@@ -7583,7 +8627,9 @@
      "포크볼",
      "커터",
      "싱커"
-    ]
+    ],
+    "potential": 54,
+    "pro_years": 11
    },
    {
     "name": "홍승현",
@@ -7599,7 +8645,9 @@
      "슬라이더",
      "포크볼",
      "싱커"
-    ]
+    ],
+    "potential": 52,
+    "pro_years": 10
    },
    {
     "name": "윤수호",
@@ -7615,7 +8663,9 @@
      "커브",
      "포크볼",
      "스플리터"
-    ]
+    ],
+    "potential": 45,
+    "pro_years": 9
    }
   ],
   "lineup": [
@@ -7630,7 +8680,9 @@
     "durability": 48,
     "throws": "R",
     "bats": "R",
-    "fielding": 44
+    "fielding": 44,
+    "potential": 52,
+    "pro_years": 4
    },
    {
     "name": "노현수",
@@ -7643,7 +8695,9 @@
     "durability": 47,
     "throws": "R",
     "bats": "R",
-    "fielding": 59
+    "fielding": 59,
+    "potential": 50,
+    "pro_years": 6
    },
    {
     "name": "심은찬",
@@ -7656,7 +8710,9 @@
     "durability": 32,
     "throws": "R",
     "bats": "R",
-    "fielding": 49
+    "fielding": 49,
+    "potential": 61,
+    "pro_years": 15
    },
    {
     "name": "하태경",
@@ -7669,7 +8725,9 @@
     "durability": 80,
     "throws": "R",
     "bats": "R",
-    "fielding": 46
+    "fielding": 46,
+    "potential": 61,
+    "pro_years": 14
    },
    {
     "name": "정민혁",
@@ -7682,7 +8740,9 @@
     "durability": 46,
     "throws": "R",
     "bats": "R",
-    "fielding": 57
+    "fielding": 57,
+    "potential": 54,
+    "pro_years": 10
    },
    {
     "name": "전유찬",
@@ -7695,7 +8755,9 @@
     "durability": 45,
     "throws": "R",
     "bats": "R",
-    "fielding": 47
+    "fielding": 47,
+    "potential": 50,
+    "pro_years": 7
    },
    {
     "name": "노유준",
@@ -7708,7 +8770,9 @@
     "durability": 40,
     "throws": "L",
     "bats": "L",
-    "fielding": 29
+    "fielding": 29,
+    "potential": 51,
+    "pro_years": 12
    },
    {
     "name": "오강민",
@@ -7721,7 +8785,9 @@
     "durability": 51,
     "throws": "R",
     "bats": "L",
-    "fielding": 45
+    "fielding": 45,
+    "potential": 50,
+    "pro_years": 4
    },
    {
     "name": "손태윤",
@@ -7734,7 +8800,9 @@
     "durability": 51,
     "throws": "R",
     "bats": "R",
-    "fielding": 69
+    "fielding": 69,
+    "potential": 51,
+    "pro_years": 10
    }
   ],
   "bullpen": [
@@ -7752,7 +8820,9 @@
      "체인지업",
      "커브",
      "커터"
-    ]
+    ],
+    "potential": 48,
+    "pro_years": 3
    },
    {
     "name": "정준영",
@@ -7766,7 +8836,9 @@
     "repertoire": [
      "직구",
      "커브"
-    ]
+    ],
+    "potential": 53,
+    "pro_years": 12
    },
    {
     "name": "진강민",
@@ -7780,7 +8852,9 @@
     "repertoire": [
      "직구",
      "커터"
-    ]
+    ],
+    "potential": 49,
+    "pro_years": 18
    },
    {
     "name": "전우빈",
@@ -7795,7 +8869,9 @@
      "직구",
      "슬라이더",
      "커터"
-    ]
+    ],
+    "potential": 44,
+    "pro_years": 13
    },
    {
     "name": "차태경",
@@ -7809,7 +8885,9 @@
     "repertoire": [
      "직구",
      "슬라이더"
-    ]
+    ],
+    "potential": 50,
+    "pro_years": 4
    },
    {
     "name": "원서진",
@@ -7823,7 +8901,9 @@
     "repertoire": [
      "직구",
      "커터"
-    ]
+    ],
+    "potential": 50,
+    "pro_years": 9
    },
    {
     "name": "노승우",
@@ -7837,7 +8917,9 @@
     "repertoire": [
      "직구",
      "커브"
-    ]
+    ],
+    "potential": 57,
+    "pro_years": 5
    },
    {
     "name": "백성민",
@@ -7851,7 +8933,9 @@
     "repertoire": [
      "직구",
      "커브"
-    ]
+    ],
+    "potential": 48,
+    "pro_years": 13
    },
    {
     "name": "차시원",
@@ -7865,7 +8949,9 @@
     "repertoire": [
      "직구",
      "커브"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 9
    }
   ],
   "bench": [
@@ -7880,7 +8966,9 @@
     "durability": 29,
     "throws": "R",
     "bats": "L",
-    "fielding": 51
+    "fielding": 51,
+    "potential": 48,
+    "pro_years": 5
    },
    {
     "name": "서수호",
@@ -7893,7 +8981,9 @@
     "durability": 71,
     "throws": "R",
     "bats": "L",
-    "fielding": 52
+    "fielding": 52,
+    "potential": 48,
+    "pro_years": 7
    },
    {
     "name": "남재민",
@@ -7906,7 +8996,9 @@
     "durability": 59,
     "throws": "R",
     "bats": "R",
-    "fielding": 47
+    "fielding": 47,
+    "potential": 61,
+    "pro_years": 4
    },
    {
     "name": "홍현수",
@@ -7919,7 +9011,9 @@
     "durability": 23,
     "throws": "R",
     "bats": "L",
-    "fielding": 65
+    "fielding": 65,
+    "potential": 52,
+    "pro_years": 6
    },
    {
     "name": "류승민",
@@ -7932,7 +9026,9 @@
     "durability": 32,
     "throws": "R",
     "bats": "R",
-    "fielding": 41
+    "fielding": 41,
+    "potential": 54,
+    "pro_years": 8
    }
   ],
   "farm": {
@@ -7948,7 +9044,9 @@
      "durability": 54,
      "throws": "R",
      "bats": "L",
-     "fielding": 63
+     "fielding": 63,
+     "potential": 52,
+     "pro_years": 0
     },
     {
      "name": "진정민",
@@ -7961,7 +9059,9 @@
      "durability": 52,
      "throws": "R",
      "bats": "R",
-     "fielding": 46
+     "fielding": 46,
+     "potential": 55,
+     "pro_years": 0
     },
     {
      "name": "주주환",
@@ -7974,7 +9074,9 @@
      "durability": 61,
      "throws": "R",
      "bats": "R",
-     "fielding": 56
+     "fielding": 56,
+     "potential": 34,
+     "pro_years": 7
     },
     {
      "name": "송인호",
@@ -7987,7 +9089,9 @@
      "durability": 45,
      "throws": "R",
      "bats": "R",
-     "fielding": 54
+     "fielding": 54,
+     "potential": 36,
+     "pro_years": 1
     },
     {
      "name": "민승민",
@@ -8000,7 +9104,9 @@
      "durability": 33,
      "throws": "R",
      "bats": "L",
-     "fielding": 45
+     "fielding": 45,
+     "potential": 56,
+     "pro_years": 0
     },
     {
      "name": "유승민",
@@ -8013,7 +9119,9 @@
      "durability": 63,
      "throws": "R",
      "bats": "L",
-     "fielding": 66
+     "fielding": 66,
+     "potential": 61,
+     "pro_years": 4
     },
     {
      "name": "전은우",
@@ -8026,7 +9134,9 @@
      "durability": 48,
      "throws": "R",
      "bats": "R",
-     "fielding": 51
+     "fielding": 51,
+     "potential": 45,
+     "pro_years": 0
     },
     {
      "name": "공준혁",
@@ -8039,7 +9149,9 @@
      "durability": 77,
      "throws": "L",
      "bats": "L",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 47,
+     "pro_years": 14
     },
     {
      "name": "채인호",
@@ -8052,7 +9164,9 @@
      "durability": 40,
      "throws": "R",
      "bats": "R",
-     "fielding": 65
+     "fielding": 65,
+     "potential": 57,
+     "pro_years": 6
     },
     {
      "name": "조기현",
@@ -8065,7 +9179,9 @@
      "durability": 56,
      "throws": "R",
      "bats": "L",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 48,
+     "pro_years": 11
     },
     {
      "name": "채지호",
@@ -8078,7 +9194,9 @@
      "durability": 24,
      "throws": "R",
      "bats": "R",
-     "fielding": 57
+     "fielding": 57,
+     "potential": 45,
+     "pro_years": 5
     },
     {
      "name": "민민혁",
@@ -8091,7 +9209,9 @@
      "durability": 30,
      "throws": "R",
      "bats": "R",
-     "fielding": 50
+     "fielding": 50,
+     "potential": 55,
+     "pro_years": 5
     },
     {
      "name": "김민준",
@@ -8104,7 +9224,9 @@
      "durability": 45,
      "throws": "R",
      "bats": "R",
-     "fielding": 67
+     "fielding": 67,
+     "potential": 58,
+     "pro_years": 0
     },
     {
      "name": "류지후",
@@ -8117,7 +9239,9 @@
      "durability": 35,
      "throws": "R",
      "bats": "L",
-     "fielding": 50
+     "fielding": 50,
+     "potential": 53,
+     "pro_years": 5
     },
     {
      "name": "전기현",
@@ -8130,7 +9254,9 @@
      "durability": 32,
      "throws": "R",
      "bats": "R",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 47,
+     "pro_years": 7
     },
     {
      "name": "류동혁",
@@ -8143,7 +9269,9 @@
      "durability": 64,
      "throws": "R",
      "bats": "L",
-     "fielding": 50
+     "fielding": 50,
+     "potential": 52,
+     "pro_years": 8
     },
     {
      "name": "문재민",
@@ -8156,7 +9284,9 @@
      "durability": 67,
      "throws": "L",
      "bats": "L",
-     "fielding": 70
+     "fielding": 70,
+     "potential": 47,
+     "pro_years": 7
     },
     {
      "name": "허형준",
@@ -8169,7 +9299,9 @@
      "durability": 56,
      "throws": "R",
      "bats": "L",
-     "fielding": 39
+     "fielding": 39,
+     "potential": 54,
+     "pro_years": 4
     },
     {
      "name": "엄한결",
@@ -8182,7 +9314,9 @@
      "durability": 72,
      "throws": "R",
      "bats": "R",
-     "fielding": 50
+     "fielding": 50,
+     "potential": 51,
+     "pro_years": 12
     }
    ],
    "pitchers": [
@@ -8199,7 +9333,9 @@
       "직구",
       "슬라이더",
       "투심"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 11
     },
     {
      "name": "고우빈",
@@ -8215,7 +9351,9 @@
       "커터",
       "투심",
       "스플리터"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 3
     },
     {
      "name": "진영준",
@@ -8232,7 +9370,9 @@
       "체인지업",
       "투심",
       "싱커"
-     ]
+     ],
+     "potential": 56,
+     "pro_years": 6
     },
     {
      "name": "지형준",
@@ -8249,7 +9389,9 @@
       "체인지업",
       "투심",
       "싱커"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 10
     },
     {
      "name": "공시윤",
@@ -8266,7 +9408,9 @@
       "커브",
       "투심",
       "스플리터"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 4
     },
     {
      "name": "곽인호",
@@ -8281,7 +9425,9 @@
       "직구",
       "슬라이더",
       "포크볼"
-     ]
+     ],
+     "potential": 42,
+     "pro_years": 8
     },
     {
      "name": "채도윤",
@@ -8297,7 +9443,9 @@
       "슬라이더",
       "커브",
       "싱커"
-     ]
+     ],
+     "potential": 52,
+     "pro_years": 6
     },
     {
      "name": "고태현",
@@ -8312,7 +9460,9 @@
       "직구",
       "슬라이더",
       "싱커"
-     ]
+     ],
+     "potential": 53,
+     "pro_years": 0
     },
     {
      "name": "안태양",
@@ -8327,7 +9477,9 @@
       "직구",
       "슬라이더",
       "커터"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 12
     },
     {
      "name": "진예준",
@@ -8342,7 +9494,9 @@
       "직구",
       "커브",
       "커터"
-     ]
+     ],
+     "potential": 51,
+     "pro_years": 3
     },
     {
      "name": "이기현",
@@ -8357,7 +9511,9 @@
       "직구",
       "슬라이더",
       "싱커"
-     ]
+     ],
+     "potential": 49,
+     "pro_years": 0
     },
     {
      "name": "장동혁",
@@ -8371,7 +9527,9 @@
      "repertoire": [
       "직구",
       "슬라이더"
-     ]
+     ],
+     "potential": 45,
+     "pro_years": 1
     },
     {
      "name": "지승민",
@@ -8386,7 +9544,9 @@
       "직구",
       "커터",
       "투심"
-     ]
+     ],
+     "potential": 40,
+     "pro_years": 8
     },
     {
      "name": "진서진",
@@ -8401,7 +9561,9 @@
       "직구",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 9
     },
     {
      "name": "엄정민",
@@ -8416,7 +9578,9 @@
       "직구",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 7
     },
     {
      "name": "구현준",
@@ -8431,7 +9595,9 @@
       "직구",
       "커브",
       "커터"
-     ]
+     ],
+     "potential": 47,
+     "pro_years": 4
     },
     {
      "name": "남도훈",
@@ -8446,7 +9612,9 @@
       "직구",
       "커브",
       "포크볼"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 6
     },
     {
      "name": "남지후",
@@ -8461,7 +9629,9 @@
       "직구",
       "커브",
       "커터"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 6
     }
    ]
   }
@@ -8486,7 +9656,9 @@
      "슬라이더",
      "체인지업",
      "투심"
-    ]
+    ],
+    "potential": 54,
+    "pro_years": 8
    },
    {
     "name": "신승현",
@@ -8502,7 +9674,9 @@
      "슬라이더",
      "포크볼",
      "투심"
-    ]
+    ],
+    "potential": 63,
+    "pro_years": 13
    },
    {
     "name": "허민혁",
@@ -8518,7 +9692,9 @@
      "포크볼",
      "싱커",
      "스플리터"
-    ]
+    ],
+    "potential": 48,
+    "pro_years": 7
    },
    {
     "name": "진태양",
@@ -8534,7 +9710,9 @@
      "슬라이더",
      "체인지업",
      "포크볼"
-    ]
+    ],
+    "potential": 36,
+    "pro_years": 14
    },
    {
     "name": "김서준",
@@ -8549,7 +9727,9 @@
      "직구",
      "체인지업",
      "커브"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 11
    }
   ],
   "lineup": [
@@ -8564,7 +9744,9 @@
     "durability": 37,
     "throws": "R",
     "bats": "R",
-    "fielding": 59
+    "fielding": 59,
+    "potential": 54,
+    "pro_years": 11
    },
    {
     "name": "박민재",
@@ -8577,7 +9759,9 @@
     "durability": 29,
     "throws": "R",
     "bats": "R",
-    "fielding": 58
+    "fielding": 58,
+    "potential": 50,
+    "pro_years": 7
    },
    {
     "name": "성재민",
@@ -8590,7 +9774,9 @@
     "durability": 68,
     "throws": "L",
     "bats": "L",
-    "fielding": 47
+    "fielding": 47,
+    "potential": 61,
+    "pro_years": 6
    },
    {
     "name": "오동현",
@@ -8603,7 +9789,9 @@
     "durability": 39,
     "throws": "R",
     "bats": "R",
-    "fielding": 46
+    "fielding": 46,
+    "potential": 59,
+    "pro_years": 4
    },
    {
     "name": "이연우",
@@ -8616,7 +9804,9 @@
     "durability": 48,
     "throws": "R",
     "bats": "R",
-    "fielding": 52
+    "fielding": 52,
+    "potential": 69,
+    "pro_years": 0
    },
    {
     "name": "방은우",
@@ -8629,7 +9819,9 @@
     "durability": 68,
     "throws": "R",
     "bats": "R",
-    "fielding": 34
+    "fielding": 34,
+    "potential": 49,
+    "pro_years": 9
    },
    {
     "name": "김예준",
@@ -8642,7 +9834,9 @@
     "durability": 42,
     "throws": "R",
     "bats": "R",
-    "fielding": 40
+    "fielding": 40,
+    "potential": 51,
+    "pro_years": 12
    },
    {
     "name": "안정우",
@@ -8655,7 +9849,9 @@
     "durability": 20,
     "throws": "R",
     "bats": "R",
-    "fielding": 53
+    "fielding": 53,
+    "potential": 45,
+    "pro_years": 7
    },
    {
     "name": "허태민",
@@ -8668,7 +9864,9 @@
     "durability": 29,
     "throws": "R",
     "bats": "R",
-    "fielding": 54
+    "fielding": 54,
+    "potential": 41,
+    "pro_years": 10
    }
   ],
   "bullpen": [
@@ -8684,7 +9882,9 @@
     "repertoire": [
      "직구",
      "싱커"
-    ]
+    ],
+    "potential": 50,
+    "pro_years": 9
    },
    {
     "name": "이주원",
@@ -8699,7 +9899,9 @@
      "직구",
      "슬라이더",
      "커브"
-    ]
+    ],
+    "potential": 42,
+    "pro_years": 15
    },
    {
     "name": "노동현",
@@ -8714,7 +9916,9 @@
      "직구",
      "체인지업",
      "커터"
-    ]
+    ],
+    "potential": 46,
+    "pro_years": 9
    },
    {
     "name": "조승현",
@@ -8730,7 +9934,9 @@
      "슬라이더",
      "커터",
      "투심"
-    ]
+    ],
+    "potential": 43,
+    "pro_years": 9
    },
    {
     "name": "노현우",
@@ -8745,7 +9951,9 @@
      "직구",
      "체인지업",
      "커터"
-    ]
+    ],
+    "potential": 49,
+    "pro_years": 6
    },
    {
     "name": "현시원",
@@ -8760,7 +9968,9 @@
      "직구",
      "체인지업",
      "커터"
-    ]
+    ],
+    "potential": 43,
+    "pro_years": 11
    },
    {
     "name": "하도현",
@@ -8774,7 +9984,9 @@
     "repertoire": [
      "직구",
      "스플리터"
-    ]
+    ],
+    "potential": 50,
+    "pro_years": 6
    },
    {
     "name": "조준우",
@@ -8789,7 +10001,9 @@
      "직구",
      "슬라이더",
      "체인지업"
-    ]
+    ],
+    "potential": 42,
+    "pro_years": 10
    },
    {
     "name": "지태경",
@@ -8803,7 +10017,9 @@
     "repertoire": [
      "직구",
      "투심"
-    ]
+    ],
+    "potential": 43,
+    "pro_years": 7
    }
   ],
   "bench": [
@@ -8818,7 +10034,9 @@
     "durability": 40,
     "throws": "R",
     "bats": "R",
-    "fielding": 40
+    "fielding": 40,
+    "potential": 38,
+    "pro_years": 9
    },
    {
     "name": "엄태경",
@@ -8831,7 +10049,9 @@
     "durability": 47,
     "throws": "R",
     "bats": "R",
-    "fielding": 64
+    "fielding": 64,
+    "potential": 43,
+    "pro_years": 10
    },
    {
     "name": "나은우",
@@ -8844,7 +10064,9 @@
     "durability": 43,
     "throws": "R",
     "bats": "R",
-    "fielding": 47
+    "fielding": 47,
+    "potential": 59,
+    "pro_years": 3
    },
    {
     "name": "곽민성",
@@ -8857,7 +10079,9 @@
     "durability": 49,
     "throws": "R",
     "bats": "L",
-    "fielding": 41
+    "fielding": 41,
+    "potential": 51,
+    "pro_years": 16
    },
    {
     "name": "심동혁",
@@ -8870,7 +10094,9 @@
     "durability": 45,
     "throws": "L",
     "bats": "L",
-    "fielding": 54
+    "fielding": 54,
+    "potential": 48,
+    "pro_years": 9
    }
   ],
   "farm": {
@@ -8886,7 +10112,9 @@
      "durability": 49,
      "throws": "R",
      "bats": "R",
-     "fielding": 58
+     "fielding": 58,
+     "potential": 40,
+     "pro_years": 8
     },
     {
      "name": "최지후",
@@ -8899,7 +10127,9 @@
      "durability": 59,
      "throws": "R",
      "bats": "L",
-     "fielding": 49
+     "fielding": 49,
+     "potential": 45,
+     "pro_years": 3
     },
     {
      "name": "김주환",
@@ -8912,7 +10142,9 @@
      "durability": 28,
      "throws": "R",
      "bats": "R",
-     "fielding": 62
+     "fielding": 62,
+     "potential": 37,
+     "pro_years": 8
     },
     {
      "name": "서주환",
@@ -8925,7 +10157,9 @@
      "durability": 46,
      "throws": "R",
      "bats": "R",
-     "fielding": 43
+     "fielding": 43,
+     "potential": 40,
+     "pro_years": 6
     },
     {
      "name": "문승호",
@@ -8938,7 +10172,9 @@
      "durability": 34,
      "throws": "R",
      "bats": "L",
-     "fielding": 55
+     "fielding": 55,
+     "potential": 41,
+     "pro_years": 8
     },
     {
      "name": "권지호",
@@ -8951,7 +10187,9 @@
      "durability": 69,
      "throws": "R",
      "bats": "R",
-     "fielding": 35
+     "fielding": 35,
+     "potential": 46,
+     "pro_years": 4
     },
     {
      "name": "엄태민",
@@ -8964,7 +10202,9 @@
      "durability": 54,
      "throws": "R",
      "bats": "L",
-     "fielding": 59
+     "fielding": 59,
+     "potential": 47,
+     "pro_years": 4
     },
     {
      "name": "방준혁",
@@ -8977,7 +10217,9 @@
      "durability": 45,
      "throws": "R",
      "bats": "R",
-     "fielding": 53
+     "fielding": 53,
+     "potential": 48,
+     "pro_years": 14
     },
     {
      "name": "조시우",
@@ -8990,7 +10232,9 @@
      "durability": 70,
      "throws": "R",
      "bats": "L",
-     "fielding": 54
+     "fielding": 54,
+     "potential": 41,
+     "pro_years": 5
     },
     {
      "name": "백시우",
@@ -9003,7 +10247,9 @@
      "durability": 51,
      "throws": "R",
      "bats": "L",
-     "fielding": 58
+     "fielding": 58,
+     "potential": 47,
+     "pro_years": 0
     },
     {
      "name": "류정민",
@@ -9016,7 +10262,9 @@
      "durability": 63,
      "throws": "R",
      "bats": "R",
-     "fielding": 46
+     "fielding": 46,
+     "potential": 50,
+     "pro_years": 6
     },
     {
      "name": "박윤우",
@@ -9029,7 +10277,9 @@
      "durability": 40,
      "throws": "R",
      "bats": "R",
-     "fielding": 37
+     "fielding": 37,
+     "potential": 45,
+     "pro_years": 15
     },
     {
      "name": "최서준",
@@ -9042,7 +10292,9 @@
      "durability": 44,
      "throws": "R",
      "bats": "L",
-     "fielding": 56
+     "fielding": 56,
+     "potential": 43,
+     "pro_years": 12
     },
     {
      "name": "남지원",
@@ -9055,7 +10307,9 @@
      "durability": 32,
      "throws": "R",
      "bats": "R",
-     "fielding": 57
+     "fielding": 57,
+     "potential": 40,
+     "pro_years": 8
     },
     {
      "name": "송승호",
@@ -9068,7 +10322,9 @@
      "durability": 61,
      "throws": "R",
      "bats": "S",
-     "fielding": 37
+     "fielding": 37,
+     "potential": 47,
+     "pro_years": 5
     },
     {
      "name": "유성현",
@@ -9081,7 +10337,9 @@
      "durability": 75,
      "throws": "R",
      "bats": "R",
-     "fielding": 53
+     "fielding": 53,
+     "potential": 50,
+     "pro_years": 10
     },
     {
      "name": "권민성",
@@ -9094,7 +10352,9 @@
      "durability": 41,
      "throws": "L",
      "bats": "L",
-     "fielding": 50
+     "fielding": 50,
+     "potential": 41,
+     "pro_years": 8
     },
     {
      "name": "윤재민",
@@ -9107,7 +10367,9 @@
      "durability": 47,
      "throws": "R",
      "bats": "L",
-     "fielding": 35
+     "fielding": 35,
+     "potential": 47,
+     "pro_years": 7
     },
     {
      "name": "정동혁",
@@ -9120,7 +10382,9 @@
      "durability": 76,
      "throws": "R",
      "bats": "L",
-     "fielding": 42
+     "fielding": 42,
+     "potential": 50,
+     "pro_years": 8
     }
    ],
    "pitchers": [
@@ -9137,7 +10401,9 @@
       "직구",
       "체인지업",
       "커브"
-     ]
+     ],
+     "potential": 43,
+     "pro_years": 14
     },
     {
      "name": "하현수",
@@ -9153,7 +10419,9 @@
       "슬라이더",
       "체인지업",
       "커터"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 10
     },
     {
      "name": "성석진",
@@ -9169,7 +10437,9 @@
       "체인지업",
       "커브",
       "포크볼"
-     ]
+     ],
+     "potential": 38,
+     "pro_years": 8
     },
     {
      "name": "성성민",
@@ -9185,7 +10455,9 @@
       "체인지업",
       "투심",
       "싱커"
-     ]
+     ],
+     "potential": 41,
+     "pro_years": 6
     },
     {
      "name": "송석진",
@@ -9201,7 +10473,9 @@
       "커브",
       "커터",
       "투심"
-     ]
+     ],
+     "potential": 38,
+     "pro_years": 14
     },
     {
      "name": "안재원",
@@ -9218,7 +10492,9 @@
       "커브",
       "포크볼",
       "투심"
-     ]
+     ],
+     "potential": 57,
+     "pro_years": 0
     },
     {
      "name": "신인호",
@@ -9235,7 +10511,9 @@
       "커브",
       "포크볼",
       "스플리터"
-     ]
+     ],
+     "potential": 42,
+     "pro_years": 9
     },
     {
      "name": "윤인호",
@@ -9250,7 +10528,9 @@
       "직구",
       "슬라이더",
       "커브"
-     ]
+     ],
+     "potential": 50,
+     "pro_years": 12
     },
     {
      "name": "엄시현",
@@ -9265,7 +10545,9 @@
       "직구",
       "슬라이더",
       "커브"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 3
     },
     {
      "name": "백승현",
@@ -9281,7 +10563,9 @@
       "슬라이더",
       "커브",
       "커터"
-     ]
+     ],
+     "potential": 45,
+     "pro_years": 3
     },
     {
      "name": "손상우",
@@ -9296,7 +10580,9 @@
       "직구",
       "슬라이더",
       "싱커"
-     ]
+     ],
+     "potential": 44,
+     "pro_years": 8
     },
     {
      "name": "서세준",
@@ -9311,7 +10597,9 @@
       "직구",
       "커브",
       "스플리터"
-     ]
+     ],
+     "potential": 48,
+     "pro_years": 0
     },
     {
      "name": "장주원",
@@ -9325,7 +10613,9 @@
      "repertoire": [
       "직구",
       "커브"
-     ]
+     ],
+     "potential": 47,
+     "pro_years": 0
     },
     {
      "name": "황준영",
@@ -9340,7 +10630,9 @@
       "직구",
       "커브",
       "싱커"
-     ]
+     ],
+     "potential": 40,
+     "pro_years": 8
     },
     {
      "name": "전태양",
@@ -9355,7 +10647,9 @@
       "직구",
       "슬라이더",
       "커브"
-     ]
+     ],
+     "potential": 49,
+     "pro_years": 5
     },
     {
      "name": "강유준",
@@ -9369,7 +10663,9 @@
      "repertoire": [
       "직구",
       "슬라이더"
-     ]
+     ],
+     "potential": 49,
+     "pro_years": 8
     },
     {
      "name": "우현준",
@@ -9384,7 +10680,9 @@
       "직구",
       "슬라이더",
       "투심"
-     ]
+     ],
+     "potential": 38,
+     "pro_years": 6
     },
     {
      "name": "천도현",
@@ -9399,7 +10697,9 @@
       "직구",
       "슬라이더",
       "포크볼"
-     ]
+     ],
+     "potential": 46,
+     "pro_years": 0
     }
    ]
   }

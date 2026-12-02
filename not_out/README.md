@@ -8,6 +8,8 @@
 uv run main.py --season              # 시즌 진행 (팀 수·경기 수는 config.py)
 uv run main.py --season --save       # 시즌 리포트를 results/에 저장
 uv run main.py --season --teams 8 --games 14 --seed 3 --quiet
+uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/league.json에 저장
+uv run main.py --league                    # 저장된 리그를 이어서 한 해 더
 uv run main.py               # 터미널 문자 중계로 한 경기 (풀의 1·2번 팀)
 uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
 uv run main.py --sim 1000    # N경기 일괄 시뮬레이션 → 밸런스 통계
@@ -44,6 +46,9 @@ uv run tools/make_teams.py           # 시드 고정 재생성
 | `engine/stats.py` | 선수 기록 (타율·출루·장타·OPS, 이닝·ERA·WHIP) |
 | `engine/farm.py` | 2군 경기용 선수단 구성 (그날 라인업·선발) |
 | `engine/roster.py` | 1군·2군 이동 판단 (휴식·부진 말소, 복귀) |
+| `engine/offseason.py` | 오프시즌: 성장·노쇠, 은퇴·방출, 신인 드래프트, 1군·2군 재편 |
+| `engine/league.py` | 여러 해에 걸친 리그 진행과 저장 |
+| `engine/newplayer.py` | 선수 생성 부품 (이름, 좌우, 수비력, 구종, 잠재력, 신인) |
 | `engine/season.py` | 일정 생성, 순위·게임차·연속, 팀·리그 기록, 개인 순위 리포트 |
 | `config.py` | 리그 팀 수, 팀당 경기 수 |
 | `tools/make_teams.py` | 팀 풀 생성기 |
@@ -89,6 +94,13 @@ UI는 `Game.play_next()`를 부를 때마다 타석 하나가 진행되고, 새 
   - 경기가 있는 날마다 그날의 2군 선수로 라인업을 짠다. 기량 순서에 변동을 줘서 여러 선수를 고루 쓴다. 선발은 가장 오래 쉰 투수부터 나선다. 불펜은 접전 후반에는 가장 좋은 투수를, 그 외에는 등판이 적었던 투수부터 쓴다.
   - 휴식 차원에서 내려온 선수는 2군 경기에 나서지 않는다.
   - 2군 순위와 개인 기록은 시즌 리포트의 "2군 리그"에, 그날 2군 경기 결과는 일자별 출력의 `[2군]` 줄에 나온다. 등록될 때는 그때까지의 2군 성적이 함께 표시된다.
+
+## 다년 리그와 오프시즌
+
+- `--league`로 시즌 → 오프시즌을 여러 해 되풀이한다. 해마다 `saves/league.json`에 저장하고 이어서 진행할 수 있다.
+- 오프시즌에는 선수가 잠재력을 향해 성장하거나 나이 들어 하락하고, 팀마다 11명 안팎이 은퇴·방출된다. 그다음 1군 28명을 기량 순으로 다시 뽑는다.
+- 신인 드래프트: 해마다 대상 선수를 생성하고, 그해 순위가 낮은 팀부터 라운드마다 한 명씩 지명한다. 구단은 오차가 섞인 스카우트 평가를 보고 고르며, 지명된 신인은 2군에서 시작한다.
+- 자세한 규칙과 수치는 [docs/offseason.md](docs/offseason.md).
 
 ## 일정과 구장 이동
 

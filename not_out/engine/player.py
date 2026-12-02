@@ -10,7 +10,7 @@ eq=False: 동명이인이 있어도 선수 객체 자체로 기록을 구분하�
     85 아래로 내려가면 능력치가 떨어지기 시작한다.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 
 MIN_ENERGY = 20.0
 PEAK_AGE = 27  # 이 나이까지는 나이로 인한 추가 소모가 없다
@@ -39,6 +39,10 @@ class _Body:
         """시즌 체력 저하로 깎이는 능력치."""
         return max(0.0, CONDITION_FREE - self.energy) * CONDITION_PENALTY
 
+    def to_dict(self) -> dict:
+        """저장할 값만: 시즌 체력·피로처럼 시즌마다 초기화되는 값(repr=False)은 뺀다."""
+        return {f.name: getattr(self, f.name) for f in fields(self) if f.repr}  # type: ignore[arg-type]
+
     def spend(self, amount: float) -> None:
         self.energy = max(MIN_ENERGY, self.energy - amount * self.drain_mult)
 
@@ -59,6 +63,10 @@ class Batter(_Body):
     throws: str = "R"  # 던지는 손: R / L
     bats: str = "R"  # 치는 타석: R / L / S(스위치)
     fielding: int = 50  # 수비력: 낮을수록 실책이 잦다
+    potential: int = 0  # 잠재력: 컨택·파워·선구안 평균이 오를 수 있는 한계 (0이면 지금 기량)
+    pro_years: int = 5  # 프로 연차
+    draft_year: int = 0  # 지명된 해 (0이면 드래프트 이전부터 있던 선수)
+    draft_pick: int = 0  # 그해 전체 지명 순번
     energy: float = field(default=100.0, repr=False)  # 시즌 체력
     # 연속 출장 피로. 쌓이면 벤치 선수에게 하루 맡기고 쉰다
     fatigue: int = field(default=0, repr=False)
@@ -69,6 +77,11 @@ class Batter(_Body):
     def value(self) -> int:
         """감독이 보는 기본 기량 (체력 상태와 무관)."""
         return self.contact + self.power + self.eye
+
+    @property
+    def overall(self) -> float:
+        """잠재력과 같은 단위의 지금 기량."""
+        return self.value / 3
 
     @property
     def group(self) -> str:
@@ -105,6 +118,10 @@ class Pitcher(_Body):
     durability: int = 50
     throws: str = "R"  # 던지는 손: R 우완 / L 좌완
     repertoire: list[str] = field(default_factory=lambda: ["직구"])  # 구종 (선발 4종, 불펜 3종 안팎)
+    potential: int = 0  # 잠재력: 구위·제구 평균이 오를 수 있는 한계 (0이면 지금 기량)
+    pro_years: int = 5  # 프로 연차
+    draft_year: int = 0  # 지명된 해 (0이면 드래프트 이전부터 있던 선수)
+    draft_pick: int = 0  # 그해 전체 지명 순번
     energy: float = field(default=100.0, repr=False)  # 시즌 체력
     # 이전 경기에서 넘어온 피로(공 개수 단위). 하루 쉴 때마다 recovery만큼 회복
     tired: float = field(default=0.0, repr=False)
@@ -117,6 +134,11 @@ class Pitcher(_Body):
     def value(self) -> int:
         """감독이 보는 기본 기량 (체력 상태와 무관)."""
         return self.stuff + self.control
+
+    @property
+    def overall(self) -> float:
+        """잠재력과 같은 단위의 지금 기량."""
+        return self.value / 2
 
     @property
     def hand_label(self) -> str:

@@ -2,6 +2,8 @@
 
     uv run main.py --season      # 시즌 진행 (팀 수·경기 수는 config.py)
     uv run main.py --season --teams 8 --games 14 --seed 3
+    uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/league.json에 저장
+    uv run main.py --league                    # 저장된 리그를 이어서 한 해 더
     uv run main.py               # 터미널 문자 중계로 한 경기
     uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
     uv run main.py --sim 1000    # 1000경기 돌려서 밸런스 통계
@@ -14,9 +16,11 @@ from pathlib import Path
 
 import config
 from engine import Game, Season, load_teams
+from engine.league import League
 
 ROOT = Path(__file__).parent
 DATA = ROOT / "data" / "teams.json"
+LEAGUE_SAVE = ROOT / "saves" / "league.json"
 
 
 def run_season(teams: int, games: int, seed: int | None, quiet: bool, save: bool) -> None:
@@ -38,6 +42,35 @@ def run_season(teams: int, games: int, seed: int | None, quiet: bool, save: bool
         path = out_dir / f"season_{datetime.now():%Y%m%d_%H%M%S}.txt"
         path.write_text(report + "\n", encoding="utf-8")
         print(f"\n리포트 저장: {path}")
+
+
+def run_league(years: int, teams: int, games: int, seed: int | None, new: bool, save: bool) -> None:
+    """여러 해 연속 진행. 해마다 시즌을 치르고 오프시즌(성장·은퇴·신인)을 거쳐 저장한다."""
+    if new or not LEAGUE_SAVE.exists():
+        league = League.new(DATA, teams, seed=seed)
+        print(f"새 리그를 시작합니다 ({len(league.teams)}개 팀).")
+    else:
+        league = League.load(LEAGUE_SAVE)
+        print(f"저장된 리그를 이어갑니다: {league.year}년째 시즌부터 ({LEAGUE_SAVE})")
+    for _ in range(years):
+        year = league.year
+        _, off = league.play_year(games, config.FARM_GAMES_PER_TEAM, keep_report=save)
+        h = league.history[-1]
+        print(f"\n■ {year}년 시즌 — 우승 {h['champion']} ({h['record']}), 경기당 {h['rpg']}점, 타율 {h['avg']:.3f}, ERA {h['era']:.2f}")
+        print(off.format())
+        if save:
+            out_dir = ROOT / "results"
+            out_dir.mkdir(exist_ok=True)
+            path = out_dir / f"league_{datetime.now():%Y%m%d_%H%M%S}_y{year:02d}.txt"
+            path.write_text(league.last_report + "\n\n" + off.format() + "\n", encoding="utf-8")
+        league.save(LEAGUE_SAVE)
+    print()
+    print(league.format_history())
+    review = league.format_draft_review()
+    if review:
+        print()
+        print(review)
+    print(f"\n리그 저장: {LEAGUE_SAVE} (다음은 {league.year}년째 시즌)")
 
 
 def run_text(seed: int | None) -> None:
@@ -100,9 +133,14 @@ def main() -> None:
     p.add_argument("--games", type=int, default=config.GAMES_PER_TEAM, help=f"팀당 경기 수 (기본 {config.GAMES_PER_TEAM})")
     p.add_argument("--quiet", action="store_true", help="시즌 일자별 결과 생략")
     p.add_argument("--save", action="store_true", help="시즌 리포트를 results/에 저장")
+    p.add_argument("--league", action="store_true", help="여러 해 연속 진행 (시즌 → 오프시즌), saves/league.json에 저장")
+    p.add_argument("--years", type=int, default=1, help="--league에서 진행할 햇수 (기본 1)")
+    p.add_argument("--new", action="store_true", help="--league에서 저장된 리그를 버리고 새로 시작")
     args = p.parse_args()
 
-    if args.season:
+    if args.league:
+        run_league(args.years, args.teams, args.games, args.seed, args.new, args.save)
+    elif args.season:
         run_season(args.teams, args.games, args.seed, args.quiet, args.save)
     elif args.sim:
         run_sim(args.sim, args.seed)
