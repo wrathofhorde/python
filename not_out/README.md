@@ -32,7 +32,7 @@ uv run tools/make_teams.py           # 시드 고정 재생성
 
 ## 규칙 문서
 
-적용된 규칙은 [docs/](docs/README.md)에 감독·투수·타자·수비·체력·경기 진행·리그로 나눠 정리했다.
+적용된 규칙은 [docs/](docs/README.md)에 감독·투수·타자·수비·체력·경기 진행·리그로 나눠 정리했다. 작업 흐름과 남은 일은 [docs/history.md](docs/history.md).
 
 ## 구조
 
