@@ -4,6 +4,7 @@
 팀 구성(포지션·역할별 인원)은 그대로 유지한다: 팀은 나간 선수와 같은 포지션·역할의 신인만 지명한다.
 """
 
+import math
 import random
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -11,7 +12,8 @@ from typing import TYPE_CHECKING
 from .fmt import ljust
 from .newplayer import COLLEGE_AGE, amateur_line, rookie_batter, rookie_pitcher
 from .player import Batter, Pitcher
-from .team import Team
+from .scouting import ScoutChange, log_departure, log_pick, manage_scouts, trim_log
+from .team import Scout, Team
 
 if TYPE_CHECKING:
     from .season import Season
@@ -41,9 +43,12 @@ PROTECTED_YEARS = 3  # 입단 후 이 연차까지는 방출하지 않는다
 
 # ---- 드래프트 ----
 POOL_FACTOR = 1.5  # 포지션마다 리그 전체 빈자리의 이만큼 대상 선수가 나온다. 지명받지 못한 선수는 사라진다
-SCOUT_POTENTIAL_NOISE = 6.0  # 스카우트가 보는 잠재력의 오차 (표준편차)
-SCOUT_OVERALL_NOISE = 2.5  # 지금 기량의 오차
-TEAM_VIEW_NOISE = 2.0  # 구단마다 평가가 조금씩 다르다
+# 스카우트가 보는 값 = 실제 값 + 모든 구단이 똑같이 놓치는 부분 + 그 구단 스카우트의 오차
+SHARED_POTENTIAL_NOISE = 3.0  # 누구도 알 수 없는 부분 (표준편차)
+SCOUT_POTENTIAL_NOISE = 5.5  # 실력 50인 스카우트가 잠재력을 볼 때의 오차
+SCOUT_OVERALL_NOISE = 2.5  # 실력 50인 스카우트가 지금 기량을 볼 때의 오차
+SCOUT_SKILL_EFFECT = 0.02  # 실력 1당 오차가 줄어드는 정도. 실력 80이면 오차 0.55배, 20이면 1.8배
+FOCUS_ON, FOCUS_OFF = 0.7, 1.15  # 전문 분야는 오차 0.7배, 그 밖은 1.15배
 GRADE_POTENTIAL_WEIGHT = 0.7  # 평가 = 잠재력 × 0.7 + 지금 기량 × 0.3
 
 # 1군 타자 구성 (주전 9명 + 벤치)
@@ -63,8 +68,8 @@ class Change:
 class Prospect:
     data: dict  # 실제 능력치 (rookie_batter / rookie_pitcher)
     key: tuple[str, str]  # ("B", 포지션) 또는 ("P", 역할)
-    grade: float  # 스카우트 평가 (오차 포함)
     line: str  # 아마추어 성적
+    hidden: float = 0.0  # 모든 구단이 똑같이 잘못 보는 잠재력 오차
 
     @property
     def overall(self) -> float:
@@ -78,7 +83,8 @@ class Pick:
     round: int
     team: Team
     player: Batter | Pitcher
-    grade: float
+    grade: float  # 지명한 구단의 평가
+    seen_potential: float  # 지명한 구단의 스카우트가 본 잠재력
     line: str
 
 
@@ -93,6 +99,7 @@ class OffseasonReport:
     picks: list[Pick] = field(default_factory=list)  # 드래프트 지명 순서대로
     order: list[Team] = field(default_factory=list)  # 지명 순서 (그해 순위의 역순)
     pool_size: int = 0
+    scout_changes: list[ScoutChange] = field(default_factory=list)
 
     def format(self) -> str:
         def who(t: Team, x: Batter | Pitcher) -> str:
@@ -109,6 +116,8 @@ class OffseasonReport:
         out.append("  [크게 성장] " + ", ".join(f"{c.player.name}({c.team.short} {c.player.age}세 {c.before:.0f}→{c.after:.0f})" for c in up))
         down = sorted(self.changes, key=lambda c: c.after - c.before)[:5]
         out.append("  [크게 하락] " + ", ".join(f"{c.player.name}({c.team.short} {c.player.age}세 {c.before:.0f}→{c.after:.0f})" for c in down))
+        for c in self.scout_changes:
+            out.append("  [스카우트 교체] " + c.text())
         if self.picks:
             out.append(f"  [신인 드래프트] 대상 {self.pool_size}명 중 {len(self.picks)}명 지명."
                        f" 지명 순서(그해 순위의 역순): {' → '.join(t.short for t in self.order)}")
@@ -119,11 +128,12 @@ class OffseasonReport:
                 kind = x.position if isinstance(x, Batter) else f"{x.hand_label} {x.role}"
                 school = "대졸" if x.age >= COLLEGE_AGE else "고졸"
                 out.append(f"    1라운드 {k.number:>2}순위 {ljust(k.team.short, 9)}{x.name} ({kind}, {school} {x.age}세)"
-                           f"  평가 {k.grade:.0f}  기량 {x.overall:.0f}  잠재력 {x.potential}  — {k.line}")
+                           f"  스카우트 {k.team.scout.skill}  본 잠재력 {k.seen_potential:.0f} / 실제 {x.potential}"
+                           f"  기량 {x.overall:.0f}  — {k.line}")
             late = max((k for k in self.picks if k.round >= 4), key=lambda k: k.player.potential, default=None)
             if late:
                 out.append(f"    하위 라운드의 숨은 재능: {late.round}라운드 {late.team.short} {late.player.name}"
-                           f" (평가 {late.grade:.0f}, 실제 잠재력 {late.player.potential})")
+                           f" (스카우트 {late.team.scout.skill}, 본 잠재력 {late.seen_potential:.0f}, 실제 {late.player.potential})")
         return "\n".join(out)
 
 
@@ -223,12 +233,25 @@ def make_pool(needs: list[tuple[str, str]], rng: random.Random, used: set[str]) 
     for key, n in counts.items():
         for _ in range(int(n * POOL_FACTOR) + 1):
             d = rookie_batter(rng, key[1], used) if key[0] == "B" else rookie_pitcher(rng, key[1], used)
-            p = Prospect(d, key, 0.0, amateur_line(rng, d))
-            seen_potential = d["potential"] + rng.gauss(0, SCOUT_POTENTIAL_NOISE)
-            seen_overall = p.overall + rng.gauss(0, SCOUT_OVERALL_NOISE)
-            p.grade = GRADE_POTENTIAL_WEIGHT * seen_potential + (1 - GRADE_POTENTIAL_WEIGHT) * seen_overall
+            p = Prospect(d, key, amateur_line(rng, d), rng.gauss(0, SHARED_POTENTIAL_NOISE))
             pool.append(p)
     return pool
+
+
+def scout_error(scout: Scout, key: tuple[str, str]) -> float:
+    """이 스카우트가 이 유형의 선수를 볼 때의 오차 배율 (1.0이 실력 50, 전문 분야 없음)."""
+    mult = math.exp((50 - scout.skill) * SCOUT_SKILL_EFFECT)
+    if scout.focus != "균형":
+        mult *= FOCUS_ON if (scout.focus == "투수") == (key[0] == "P") else FOCUS_OFF
+    return mult
+
+
+def scout_view(scout: Scout, p: Prospect, rng: random.Random) -> tuple[float, float]:
+    """스카우트가 본 (잠재력, 평가). 한 선수에 대한 평가는 드래프트 내내 바뀌지 않는다."""
+    mult = scout_error(scout, p.key)
+    seen_potential = p.data["potential"] + p.hidden + rng.gauss(0, SCOUT_POTENTIAL_NOISE * mult)
+    seen_overall = p.overall + rng.gauss(0, SCOUT_OVERALL_NOISE * mult)
+    return seen_potential, GRADE_POTENTIAL_WEIGHT * seen_potential + (1 - GRADE_POTENTIAL_WEIGHT) * seen_overall
 
 
 def run_draft(order: list[Team], vacancies: dict[Team, list[tuple[str, str]]], rng: random.Random,
@@ -236,6 +259,7 @@ def run_draft(order: list[Team], vacancies: dict[Team, list[tuple[str, str]]], r
     """order 순서로 라운드마다 한 명씩, 팀의 빈자리가 다 찰 때까지 지명한다."""
     pool = make_pool([k for v in vacancies.values() for k in v], rng, used)
     report.pool_size, report.order = len(pool), list(order)
+    views = {t: {id(p): scout_view(t.scout, p, rng) for p in pool} for t in order}
     number, rnd = 0, 0
     while any(vacancies[t] for t in order):
         rnd += 1
@@ -244,8 +268,8 @@ def run_draft(order: list[Team], vacancies: dict[Team, list[tuple[str, str]]], r
             if not open_keys:
                 continue
             fits = [p for p in pool if p.key in open_keys]
-            # 구단마다 보는 눈이 조금씩 다르다
-            pick = max(fits, key=lambda p: p.grade + rng.gauss(0, TEAM_VIEW_NOISE))
+            view = views[team]
+            pick = max(fits, key=lambda p: view[id(p)][1])  # 우리 스카우트의 평가가 가장 높은 선수
             pool.remove(pick)
             open_keys.remove(pick.key)
             number += 1
@@ -256,13 +280,18 @@ def run_draft(order: list[Team], vacancies: dict[Team, list[tuple[str, str]]], r
             else:
                 player = Pitcher(**data)
                 team.farm_pitchers.append(player)
-            report.picks.append(Pick(number, rnd, team, player, pick.grade, pick.line))
+            seen, grade = view[id(pick)]
+            report.picks.append(Pick(number, rnd, team, player, grade, seen, pick.line))
+            log_pick(team, year, number, rnd, seen)
             report.rookies.append((team, player))
 
 
-def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year: int) -> OffseasonReport:
+def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year: int,
+                  scout_pool: list[Scout] | None = None) -> OffseasonReport:
     report = OffseasonReport(year)
-    used = {x.name for t in teams for x in t.org_batters + t.org_pitchers}
+    scout_pool = scout_pool if scout_pool is not None else []
+    used = ({x.name for t in teams for x in t.org_batters + t.org_pitchers} | {t.scout.name for t in teams}
+            | {s.name for s in scout_pool})
     was_first: dict[Team, set] = {}
     vacancies: dict[Team, list[tuple[str, str]]] = {}
     for team in teams:
@@ -289,14 +318,19 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
             gone.append(x)
             report.released.append((team, x))
         for x in gone:
+            if x.draft_year:
+                log_departure(team, x)
             for group in (team.starters, team.bench, team.farm_batters, team.rotation, team.bullpen, team.farm_pitchers):
                 if x in group:
                     group.remove(x)
         vacancies[team] = [_vacancy_key(x) for x in gone]
 
-    # 신인 드래프트: 그해 순위가 낮은 팀부터
+    # 스카우트 평가·교체 후 신인 드래프트: 그해 순위가 낮은 팀부터
     order = [s.team for s in reversed(season.ranked())]
+    report.scout_changes = manage_scouts(teams, order, scout_pool, rng, used, year)
     run_draft(order, vacancies, rng, used, year, report)
+    for team in teams:
+        trim_log(team, year)
 
     for team in teams:
         rebuild_roster(team)

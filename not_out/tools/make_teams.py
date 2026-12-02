@@ -208,6 +208,18 @@ def make_pool(seed: int) -> list[dict]:
             b.update(initial_career(rng7, (b["contact"] + b["power"] + b["eye"]) / 3, b["age"]))
         for p in team["rotation"] + team["bullpen"] + team["farm"]["pitchers"]:
             p.update(initial_career(rng7, (p["stuff"] + p["control"]) / 2, p["age"]))
+
+    # 구단 스카우트도 별도 난수로 부여 (선수 능력치 유지)
+    rng8 = random.Random(seed + 7)
+    for team in teams:
+        team["scout"] = {
+            "name": name(rng8),
+            "skill": max(20, min(90, round(rng8.gauss(50, 15)))),
+            "focus": rng8.choice(["균형", "균형", "투수", "타자"]),
+        }
+    for team in teams:  # 평판은 실력을 어느 정도만 반영한다 (engine/scouting.py의 REPUTATION_NOISE와 같은 폭)
+        skill = team["scout"]["skill"]
+        team["scout"].update(reputation=max(15, min(95, round(skill + rng8.gauss(0, 8)))), hired=0)
     return teams
 
 

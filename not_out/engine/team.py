@@ -1,7 +1,7 @@
 """팀: 1군 28명(주전 9, 벤치 5, 선발 5, 불펜 9)과 2군, 그날의 라인업·타순 관리."""
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -49,6 +49,21 @@ MANAGER_STYLES = {
 DEFAULT_MANAGER = "균형형"
 
 
+# ---- 스카우트 ----
+SCOUT_FOCUSES = ("균형", "투수", "타자")
+
+
+@dataclass
+class Scout:
+    """신인 드래프트에서 선수를 평가하는 사람. 실력이 좋을수록 실제 잠재력에 가깝게 본다."""
+
+    name: str = "스카우트"
+    skill: int = 50  # 실력 1~100, 50이 평균
+    focus: str = "균형"  # 전문 분야: 균형 / 투수 / 타자. 전문 분야는 더 정확히, 그 밖은 조금 덜 정확히 본다
+    reputation: int = 50  # 평판: 구단이 영입할 때 보는 값. 실력을 어느 정도만 반영한다
+    hired: int = 0  # 지금 구단에서 처음 맡은 드래프트의 해 (0이면 리그 시작부터)
+
+
 # ---- 불펜 분류 ----
 WIN_GROUP_SIZE = 4  # 승리조 인원 (마무리 제외). 나머지 중간계투는 추격조
 
@@ -68,6 +83,9 @@ class Team:
     farm_pitchers: list[Pitcher] = field(default_factory=list)
     manager: str = DEFAULT_MANAGER  # 감독 성향: 공격형 / 균형형 / 수비형
     slots: list[str] | None = None  # 타순별 수비 위치. 없으면 lineup 선수들의 주 포지션
+    scout: Scout = field(default_factory=Scout)
+    # 드래프트 지명 기록 (해 → [{pick, round, seen 스카우트가 본 잠재력, last 떠날 때의 기량}])
+    draft_log: dict[str, list[dict]] = field(default_factory=dict)
     starters: list[Batter] = field(init=False)  # 타순별 주전 9명
     slot_positions: list[str] = field(init=False)  # 타순별 수비 위치 (선수가 바뀌어도 고정)
     bench_today: list[Batter] = field(init=False)  # 오늘 아직 안 나온 벤치
@@ -343,6 +361,8 @@ class Team:
             color=d.get("color", "#888888"),
             manager=d.get("manager", DEFAULT_MANAGER),
             slots=d.get("slots"),
+            scout=Scout(**d["scout"]) if d.get("scout") else Scout(),
+            draft_log={k: [dict(r) for r in v] for k, v in d.get("draft_log", {}).items()},
             lineup=[Batter(**b) for b in d["lineup"]],  # JSON의 lineup은 주전 9명
             rotation=[Pitcher(**p) for p in d["rotation"]],
             bullpen=[Pitcher(**p) for p in d["bullpen"]],
@@ -357,6 +377,8 @@ class Team:
         return {
             "name": self.name, "short": self.short, "color": self.color, "manager": self.manager,
             "slots": list(self.slot_positions),
+            "scout": asdict(self.scout),
+            "draft_log": {k: [dict(r) for r in v] for k, v in self.draft_log.items()},
             "rotation": [p.to_dict() for p in self.rotation],
             "lineup": [b.to_dict() for b in self.starters],
             "bullpen": [p.to_dict() for p in self.bullpen],

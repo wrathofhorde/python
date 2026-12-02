@@ -1066,6 +1066,13 @@
      "pro_years": 5
     }
    ]
+  },
+  "scout": {
+   "name": "백서진",
+   "skill": 64,
+   "focus": "균형",
+   "reputation": 69,
+   "hired": 0
   }
  },
  {
@@ -2141,6 +2148,13 @@
      "pro_years": 3
     }
    ]
+  },
+  "scout": {
+   "name": "백민혁",
+   "skill": 46,
+   "focus": "타자",
+   "reputation": 42,
+   "hired": 0
   }
  },
  {
@@ -3211,6 +3225,13 @@
      "pro_years": 5
     }
    ]
+  },
+  "scout": {
+   "name": "황동혁",
+   "skill": 43,
+   "focus": "균형",
+   "reputation": 42,
+   "hired": 0
   }
  },
  {
@@ -4280,6 +4301,13 @@
      "pro_years": 3
     }
    ]
+  },
+  "scout": {
+   "name": "심윤우",
+   "skill": 47,
+   "focus": "타자",
+   "reputation": 42,
+   "hired": 0
   }
  },
  {
@@ -5350,6 +5378,13 @@
      "pro_years": 4
     }
    ]
+  },
+  "scout": {
+   "name": "홍건우",
+   "skill": 47,
+   "focus": "균형",
+   "reputation": 56,
+   "hired": 0
   }
  },
  {
@@ -6426,6 +6461,13 @@
      "pro_years": 5
     }
    ]
+  },
+  "scout": {
+   "name": "방태현",
+   "skill": 28,
+   "focus": "타자",
+   "reputation": 17,
+   "hired": 0
   }
  },
  {
@@ -7494,6 +7536,13 @@
      "pro_years": 8
     }
    ]
+  },
+  "scout": {
+   "name": "배민혁",
+   "skill": 58,
+   "focus": "투수",
+   "reputation": 52,
+   "hired": 0
   }
  },
  {
@@ -8568,6 +8617,13 @@
      "pro_years": 11
     }
    ]
+  },
+  "scout": {
+   "name": "윤도현",
+   "skill": 50,
+   "focus": "균형",
+   "reputation": 43,
+   "hired": 0
   }
  },
  {
@@ -9634,6 +9690,13 @@
      "pro_years": 6
     }
    ]
+  },
+  "scout": {
+   "name": "양시우",
+   "skill": 52,
+   "focus": "타자",
+   "reputation": 44,
+   "hired": 0
   }
  },
  {
@@ -10702,6 +10765,13 @@
      "pro_years": 0
     }
    ]
+  },
+  "scout": {
+   "name": "양승민",
+   "skill": 39,
+   "focus": "타자",
+   "reputation": 54,
+   "hired": 0
   }
  }
 ]

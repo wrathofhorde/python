@@ -1,24 +1,26 @@
 """여러 해에 걸친 리그: 시즌 → 오프시즌을 되풀이하고, 선수단을 파일로 저장한다."""
 
 import json
+from dataclasses import asdict
 import random
 from pathlib import Path
 
 from .offseason import OffseasonReport, run_offseason
 from .season import Season
 from .stats import BattingLine, PitchingLine
-from .team import Team
+from .team import Scout, Team
 
 SAVE_VERSION = 1
 
 
 class League:
     def __init__(self, teams: list[dict], year: int = 1, seed: int | None = None,
-                 history: list[dict] | None = None) -> None:
+                 history: list[dict] | None = None, scouts: list[dict] | None = None) -> None:
         self.teams = teams  # 팀별 선수단 (Team.to_dict 형태). 시즌마다 여기서 Team을 새로 만든다
         self.year = year  # 다음에 치를 시즌
         self.seed = seed
         self.history = history or []
+        self.scouts = scouts or []  # 구단에 속하지 않은 스카우트 풀
         self.last_report = ""  # 마지막으로 치른 시즌의 리포트 (keep_report일 때)
 
     # ---------- 저장 ----------
@@ -33,11 +35,12 @@ class League:
     def load(cls, path: str | Path) -> "League":
         with open(path, encoding="utf-8") as f:
             d = json.load(f)
-        return cls(d["teams"], d["year"], d.get("seed"), d.get("history"))
+        return cls(d["teams"], d["year"], d.get("seed"), d.get("history"), d.get("scouts"))
 
     def save(self, path: str | Path) -> None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        d = {"version": SAVE_VERSION, "year": self.year, "seed": self.seed, "history": self.history, "teams": self.teams}
+        d = {"version": SAVE_VERSION, "year": self.year, "seed": self.seed, "history": self.history,
+             "scouts": self.scouts, "teams": self.teams}
         Path(path).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
 
     # ---------- 진행 ----------
@@ -55,7 +58,9 @@ class League:
         season.play_all()
         # 오프시즌이 선수단을 바꾸기 전에 시즌 리포트를 만들어 둔다
         self.last_report = season.format_report() if keep_report else ""
-        report = run_offseason(teams, season, self._rng("offseason"), self.year)
+        pool = [Scout(**d) for d in self.scouts]
+        report = run_offseason(teams, season, self._rng("offseason"), self.year, pool)
+        self.scouts = [asdict(sc) for sc in pool]
         row.update(self._result(season, report))
         self.history.append(row)
         self.teams = [t.to_dict() for t in teams]
@@ -95,6 +100,21 @@ class League:
             "avg": round(bat.avg, 3), "ops": round(bat.ops, 3), "hr": round(bat.hr / team_games, 2),
             "era": round(pit.era, 2), "errors": round(sum(season.errors.values()) / team_games, 2),
             "retired": len(report.retired), "released": len(report.released), "rookies": len(report.rookies),
+            "wins": {s.team.short: s.w for s in season.standings.values()},
+            "draft": {t.short: League._draft_row([k for k in report.picks if k.team is t]) for t in report.order},
+            "scout_changes": [c.text() for c in report.scout_changes],
+            "scouts": {t.short: [t.scout.name, t.scout.skill] for t in report.order},
+        }
+
+    @staticmethod
+    def _draft_row(picks: list) -> dict:
+        """한 구단의 그해 지명 요약."""
+        n = max(1, len(picks))
+        return {
+            "n": len(picks),
+            "first": picks[0].number if picks else 0,
+            "potential": round(sum(k.player.potential for k in picks) / n, 2),
+            "error": round(sum(abs(k.seen_potential - k.player.potential) for k in picks) / n, 2),
         }
 
     def format_history(self) -> str:
@@ -135,4 +155,37 @@ class League:
             out.append(f"   {year:>3}년   {len(rows):>6}명 {sum(r[2] for r in rows):>4}  {len(r1):>6}/{sum(r[2] for r in r1):<3}"
                        f"        {best['name']} ({team} {kind(best)}, {best['age']}세, {rnd}라운드 {best['draft_pick']}순위,"
                        f" 기량 {overall(best):.0f})")
+        return "\n".join(out)
+
+    def format_scout_review(self) -> str:
+        """구단별 스카우트 성과: 지금까지의 드래프트에서 얼마나 정확히 봤고 어떤 선수를 뽑았는지."""
+        rows = [h for h in self.history if h.get("draft")]
+        if not rows:
+            return ""
+        from .fmt import ljust
+        out = [f"■ 스카우트 성과 (드래프트 {len(rows)}회)",
+               "  " + ljust("팀", 10) + ljust("지금 스카우트", 14) + "실력  평판  전문  부임  평균 지명순서  잠재력 오차  지명 선수 평균 잠재력  평균 승수"]
+        table = []
+        for t in self.teams:
+            sc = t.get("scout") or {"name": "스카우트", "skill": 50, "focus": "균형"}
+            mine = [h["draft"][t["short"]] for h in rows if t["short"] in h["draft"]]
+            n = max(1, sum(d["n"] for d in mine))
+            table.append((
+                sc["skill"], t["short"], sc["name"], sc["focus"], sc.get("reputation", 50), sc.get("hired", 0),
+                sum(d["first"] for d in mine) / max(1, len(mine)),
+                sum(d["error"] * d["n"] for d in mine) / n,
+                sum(d["potential"] * d["n"] for d in mine) / n,
+                sum(h["wins"][t["short"]] for h in rows) / len(rows),
+            ))
+        for skill, short, name, focus, rep, hired, first, error, potential, wins in sorted(table, reverse=True):
+            since = f"{hired}년" if hired else "처음"
+            out.append(f"  {ljust(short, 10)}{ljust(name, 14)}{skill:>4}  {rep:>4}  {ljust(focus, 4)}  {ljust(since, 5)}"
+                       f"{first:>10.1f}  {error:>10.2f}  {potential:>18.1f}  {wins:>8.1f}")
+        moves = [(h["year"], c) for h in rows for c in h.get("scout_changes", [])]
+        if moves:
+            out.append(f"  [스카우트 교체 {len(moves)}건] (오차·잠재력·승수는 구단 기준이라 전임 스카우트의 지명도 포함)")
+            out += [f"    {year:>2}년 {c}" for year, c in moves]
+        free = sorted(self.scouts, key=lambda d: -d.get("reputation", 50))
+        if free:
+            out.append("  [스카우트 풀] " + ", ".join(f"{d['name']}(평판 {d['reputation']}, 실력 {d['skill']}, {d['focus']})" for d in free))
         return "\n".join(out)

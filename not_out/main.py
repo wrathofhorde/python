@@ -66,10 +66,10 @@ def run_league(years: int, teams: int, games: int, seed: int | None, new: bool, 
         league.save(LEAGUE_SAVE)
     print()
     print(league.format_history())
-    review = league.format_draft_review()
-    if review:
-        print()
-        print(review)
+    for review in (league.format_draft_review(), league.format_scout_review()):
+        if review:
+            print()
+            print(review)
     print(f"\n리그 저장: {LEAGUE_SAVE} (다음은 {league.year}년째 시즌)")
 
 
