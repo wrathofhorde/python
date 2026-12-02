@@ -1,0 +1,6 @@
+[project]
+name = "not-out"
+version = "0.1.0"
+description = "낫아웃 — 세로형 야구 시뮬레이션 데모"
+requires-python = ">=3.12"
+dependencies = ["pygame-ce>=2.5"]

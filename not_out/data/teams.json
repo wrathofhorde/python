@@ -1,0 +1,34 @@
+[
+  {
+    "name": "서울 블루호크스",
+    "short": "블루",
+    "pitcher": {"name": "강태오", "stuff": 64, "control": 58, "stamina": 70},
+    "lineup": [
+      {"name": "이도윤", "position": "CF", "contact": 62, "power": 35, "eye": 58, "speed": 78},
+      {"name": "박서준", "position": "SS", "contact": 58, "power": 40, "eye": 52, "speed": 65},
+      {"name": "최현우", "position": "RF", "contact": 60, "power": 62, "eye": 60, "speed": 50},
+      {"name": "김태양", "position": "1B", "contact": 55, "power": 75, "eye": 55, "speed": 35},
+      {"name": "정우진", "position": "3B", "contact": 52, "power": 66, "eye": 48, "speed": 42},
+      {"name": "한지호", "position": "LF", "contact": 54, "power": 50, "eye": 50, "speed": 55},
+      {"name": "윤성민", "position": "DH", "contact": 50, "power": 58, "eye": 46, "speed": 38},
+      {"name": "오민재", "position": "C", "contact": 45, "power": 42, "eye": 44, "speed": 30},
+      {"name": "송하람", "position": "2B", "contact": 48, "power": 30, "eye": 50, "speed": 70}
+    ]
+  },
+  {
+    "name": "부산 레드웨일즈",
+    "short": "레드",
+    "pitcher": {"name": "배준혁", "stuff": 58, "control": 66, "stamina": 75},
+    "lineup": [
+      {"name": "임재현", "position": "2B", "contact": 64, "power": 30, "eye": 62, "speed": 72},
+      {"name": "조은찬", "position": "CF", "contact": 57, "power": 45, "eye": 50, "speed": 74},
+      {"name": "신동혁", "position": "3B", "contact": 61, "power": 60, "eye": 57, "speed": 48},
+      {"name": "류강민", "position": "DH", "contact": 53, "power": 78, "eye": 52, "speed": 32},
+      {"name": "문태경", "position": "1B", "contact": 56, "power": 63, "eye": 54, "speed": 36},
+      {"name": "황시우", "position": "RF", "contact": 52, "power": 52, "eye": 48, "speed": 58},
+      {"name": "서지환", "position": "LF", "contact": 50, "power": 47, "eye": 47, "speed": 60},
+      {"name": "노현수", "position": "C", "contact": 44, "power": 45, "eye": 43, "speed": 28},
+      {"name": "백승호", "position": "SS", "contact": 47, "power": 33, "eye": 49, "speed": 68}
+    ]
+  }
+]

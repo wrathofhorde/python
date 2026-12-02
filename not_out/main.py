@@ -1,0 +1,78 @@
+"""낫아웃 데모 실행.
+
+    uv run main.py               # 터미널 문자 중계로 한 경기
+    uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
+    uv run main.py --sim 1000    # 1000경기 돌려서 밸런스 통계
+    uv run main.py --gui         # 세로형 pygame 화면
+"""
+
+import argparse
+from pathlib import Path
+
+from engine import Game, load_teams
+
+DATA = Path(__file__).parent / "data" / "teams.json"
+
+
+def run_text(seed: int | None) -> None:
+    away, home = load_teams(DATA)
+    game = Game(away, home, seed=seed)
+    for line in game.play_all():
+        print(line)
+    print()
+    print(game.line_score())
+
+
+def run_sim(n: int, seed: int | None) -> None:
+    away, home = load_teams(DATA)
+    tot = {"runs": 0, "hits": 0, "ab": 0, "pa": 0, "k": 0, "bb": 0, "hr": 0, "drop3": 0}
+    wins = {"away": 0, "home": 0, "tie": 0}
+    extra = 0
+    for i in range(n):
+        g = Game(away, home, seed=None if seed is None else seed + i)
+        g.play_all()
+        a, h = g.score
+        wins["away" if a > h else "home" if h > a else "tie"] += 1
+        if g.inning > 9:
+            extra += 1
+        for st in g.stats:
+            tot["runs"] += st.runs
+            tot["hits"] += st.hits
+            tot["ab"] += st.at_bats
+            tot["pa"] += st.plate_appearances
+            tot["k"] += st.strikeouts
+            tot["bb"] += st.walks
+            tot["hr"] += st.home_runs
+            tot["drop3"] += st.errors
+
+    team_games = n * 2
+    print(f"{n}경기 시뮬레이션 결과")
+    print(f"  팀당 평균 득점   {tot['runs'] / team_games:.2f}   (KBO 참고치 약 4.5~5.0)")
+    print(f"  리그 타율        {tot['hits'] / tot['ab']:.3f}   (약 .260~.275)")
+    print(f"  삼진율 (K/PA)    {tot['k'] / tot['pa']:.1%}   (약 18~22%)")
+    print(f"  볼넷율 (BB/PA)   {tot['bb'] / tot['pa']:.1%}   (약 9~10%)")
+    print(f"  팀당 경기당 홈런 {tot['hr'] / team_games:.2f}   (약 0.7~1.0)")
+    print(f"  낫아웃 출루      {tot['drop3']}회")
+    print(f"  연장 경기        {extra / n:.1%}")
+    print(f"  승패  {away.short} {wins['away']} / {home.short} {wins['home']} / 무 {wins['tie']}")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="낫아웃 — 야구 시뮬레이션 데모")
+    p.add_argument("--seed", type=int, default=None)
+    p.add_argument("--sim", type=int, metavar="N", help="N경기 일괄 시뮬레이션")
+    p.add_argument("--gui", action="store_true", help="세로형 pygame 화면으로 실행")
+    args = p.parse_args()
+
+    if args.sim:
+        run_sim(args.sim, args.seed)
+    elif args.gui:
+        from ui.pygame_view import run_gui
+
+        run_gui(DATA, args.seed)
+    else:
+        run_text(args.seed)
+
+
+if __name__ == "__main__":
+    main()
