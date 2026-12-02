@@ -1,5 +1,7 @@
 """낫아웃 데모 실행.
 
+    uv run main.py --season      # 시즌 진행 (팀 수·경기 수는 config.py)
+    uv run main.py --season --teams 8 --games 14 --seed 3
     uv run main.py               # 터미널 문자 중계로 한 경기
     uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
     uv run main.py --sim 1000    # 1000경기 돌려서 밸런스 통계
@@ -7,28 +9,57 @@
 """
 
 import argparse
+from datetime import datetime
 from pathlib import Path
 
-from engine import Game, load_teams
+import config
+from engine import Game, Season, load_teams
 
-DATA = Path(__file__).parent / "data" / "teams.json"
+ROOT = Path(__file__).parent
+DATA = ROOT / "data" / "teams.json"
+
+
+def run_season(teams: int, games: int, seed: int | None, quiet: bool, save: bool) -> None:
+    season = Season(load_teams(DATA, teams), games, seed=seed, farm_games=config.FARM_GAMES_PER_TEAM)
+    print(f"참가 팀: {', '.join(t.name for t in season.teams)}")
+    print(f"일정: {len(season.days)}일, 총 {sum(len(d) for d in season.days)}경기"
+          f" (2군 팀당 {season.farm_games}경기)\n")
+    while not season.is_over:
+        day = season.day_idx + 1
+        games_today = season.play_day()
+        if not quiet:
+            print(season.format_day(day, games_today))
+    report = season.format_report()
+    print()
+    print(report)
+    if save:
+        out_dir = ROOT / "results"
+        out_dir.mkdir(exist_ok=True)
+        path = out_dir / f"season_{datetime.now():%Y%m%d_%H%M%S}.txt"
+        path.write_text(report + "\n", encoding="utf-8")
+        print(f"\n리포트 저장: {path}")
 
 
 def run_text(seed: int | None) -> None:
-    away, home = load_teams(DATA)
+    away, home = load_teams(DATA, 2)
     game = Game(away, home, seed=seed)
     for line in game.play_all():
         print(line)
     print()
     print(game.line_score())
+    print()
+    print(game.pitching_summary())
 
 
 def run_sim(n: int, seed: int | None) -> None:
-    away, home = load_teams(DATA)
-    tot = {"runs": 0, "hits": 0, "ab": 0, "pa": 0, "k": 0, "bb": 0, "hr": 0, "drop3": 0}
+    away, home = load_teams(DATA, 2)
+    tot = {"runs": 0, "hits": 0, "ab": 0, "pa": 0, "k": 0, "bb": 0, "hr": 0, "drop3": 0, "err": 0}
     wins = {"away": 0, "home": 0, "tie": 0}
     extra = 0
     for i in range(n):
+        if i % config.GAMES_PER_TEAM == 0:  # 한 시즌 분량마다 체력 초기화
+            away.reset_season()
+            home.reset_season()
         g = Game(away, home, seed=None if seed is None else seed + i)
         g.play_all()
         a, h = g.score
@@ -43,7 +74,8 @@ def run_sim(n: int, seed: int | None) -> None:
             tot["k"] += st.strikeouts
             tot["bb"] += st.walks
             tot["hr"] += st.home_runs
-            tot["drop3"] += st.errors
+            tot["drop3"] += st.dropped
+            tot["err"] += st.errors
 
     team_games = n * 2
     print(f"{n}경기 시뮬레이션 결과")
@@ -52,6 +84,7 @@ def run_sim(n: int, seed: int | None) -> None:
     print(f"  삼진율 (K/PA)    {tot['k'] / tot['pa']:.1%}   (약 18~22%)")
     print(f"  볼넷율 (BB/PA)   {tot['bb'] / tot['pa']:.1%}   (약 9~10%)")
     print(f"  팀당 경기당 홈런 {tot['hr'] / team_games:.2f}   (약 0.7~1.0)")
+    print(f"  팀당 경기당 실책 {tot['err'] / team_games:.2f}   (약 0.7~0.8)")
     print(f"  낫아웃 출루      {tot['drop3']}회")
     print(f"  연장 경기        {extra / n:.1%}")
     print(f"  승패  {away.short} {wins['away']} / {home.short} {wins['home']} / 무 {wins['tie']}")
@@ -62,9 +95,16 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=None)
     p.add_argument("--sim", type=int, metavar="N", help="N경기 일괄 시뮬레이션")
     p.add_argument("--gui", action="store_true", help="세로형 pygame 화면으로 실행")
+    p.add_argument("--season", action="store_true", help="시즌 진행")
+    p.add_argument("--teams", type=int, default=config.NUM_TEAMS, help=f"시즌 팀 수 (기본 {config.NUM_TEAMS})")
+    p.add_argument("--games", type=int, default=config.GAMES_PER_TEAM, help=f"팀당 경기 수 (기본 {config.GAMES_PER_TEAM})")
+    p.add_argument("--quiet", action="store_true", help="시즌 일자별 결과 생략")
+    p.add_argument("--save", action="store_true", help="시즌 리포트를 results/에 저장")
     args = p.parse_args()
 
-    if args.sim:
+    if args.season:
+        run_season(args.teams, args.games, args.seed, args.quiet, args.save)
+    elif args.sim:
         run_sim(args.sim, args.seed)
     elif args.gui:
         from ui.pygame_view import run_gui

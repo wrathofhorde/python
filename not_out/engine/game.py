@@ -4,16 +4,46 @@
 타석 하나가 진행되고, 새로 생긴 중계 문장 목록을 받는다.
 """
 
+import math
 import random
 from dataclasses import dataclass, field
 
-from .at_bat import Outcome, resolve_at_bat
-from .player import Batter
+from .at_bat import Outcome, pitches_thrown, platoon_edge, resolve_at_bat
+from .fmt import ljust, width
+from .player import Batter, Pitcher
+from .stats import BattingLine, PitchingLine
 from .team import Team
 
 REGULATION_INNINGS = 9
 MAX_INNINGS = 12  # 연장 12회까지, 그래도 동점이면 무승부
 DROPPED_THIRD_STRIKE_RATE = 0.015  # 삼진 중 낫아웃(스트라이크 낫아웃) 발생 비율
+
+# ---- 투수 체력 ----
+# 피로도 = (이전 경기에서 남은 피로 + 오늘 투구 수) / 그 투수의 오늘 capacity
+SP_ENERGY_PER_PITCH = 0.018  # 선발이 공 하나 던질 때 줄어드는 시즌 체력 (나이·내구력 배율 적용)
+RP_ENERGY_PER_PITCH = 0.035  # 불펜은 연투 부담이 있어 공 하나당 더 크게 줄어든다
+FATIGUE_START = 0.85  # 이 지점부터 구위·제구가 떨어지기 시작
+FATIGUE_PENALTY = 40  # 피로도 1.0이면 -6, 1.25면 -16
+MAX_FATIGUE_PENALTY = 30  # 아무리 지쳐도 이 이상은 안 깎는다
+EMERGENCY_FATIGUE = 1.3  # 쉰 투수가 없어도 이 정도면 덜 지친 투수라도 올린다
+STARTER_LIMIT = 1.0  # 선발 교체 기준 피로도
+COMPLETE_GAME_LIMIT = 1.08  # 8회 이후 1실점 이하면 여기까지 허용 (완투 도전)
+RELIEVER_INNING_SHARE = 0.45  # 불펜이 이만큼 던졌으면 다음 이닝엔 교체 (7회 이후)
+LONG_RELIEF_SHARE = 0.70  # 6회 이전 롱릴리프는 더 길게
+# ---- 수비 실책 ----
+# 아웃이 될 타구를 수비수가 놓칠 확률 (수비력 50 기준). 타자는 1루에 나가고 밀려나는 주자만 진루한다
+GROUND_ERROR_RATE = 0.054
+FLY_ERROR_RATE = 0.013
+FIELDING_SENSITIVITY = 0.025  # 수비력 1당 실책 확률 변화. 수비력 30이면 약 1.6배, 70이면 0.6배
+OUT_OF_POSITION = 8  # 주 포지션이 아닌 자리를 볼 때 깎이는 수비력
+# 타구가 가는 수비 위치 비중
+GROUND_CHANCES = {"SS": 1.3, "3B": 1.2, "2B": 1.1, "1B": 0.6, "C": 0.25, "LF": 0.05, "CF": 0.05, "RF": 0.05}
+FLY_CHANCES = {"LF": 1.0, "CF": 1.2, "RF": 1.0, "SS": 0.3, "2B": 0.3, "3B": 0.2, "1B": 0.2, "C": 0.15}
+
+WIN_GROUP_MAX_LEAD = 4  # 이보다 크게 앞서면 승리조를 아끼고 추격조를 쓴다
+
+POSITION_NAMES = {"C": "포수", "1B": "1루수", "2B": "2루수", "3B": "3루수", "SS": "유격수",
+                  "LF": "좌익수", "CF": "중견수", "RF": "우익수"}
 
 COMMENT = {
     Outcome.SINGLE: ["깔끔한 안타!", "내야를 빠져나가는 안타!", "중전 안타!", "밀어친 안타!"],
@@ -37,7 +67,8 @@ class TeamStats:
     strikeouts: int = 0
     walks: int = 0
     home_runs: int = 0
-    errors: int = 0  # 낫아웃 출루를 실책성 플레이로 집계
+    errors: int = 0  # 수비 실책
+    dropped: int = 0  # 낫아웃으로 내준 출루
     line: list[int] = field(default_factory=list)  # 이닝별 득점
 
 
@@ -54,8 +85,34 @@ class Game:
         self.is_over = False
         self.result_text = ""
         self.log: list[str] = []
-        away.reset()
-        home.reset()
+        away.start_game()
+        home.start_game()
+        self.batting_lines: dict[Batter, BattingLine] = {}
+        self.pitching_lines: dict[Pitcher, PitchingLine] = {}
+        self.pinch_hits = 0
+        # 좌우 상성별 타격 기록: 투수와 같은 손 타석 / 반대 손 타석
+        self.split_lines = {"same": BattingLine(), "opp": BattingLine()}
+        self._unearned: set[Batter] = set()  # 실책·낫아웃으로 나간 주자 (들어와도 비자책)
+        self._lost_outs = 0  # 이번 이닝에 실책·낫아웃으로 놓친 아웃
+        self.errors_by_pos: dict[str, int] = {}  # 수비 위치별 실책
+        self._seen: dict[tuple[Pitcher, Batter], int] = {}  # 이 경기에서 투수가 타자를 상대한 횟수
+        self.look_lines = [BattingLine(), BattingLine(), BattingLine()]  # 첫/두 번째/세 번째 이상 대결
+        self.depth_lines: dict[tuple[int, int], BattingLine] = {}  # 선발투수의 (구종 수, 대결 횟수)별 피타격
+        for team in (away, home):
+            for b in team.lineup:
+                self.batting_lines[b] = BattingLine(games=1)
+            self.pitching_lines[team.pitcher] = PitchingLine(games=1, gs=1)
+        self.pitchers_used: list[list[Pitcher]] = [[away.pitcher], [home.pitcher]]
+        self.winning_pitcher: Pitcher | None = None
+        self.losing_pitcher: Pitcher | None = None
+        self.save_pitcher: Pitcher | None = None
+        self._resp: dict[Batter, Pitcher] = {}  # 주자를 내보낸 책임 투수
+        self._entry_lead: dict[Pitcher, int] = {}  # 구원 등판 당시 점수 차
+        self._hold_cands: list[Pitcher] = []
+        self._w_cand: Pitcher | None = None  # 지금 경기가 끝나면 승리투수
+        self._l_cand: Pitcher | None = None
+        self._inning_start = False
+        self._no_rbi = False  # 병살·낫아웃처럼 타점이 안 붙는 플레이
         self._pending: list[str] = []
         self._start_half()
         self.log.extend(self._pending)  # 1회초 시작 문구
@@ -79,6 +136,11 @@ class Game:
     def score(self) -> tuple[int, int]:
         return self.stats[0].runs, self.stats[1].runs
 
+    @property
+    def winner(self) -> Team | None:
+        a, h = self.score
+        return self.away if a > h else self.home if h > a else None
+
     def inning_label(self) -> str:
         return f"{self.inning}회{'초' if self.top else '말'}"
 
@@ -97,21 +159,70 @@ class Game:
         lines = self._pending
         self._pending = []
 
+        self._manage_pitching(lines)
+        self._maybe_pinch_hit(lines)
         batter = self.batting.next_batter()
         pitcher = self.fielding.pitcher
+        self._resp[batter] = pitcher
         st = self.stats[self.batting_idx]
+        bl = self.batting_lines[batter]
+        pl = self.pitching_lines[pitcher]
         situation = f"[{self.inning_label()} {self.outs}사 {self.base_label()}]"
 
-        outcome = resolve_at_bat(batter, pitcher, self.rng)
+        seen = self._seen.get((pitcher, batter), 0)
+        self._seen[pitcher, batter] = seen + 1
+        outcome = resolve_at_bat(
+            batter, pitcher, self.rng, self._fatigue_penalty(pitcher), batter.condition_penalty, seen
+        )
+        pl.pitches += pitches_thrown(outcome, self.rng)
         st.plate_appearances += 1
+        same = batter.side_against(pitcher.throws) == pitcher.throws
+        look = min(seen, 2)
+        tracked = [bl, self.split_lines["same" if same else "opp"], self.look_lines[look]]
+        if pitcher.is_starter and pl.gs:
+            tracked.append(self.depth_lines.setdefault((len(pitcher.repertoire), look), BattingLine()))
+        for line in tracked:
+            line.pa += 1
+            if outcome.is_at_bat:
+                line.ab += 1
+            if outcome.is_hit:
+                line.h += 1
+            if outcome == Outcome.DOUBLE:
+                line.d2 += 1
+            elif outcome == Outcome.TRIPLE:
+                line.d3 += 1
+            elif outcome == Outcome.HOME_RUN:
+                line.hr += 1
+            elif outcome == Outcome.STRIKEOUT:
+                line.k += 1
+            elif outcome == Outcome.WALK:
+                line.bb += 1
+            elif outcome == Outcome.HIT_BY_PITCH:
+                line.hbp += 1
         if outcome.is_at_bat:
             st.at_bats += 1
         if outcome.is_hit:
             st.hits += 1
+            pl.h += 1
+        if outcome == Outcome.HOME_RUN:
+            pl.hr += 1
+        elif outcome == Outcome.STRIKEOUT:
+            pl.k += 1
+        elif outcome == Outcome.WALK:
+            pl.bb += 1
+        elif outcome == Outcome.GROUND_OUT:
+            pl.gb += 1
+        elif outcome == Outcome.FLY_OUT:
+            pl.fb += 1
 
-        runs_before = st.runs
+        runs_before, outs_before = st.runs, self.outs
+        self._no_rbi = False
         text = self._apply(outcome, batter, st)
         scored = st.runs - runs_before
+        pl.outs += min(self.outs, 3) - outs_before
+        if not self._no_rbi:
+            bl.rbi += scored
+
         if self._is_walk_off():
             # 결승점이 들어오는 순간 경기 종료: 홈런이 아닌 장타는 끝내기 안타로 기록
             if outcome == Outcome.HOME_RUN:
@@ -139,14 +250,144 @@ class Game:
             self.play_next()
         return self.log
 
-    # ---------- 타석 결과 처리 ----------
+    # ---------- 득점 기록 ----------
 
-    def _score(self, st: TeamStats, home_run: bool = False) -> None:
+    def _score(self, st: TeamStats, runner: Batter, home_run: bool = False) -> None:
         """득점 1점. 끝내기 결승점이 난 뒤에는 홈런이 아니면 더 인정하지 않는다."""
         if self._is_walk_off() and not home_run:
             return
+        opp_runs = self.stats[1 - self.batting_idx].runs
+        resp = self._resp.get(runner, self.fielding.pitcher)
+        if st.runs == opp_runs:  # 리드를 잡는 점수
+            self._w_cand, self._l_cand = self.batting.pitcher, resp
+        elif st.runs + 1 == opp_runs:  # 동점이 되는 점수
+            self._w_cand = self._l_cand = None
         st.runs += 1
         st.line[-1] += 1
+        self.batting_lines[runner].r += 1
+        self.pitching_lines[resp].r += 1
+        # 자책점: 실책으로 나간 주자이거나, 실책이 없었으면 이미 끝났을 이닝이면 비자책
+        if runner not in self._unearned and self.outs + self._lost_outs < 3:
+            self.pitching_lines[resp].er += 1
+
+    # ---------- 투수 운용 ----------
+
+    def fatigue(self, p: Pitcher) -> float:
+        """피로도. 1.0이면 그 투수의 체력을 다 쓴 상태."""
+        return (p.tired + self.pitching_lines[p].pitches) / p.capacity
+
+    def _fatigue_penalty(self, p: Pitcher) -> float:
+        """오늘 경기의 피로 + 시즌 체력 저하로 깎이는 구위·제구."""
+        in_game = max(0.0, self.fatigue(p) - FATIGUE_START) * FATIGUE_PENALTY
+        return min(MAX_FATIGUE_PENALTY, in_game + p.condition_penalty)
+
+    def _manage_pitching(self, lines: list[str]) -> None:
+        """타석 전에 수비 팀 감독(AI)이 투수 교체를 판단한다."""
+        inning_start, self._inning_start = self._inning_start, False
+        team = self.fielding
+        fi = 1 - self.batting_idx
+        p = team.pitcher
+        pl = self.pitching_lines[p]
+        f = self.fatigue(p)
+        lead = self.stats[fi].runs - self.stats[self.batting_idx].runs
+        save_situation = self.inning >= REGULATION_INNINGS and 1 <= lead <= 3
+
+        started = p is self.pitchers_used[fi][0]
+        reason = None
+        if started:
+            going_for_cg = self.inning >= 8 and pl.r <= 1
+            limit = COMPLETE_GAME_LIMIT if going_for_cg else STARTER_LIMIT
+            if f >= limit or (inning_start and f >= limit - 0.1):
+                reason = "투구 수"
+            elif pl.r >= 7 or (pl.r >= 5 and self.inning <= 4):
+                reason = "대량 실점"
+            elif inning_start and save_situation and not (going_for_cg and f < STARTER_LIMIT):
+                reason = "마무리"
+        else:
+            share = RELIEVER_INNING_SHARE if self.inning >= 7 else LONG_RELIEF_SHARE
+            if f >= 1.0 or (inning_start and pl.pitches >= share * p.capacity):
+                reason = "투구 수"
+            elif pl.r >= 4:
+                reason = "실점"
+            elif inning_start and save_situation and p.role != "CL":
+                reason = "마무리"
+        if reason is None:
+            return
+
+        new = self._pick_reliever(team, lead, save_situation, want_closer=reason == "마무리")
+        if new is None and f >= EMERGENCY_FATIGUE:
+            unused = [x for x in team.bullpen if x not in self.pitchers_used[fi]]
+            if unused:  # 쉰 투수가 없으면 그나마 덜 지친 투수
+                new = min(unused, key=lambda x: x.tired / x.max_pitches)
+        if new is None:
+            return  # 남은 투수가 없으면 지쳐도 계속 던진다
+        if not started and 1 <= self._entry_lead[p] <= 3 and pl.outs >= 1 and lead > 0:
+            self._hold_cands.append(p)
+        team.pitcher = new
+        self.pitchers_used[fi].append(new)
+        self.pitching_lines[new] = PitchingLine(games=1)
+        self._entry_lead[new] = lead
+        lines.append(
+            f"  ↳ 투수 교체({team.short}): {p.name} → {new.name}"
+            f"  [{p.name} {pl.innings}이닝 {pl.r}실점 {pl.pitches}구]"
+        )
+
+    def _maybe_pinch_hit(self, lines: list[str]) -> None:
+        """7회 이후 지고 있거나 동점인 승부처에서 약한 타자 대신 벤치의 더 좋은 타자를 낸다."""
+        team = self.batting
+        if self.inning < 7 or not team.bench_today:
+            return
+        diff = self.stats[self.batting_idx].runs - self.stats[1 - self.batting_idx].runs
+        if diff > 0 or diff < -4:
+            return
+        if not (self.bases[1] or self.bases[2] or self.inning >= REGULATION_INNINGS):
+            return
+        idx = team.order_idx
+        batter = team.lineup[idx]
+        any_position = team.slot_positions[idx] == "DH"
+        cands = [b for b in team.bench_today if any_position or b.group == batter.group]
+        if not cands:
+            return
+        pitcher = self.fielding.pitcher
+
+        def rating(b: Batter) -> float:  # 좌우 상성까지 본 오늘의 타격 기대치
+            return b.bat_rating + 3 * platoon_edge(b, pitcher)
+
+        best = max(cands, key=rating)
+        if rating(best) - rating(batter) < 10:
+            return
+        team.lineup[idx] = best
+        team.bench_today.remove(best)
+        self.batting_lines[best] = BattingLine(games=1)
+        self.pinch_hits += 1
+        lines.append(f"  ↳ 대타({team.short}): {batter.name} → {best.name}")
+
+    def _pick_reliever(self, team: Team, lead: int, save_situation: bool, want_closer: bool) -> Pitcher | None:
+        used = self.pitchers_used[0 if team is self.away else 1]
+        avail = [p for p in team.bullpen if p not in used and p.rested]
+        if not avail:
+            return None
+        closers = [p for p in avail if p.role == "CL"]
+        if want_closer:
+            return closers[0] if closers else None
+        if save_situation and closers:
+            return closers[0]
+        others = [p for p in avail if p.role != "CL"] or avail  # 마무리는 아껴 둔다
+        if team.reliever_key is None:
+            # 1군: 승리조는 1~WIN_GROUP_MAX_LEAD점 앞서거나 7회 이후 동점일 때, 그 외에는 추격조.
+            # 해당 조에 쉰 투수가 없으면 다른 조에서 빌려 쓴다
+            winning = 1 <= lead <= WIN_GROUP_MAX_LEAD or (lead == 0 and self.inning >= 7)
+            win = team.win_group
+            others = [p for p in others if (p in win) == winning] or others
+        if self.inning >= 7 and abs(lead) <= 2:
+            # 접전 후반: 지금 컨디션 기준으로 가장 좋은 투수
+            return max(others, key=lambda p: p.stuff + p.control - 2 * p.condition_penalty)
+        if team.reliever_key:  # 팀이 따로 정한 기용 순서 (2군)
+            return max(others, key=team.reliever_key)
+        # 그 외: 시즌 체력이 가장 많이 남은 투수부터 써서 부담을 나눈다
+        return max(others, key=lambda p: (round(p.energy), -(p.stuff + p.control)))
+
+    # ---------- 타석 결과 처리 ----------
 
     def _speed_bonus(self, runner: Batter, scale: float) -> float:
         return (runner.speed - 50) / scale
@@ -157,7 +398,7 @@ class Game:
         if r1:
             if r2:
                 if r3:
-                    self._score(st)
+                    self._score(st, r3)
                 self.bases[2] = r2
             self.bases[1] = r1
         self.bases[0] = batter
@@ -171,7 +412,10 @@ class Game:
             st.strikeouts += 1
             can_run = self.bases[0] is None or self.outs == 2
             if can_run and rng.random() < DROPPED_THIRD_STRIKE_RATE:
-                st.errors += 1
+                self.stats[1 - self.batting_idx].dropped += 1
+                self._no_rbi = True
+                self._lost_outs += 1
+                self._unearned.add(batter)
                 self._force_advance(batter, st)
                 return "삼진! 그런데 포수가 공을 놓쳤습니다 — 낫아웃, 1루 세이프!"
             self.outs += 1
@@ -186,25 +430,25 @@ class Game:
             st.home_runs += 1
             for r in (r1, r2, r3, batter):
                 if r:
-                    self._score(st, home_run=True)
+                    self._score(st, r, home_run=True)
             self.bases = [None, None, None]
             return comment
 
         if outcome == Outcome.TRIPLE:
-            for r in (r1, r2, r3):
+            for r in (r3, r2, r1):
                 if r:
-                    self._score(st)
+                    self._score(st, r)
             self.bases = [None, None, batter]
             return comment
 
         if outcome == Outcome.DOUBLE:
             new: list[Batter | None] = [None, batter, None]
-            for r in (r2, r3):
+            for r in (r3, r2):
                 if r:
-                    self._score(st)
+                    self._score(st, r)
             if r1:
                 if rng.random() < 0.35 + self._speed_bonus(r1, 200):
-                    self._score(st)
+                    self._score(st, r1)
                 else:
                     new[2] = r1
             self.bases = new
@@ -213,10 +457,10 @@ class Game:
         if outcome == Outcome.SINGLE:
             new = [batter, None, None]
             if r3:
-                self._score(st)
+                self._score(st, r3)
             if r2:
                 if rng.random() < 0.55 + self._speed_bonus(r2, 200):
-                    self._score(st)
+                    self._score(st, r2)
                 else:
                     new[2] = r2
             if r1:
@@ -227,12 +471,25 @@ class Game:
             self.bases = new
             return comment
 
+        if outcome in (Outcome.GROUND_OUT, Outcome.FLY_OUT):
+            fielder, pos = self._error_on(outcome)
+            if fielder:
+                self.stats[1 - self.batting_idx].errors += 1
+                self.batting_lines[fielder].e += 1
+                self._no_rbi = True
+                self._lost_outs += 1
+                self._unearned.add(batter)
+                self._force_advance(batter, st)  # 밀려나는 주자만 진루
+                kind = "땅볼" if outcome == Outcome.GROUND_OUT else "뜬공"
+                return f"{POSITION_NAMES.get(pos, '야수')} {fielder.name}의 실책! {kind}을 놓쳐 타자 주자 세이프."
+
         if outcome == Outcome.GROUND_OUT:
             if r1 and self.outs < 2 and rng.random() < 0.45:
                 self.outs += 2
                 self.bases[0] = None
+                self._no_rbi = True
                 if self.outs < 3:
-                    self._advance_unforced(st, r3_score_p=1.0, r2_adv_p=1.0)
+                    self._advance_unforced(st)
                 return "병살타! 더블 플레이로 투 아웃."
             self.outs += 1
             if self.outs < 3:
@@ -242,7 +499,7 @@ class Game:
         if outcome == Outcome.FLY_OUT:
             self.outs += 1
             if self.outs < 3 and r3 and rng.random() < 0.55 + self._speed_bonus(r3, 200):
-                self._score(st)
+                self._score(st, r3)
                 self.bases[2] = None
                 comment += " 3루 주자 태그업, 희생플라이!"
             if self.outs < 3 and self.bases[1] and not self.bases[2] and rng.random() < 0.25:
@@ -251,12 +508,28 @@ class Game:
 
         raise ValueError(outcome)
 
-    def _advance_unforced(self, st: TeamStats, r3_score_p: float, r2_adv_p: float) -> None:
+    def _error_on(self, outcome: Outcome) -> tuple[Batter | None, str]:
+        """이 타구를 처리할 수비수를 정하고, 실책이면 그 선수와 수비 위치를 돌려준다."""
+        team = self.fielding
+        chances = GROUND_CHANCES if outcome == Outcome.GROUND_OUT else FLY_CHANCES
+        slots = [(b, pos) for b, pos in zip(team.lineup, team.slot_positions) if pos in chances]
+        if not slots:
+            return None, ""
+        fielder, pos = self.rng.choices(slots, weights=[chances[pos] for _, pos in slots], k=1)[0]
+        rate = GROUND_ERROR_RATE if outcome == Outcome.GROUND_OUT else FLY_ERROR_RATE
+        skill = fielder.fielding - (0 if fielder.position == pos else OUT_OF_POSITION)
+        if self.rng.random() < rate * math.exp((50 - skill) * FIELDING_SENSITIVITY):
+            self.errors_by_pos[pos] = self.errors_by_pos.get(pos, 0) + 1
+            return fielder, pos
+        return None, ""
+
+    def _advance_unforced(self, st: TeamStats) -> None:
+        """병살 뒤 남은 주자: 3루 주자 득점, 2루 주자 3루로."""
         _, r2, r3 = self.bases
-        if r3 and self.rng.random() < r3_score_p:
-            self._score(st)
+        if r3:
+            self._score(st, r3)
             self.bases[2] = None
-        if r2 and not self.bases[2] and self.rng.random() < r2_adv_p:
+        if r2 and not self.bases[2]:
             self.bases[2], self.bases[1] = r2, None
 
     def _advance_on_ground_out(self, st: TeamStats) -> None:
@@ -265,7 +538,7 @@ class Game:
         new: list[Batter | None] = [None, None, None]
         if r3:
             if (r1 and r2) or self.rng.random() < 0.5:
-                self._score(st)
+                self._score(st, r3)
             else:
                 new[2] = r3
         if r2:
@@ -281,7 +554,9 @@ class Game:
 
     def _start_half(self) -> None:
         self.outs = 0
+        self._lost_outs = 0
         self.bases = [None, None, None]
+        self._inning_start = True
         self.stats[self.batting_idx].line.append(0)
         a, h = self.score
         self._pending.append(
@@ -314,6 +589,16 @@ class Game:
     def _finish(self, walk_off: bool = False) -> None:
         self.is_over = True
         a, h = self.score
+        winner = self.winner
+        if winner:
+            self._decide_pitchers(0 if winner is self.away else 1)
+        for used in self.pitchers_used:
+            if len(used) == 1:
+                self.pitching_lines[used[0]].cg = 1
+        for p, line in self.pitching_lines.items():
+            p.tired += line.pitches  # 오늘 던진 만큼 피로가 다음 경기로 넘어간다
+            p.spend(line.pitches * (SP_ENERGY_PER_PITCH if line.gs else RP_ENERGY_PER_PITCH))
+            p.spot = False
         if a > h:
             self.result_text = f"{self.away.name} 승리 {a}:{h}"
         elif h > a:
@@ -322,11 +607,48 @@ class Game:
             self.result_text = f"무승부 {a}:{h}"
         self._pending.append(f"■ 경기 종료 — {self.result_text}")
 
+    def _decide_pitchers(self, wi: int) -> None:
+        """승리·패전·세이브·홀드 투수 결정."""
+        pls = self.pitching_lines
+        used = self.pitchers_used[wi]
+        w = self._w_cand or used[-1]
+        # 선발이 5이닝을 못 채우면 승리는 가장 오래 던진 구원투수에게
+        if w is used[0] and pls[w].outs < 15 and len(used) > 1:
+            w = max(used[1:], key=lambda p: pls[p].outs)
+        l = self._l_cand or self.pitchers_used[1 - wi][0]
+        self.winning_pitcher, self.losing_pitcher = w, l
+        pls[w].wins += 1
+        pls[l].losses += 1
+        last = used[-1]
+        if last is not w and len(used) > 1:
+            if (self._entry_lead[last] <= 3 and pls[last].outs >= 3) or pls[last].outs >= 9:
+                self.save_pitcher = last
+                pls[last].saves += 1
+        for p in self._hold_cands:
+            if p not in (w, l, self.save_pitcher):
+                pls[p].holds += 1
+
     # ---------- 출력 도우미 ----------
+
+    def pitching_summary(self) -> str:
+        rows = []
+        for team, used in ((self.away, self.pitchers_used[0]), (self.home, self.pitchers_used[1])):
+            rows.append(f"[{team.name} 투수]")
+            for p in used:
+                pl = self.pitching_lines[p]
+                mark = "승" if p is self.winning_pitcher else "패" if p is self.losing_pitcher else \
+                    "세" if p is self.save_pitcher else "홀" if pl.holds else " "
+                rows.append(
+                    f"  {mark} {ljust(p.name, 8)}{p.hand_label} {pl.innings:>4}이닝 {pl.pitches:>3}구  "
+                    f"피안타 {pl.h}  실점 {pl.r}({pl.er}자책)  볼넷 {pl.bb}  삼진 {pl.k}"
+                    f"  [{'·'.join(p.repertoire)}]"
+                )
+        return "\n".join(rows)
 
     def line_score(self) -> str:
         n = max(len(self.stats[0].line), len(self.stats[1].line), REGULATION_INNINGS)
-        head = _pad("팀", 5) + " ".join(f"{i + 1:>2}" for i in range(n)) + " |  R  H  E"
+        name_w = max(width(self.away.short), width(self.home.short), 4) + 1
+        head = ljust("팀", name_w) + " ".join(f"{i + 1:>2}" for i in range(n)) + " |  R  H  E"
         rows = [head]
         for team, st in ((self.away, self.stats[0]), (self.home, self.stats[1])):
             cells = []
@@ -334,14 +656,9 @@ class Game:
                 if i < len(st.line):
                     cells.append(f"{st.line[i]:>2}")
                 else:
-                    cells.append(" X" if team is self.home and self.is_over and i < n else "  ")
+                    cells.append(" X" if team is self.home and self.is_over else "  ")
             rows.append(
-                _pad(team.short, 5) + " ".join(cells) + f" | {st.runs:>2} {st.hits:>2} {st.errors:>2}"
+                ljust(team.short, name_w) + " ".join(cells) + f" | {st.runs:>2} {st.hits:>2} {st.errors:>2}"
             )
         return "\n".join(rows)
 
-
-def _pad(text: str, width: int) -> str:
-    """한글(2칸)을 고려한 왼쪽 정렬."""
-    w = sum(2 if ord(c) > 0x1100 else 1 for c in text)
-    return text + " " * max(0, width - w)

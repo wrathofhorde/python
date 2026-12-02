@@ -1,34 +1,9397 @@
 [
-  {
-    "name": "서울 블루호크스",
-    "short": "블루",
-    "pitcher": {"name": "강태오", "stuff": 64, "control": 58, "stamina": 70},
-    "lineup": [
-      {"name": "이도윤", "position": "CF", "contact": 62, "power": 35, "eye": 58, "speed": 78},
-      {"name": "박서준", "position": "SS", "contact": 58, "power": 40, "eye": 52, "speed": 65},
-      {"name": "최현우", "position": "RF", "contact": 60, "power": 62, "eye": 60, "speed": 50},
-      {"name": "김태양", "position": "1B", "contact": 55, "power": 75, "eye": 55, "speed": 35},
-      {"name": "정우진", "position": "3B", "contact": 52, "power": 66, "eye": 48, "speed": 42},
-      {"name": "한지호", "position": "LF", "contact": 54, "power": 50, "eye": 50, "speed": 55},
-      {"name": "윤성민", "position": "DH", "contact": 50, "power": 58, "eye": 46, "speed": 38},
-      {"name": "오민재", "position": "C", "contact": 45, "power": 42, "eye": 44, "speed": 30},
-      {"name": "송하람", "position": "2B", "contact": 48, "power": 30, "eye": 50, "speed": 70}
+ {
+  "name": "서울 호크스",
+  "short": "호크스",
+  "color": "#1E5AA8",
+  "rotation": [
+   {
+    "name": "노준혁",
+    "stuff": 63,
+    "control": 58,
+    "stamina": 44,
+    "role": "SP",
+    "age": 33,
+    "durability": 38,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "커브"
     ]
-  },
-  {
-    "name": "부산 레드웨일즈",
-    "short": "레드",
-    "pitcher": {"name": "배준혁", "stuff": 58, "control": 66, "stamina": 75},
-    "lineup": [
-      {"name": "임재현", "position": "2B", "contact": 64, "power": 30, "eye": 62, "speed": 72},
-      {"name": "조은찬", "position": "CF", "contact": 57, "power": 45, "eye": 50, "speed": 74},
-      {"name": "신동혁", "position": "3B", "contact": 61, "power": 60, "eye": 57, "speed": 48},
-      {"name": "류강민", "position": "DH", "contact": 53, "power": 78, "eye": 52, "speed": 32},
-      {"name": "문태경", "position": "1B", "contact": 56, "power": 63, "eye": 54, "speed": 36},
-      {"name": "황시우", "position": "RF", "contact": 52, "power": 52, "eye": 48, "speed": 58},
-      {"name": "서지환", "position": "LF", "contact": 50, "power": 47, "eye": 47, "speed": 60},
-      {"name": "노현수", "position": "C", "contact": 44, "power": 45, "eye": 43, "speed": 28},
-      {"name": "백승호", "position": "SS", "contact": 47, "power": 33, "eye": 49, "speed": 68}
+   },
+   {
+    "name": "심민성",
+    "stuff": 63,
+    "control": 56,
+    "stamina": 60,
+    "role": "SP",
+    "age": 27,
+    "durability": 55,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커터",
+     "투심"
     ]
+   },
+   {
+    "name": "권동혁",
+    "stuff": 56,
+    "control": 56,
+    "stamina": 55,
+    "role": "SP",
+    "age": 30,
+    "durability": 48,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "커터"
+    ]
+   },
+   {
+    "name": "조성민",
+    "stuff": 42,
+    "control": 48,
+    "stamina": 54,
+    "role": "SP",
+    "age": 26,
+    "durability": 64,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "투심"
+    ]
+   },
+   {
+    "name": "문태경",
+    "stuff": 50,
+    "control": 50,
+    "stamina": 47,
+    "role": "SP",
+    "age": 30,
+    "durability": 41,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브",
+     "포크볼"
+    ]
+   }
+  ],
+  "lineup": [
+   {
+    "name": "구시현",
+    "position": "CF",
+    "contact": 53,
+    "power": 40,
+    "eye": 62,
+    "speed": 77,
+    "age": 27,
+    "durability": 35,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 57
+   },
+   {
+    "name": "현윤우",
+    "position": "2B",
+    "contact": 52,
+    "power": 42,
+    "eye": 49,
+    "speed": 64,
+    "age": 34,
+    "durability": 40,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 40
+   },
+   {
+    "name": "윤현준",
+    "position": "RF",
+    "contact": 63,
+    "power": 56,
+    "eye": 61,
+    "speed": 59,
+    "age": 36,
+    "durability": 49,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 54
+   },
+   {
+    "name": "엄유준",
+    "position": "1B",
+    "contact": 60,
+    "power": 70,
+    "eye": 61,
+    "speed": 32,
+    "age": 22,
+    "durability": 48,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 49
+   },
+   {
+    "name": "손태양",
+    "position": "3B",
+    "contact": 58,
+    "power": 70,
+    "eye": 64,
+    "speed": 43,
+    "age": 25,
+    "durability": 79,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 46
+   },
+   {
+    "name": "류현준",
+    "position": "LF",
+    "contact": 54,
+    "power": 54,
+    "eye": 49,
+    "speed": 62,
+    "age": 19,
+    "durability": 44,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 50
+   },
+   {
+    "name": "이준혁",
+    "position": "DH",
+    "contact": 43,
+    "power": 63,
+    "eye": 48,
+    "speed": 34,
+    "age": 29,
+    "durability": 38,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 47
+   },
+   {
+    "name": "우진우",
+    "position": "C",
+    "contact": 47,
+    "power": 42,
+    "eye": 43,
+    "speed": 35,
+    "age": 24,
+    "durability": 50,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 67
+   },
+   {
+    "name": "구현수",
+    "position": "SS",
+    "contact": 48,
+    "power": 37,
+    "eye": 43,
+    "speed": 70,
+    "age": 25,
+    "durability": 37,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 70
+   }
+  ],
+  "bullpen": [
+   {
+    "name": "남하준",
+    "stuff": 57,
+    "control": 51,
+    "stamina": 36,
+    "role": "RP",
+    "age": 26,
+    "durability": 63,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "싱커"
+    ]
+   },
+   {
+    "name": "오준혁",
+    "stuff": 58,
+    "control": 53,
+    "stamina": 60,
+    "role": "RP",
+    "age": 28,
+    "durability": 52,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "커브",
+     "투심"
+    ]
+   },
+   {
+    "name": "송현준",
+    "stuff": 52,
+    "control": 49,
+    "stamina": 46,
+    "role": "RP",
+    "age": 29,
+    "durability": 36,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더"
+    ]
+   },
+   {
+    "name": "안강민",
+    "stuff": 49,
+    "control": 54,
+    "stamina": 40,
+    "role": "RP",
+    "age": 26,
+    "durability": 45,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "투심"
+    ]
+   },
+   {
+    "name": "안지환",
+    "stuff": 49,
+    "control": 50,
+    "stamina": 61,
+    "role": "RP",
+    "age": 22,
+    "durability": 69,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "싱커"
+    ]
+   },
+   {
+    "name": "권준혁",
+    "stuff": 46,
+    "control": 48,
+    "stamina": 51,
+    "role": "RP",
+    "age": 20,
+    "durability": 44,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "투심",
+     "싱커"
+    ]
+   },
+   {
+    "name": "남승현",
+    "stuff": 68,
+    "control": 54,
+    "stamina": 47,
+    "role": "CL",
+    "age": 27,
+    "durability": 42,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브",
+     "투심"
+    ]
+   },
+   {
+    "name": "지민준",
+    "stuff": 60,
+    "control": 51,
+    "stamina": 60,
+    "role": "RP",
+    "age": 27,
+    "durability": 57,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업"
+    ]
+   },
+   {
+    "name": "문준영",
+    "stuff": 61,
+    "control": 48,
+    "stamina": 42,
+    "role": "RP",
+    "age": 26,
+    "durability": 60,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "투심"
+    ]
+   }
+  ],
+  "bench": [
+   {
+    "name": "류태민",
+    "position": "C",
+    "contact": 42,
+    "power": 48,
+    "eye": 34,
+    "speed": 37,
+    "age": 30,
+    "durability": 55,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 53
+   },
+   {
+    "name": "심강민",
+    "position": "2B",
+    "contact": 54,
+    "power": 41,
+    "eye": 56,
+    "speed": 52,
+    "age": 31,
+    "durability": 52,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 44
+   },
+   {
+    "name": "주도현",
+    "position": "3B",
+    "contact": 51,
+    "power": 59,
+    "eye": 53,
+    "speed": 47,
+    "age": 33,
+    "durability": 45,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 61
+   },
+   {
+    "name": "천유찬",
+    "position": "CF",
+    "contact": 51,
+    "power": 38,
+    "eye": 49,
+    "speed": 70,
+    "age": 26,
+    "durability": 40,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 62
+   },
+   {
+    "name": "노준서",
+    "position": "LF",
+    "contact": 53,
+    "power": 56,
+    "eye": 43,
+    "speed": 51,
+    "age": 27,
+    "durability": 69,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 49
+   }
+  ],
+  "farm": {
+   "batters": [
+    {
+     "name": "남승호",
+     "position": "C",
+     "contact": 42,
+     "power": 45,
+     "eye": 37,
+     "speed": 31,
+     "age": 23,
+     "durability": 55,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 51
+    },
+    {
+     "name": "현정민",
+     "position": "C",
+     "contact": 32,
+     "power": 30,
+     "eye": 38,
+     "speed": 28,
+     "age": 26,
+     "durability": 65,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 58
+    },
+    {
+     "name": "임지훈",
+     "position": "C",
+     "contact": 40,
+     "power": 42,
+     "eye": 36,
+     "speed": 30,
+     "age": 23,
+     "durability": 54,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 55
+    },
+    {
+     "name": "전한결",
+     "position": "C",
+     "contact": 47,
+     "power": 52,
+     "eye": 40,
+     "speed": 25,
+     "age": 24,
+     "durability": 27,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 37
+    },
+    {
+     "name": "엄민재",
+     "position": "2B",
+     "contact": 48,
+     "power": 26,
+     "eye": 42,
+     "speed": 60,
+     "age": 26,
+     "durability": 64,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 53
+    },
+    {
+     "name": "오정우",
+     "position": "3B",
+     "contact": 49,
+     "power": 55,
+     "eye": 45,
+     "speed": 47,
+     "age": 27,
+     "durability": 89,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 53
+    },
+    {
+     "name": "최유준",
+     "position": "SS",
+     "contact": 59,
+     "power": 28,
+     "eye": 36,
+     "speed": 61,
+     "age": 26,
+     "durability": 49,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 54
+    },
+    {
+     "name": "배도윤",
+     "position": "1B",
+     "contact": 58,
+     "power": 59,
+     "eye": 40,
+     "speed": 38,
+     "age": 29,
+     "durability": 39,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 36
+    },
+    {
+     "name": "손승호",
+     "position": "2B",
+     "contact": 39,
+     "power": 49,
+     "eye": 51,
+     "speed": 70,
+     "age": 26,
+     "durability": 49,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 53
+    },
+    {
+     "name": "현진우",
+     "position": "3B",
+     "contact": 38,
+     "power": 57,
+     "eye": 43,
+     "speed": 50,
+     "age": 24,
+     "durability": 64,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 54
+    },
+    {
+     "name": "지한결",
+     "position": "SS",
+     "contact": 53,
+     "power": 44,
+     "eye": 54,
+     "speed": 58,
+     "age": 22,
+     "durability": 65,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 65
+    },
+    {
+     "name": "유한결",
+     "position": "1B",
+     "contact": 42,
+     "power": 57,
+     "eye": 55,
+     "speed": 37,
+     "age": 24,
+     "durability": 50,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 36
+    },
+    {
+     "name": "유주환",
+     "position": "2B",
+     "contact": 50,
+     "power": 38,
+     "eye": 52,
+     "speed": 61,
+     "age": 20,
+     "durability": 54,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 52
+    },
+    {
+     "name": "양재민",
+     "position": "CF",
+     "contact": 60,
+     "power": 34,
+     "eye": 53,
+     "speed": 67,
+     "age": 23,
+     "durability": 61,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 58
+    },
+    {
+     "name": "정재민",
+     "position": "LF",
+     "contact": 60,
+     "power": 57,
+     "eye": 47,
+     "speed": 49,
+     "age": 21,
+     "durability": 43,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 56
+    },
+    {
+     "name": "허수호",
+     "position": "RF",
+     "contact": 44,
+     "power": 49,
+     "eye": 56,
+     "speed": 51,
+     "age": 29,
+     "durability": 64,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 54
+    },
+    {
+     "name": "하병찬",
+     "position": "CF",
+     "contact": 48,
+     "power": 50,
+     "eye": 45,
+     "speed": 71,
+     "age": 30,
+     "durability": 35,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 55
+    },
+    {
+     "name": "안승현",
+     "position": "LF",
+     "contact": 52,
+     "power": 52,
+     "eye": 39,
+     "speed": 57,
+     "age": 26,
+     "durability": 47,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 38
+    },
+    {
+     "name": "방지훈",
+     "position": "RF",
+     "contact": 59,
+     "power": 54,
+     "eye": 41,
+     "speed": 51,
+     "age": 22,
+     "durability": 42,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 58
+    }
+   ],
+   "pitchers": [
+    {
+     "name": "엄준영",
+     "stuff": 44,
+     "control": 37,
+     "stamina": 54,
+     "role": "SP",
+     "age": 28,
+     "durability": 67,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브",
+      "포크볼",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "오동혁",
+     "stuff": 46,
+     "control": 55,
+     "stamina": 63,
+     "role": "SP",
+     "age": 27,
+     "durability": 48,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "포크볼",
+      "투심"
+     ]
+    },
+    {
+     "name": "손정민",
+     "stuff": 38,
+     "control": 34,
+     "stamina": 64,
+     "role": "SP",
+     "age": 25,
+     "durability": 48,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "노주원",
+     "stuff": 47,
+     "control": 40,
+     "stamina": 66,
+     "role": "SP",
+     "age": 24,
+     "durability": 64,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "투심",
+      "싱커"
+     ]
+    },
+    {
+     "name": "민민준",
+     "stuff": 40,
+     "control": 53,
+     "stamina": 58,
+     "role": "SP",
+     "age": 24,
+     "durability": 64,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업"
+     ]
+    },
+    {
+     "name": "구동현",
+     "stuff": 49,
+     "control": 46,
+     "stamina": 65,
+     "role": "SP",
+     "age": 30,
+     "durability": 36,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브",
+      "커터"
+     ]
+    },
+    {
+     "name": "허준혁",
+     "stuff": 44,
+     "control": 41,
+     "stamina": 55,
+     "role": "SP",
+     "age": 23,
+     "durability": 58,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "투심",
+      "싱커"
+     ]
+    },
+    {
+     "name": "차병찬",
+     "stuff": 41,
+     "control": 46,
+     "stamina": 40,
+     "role": "RP",
+     "age": 29,
+     "durability": 61,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "싱커"
+     ]
+    },
+    {
+     "name": "송재원",
+     "stuff": 47,
+     "control": 48,
+     "stamina": 43,
+     "role": "RP",
+     "age": 20,
+     "durability": 31,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼",
+      "커터"
+     ]
+    },
+    {
+     "name": "송창민",
+     "stuff": 45,
+     "control": 55,
+     "stamina": 32,
+     "role": "RP",
+     "age": 26,
+     "durability": 65,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "포크볼",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "황주원",
+     "stuff": 51,
+     "control": 41,
+     "stamina": 40,
+     "role": "RP",
+     "age": 28,
+     "durability": 80,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커터",
+      "투심"
+     ]
+    },
+    {
+     "name": "차진우",
+     "stuff": 46,
+     "control": 38,
+     "stamina": 55,
+     "role": "RP",
+     "age": 20,
+     "durability": 52,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "조형준",
+     "stuff": 56,
+     "control": 46,
+     "stamina": 52,
+     "role": "RP",
+     "age": 23,
+     "durability": 58,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "투심"
+     ]
+    },
+    {
+     "name": "황도윤",
+     "stuff": 49,
+     "control": 46,
+     "stamina": 38,
+     "role": "RP",
+     "age": 25,
+     "durability": 45,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더"
+     ]
+    },
+    {
+     "name": "현지후",
+     "stuff": 52,
+     "control": 34,
+     "stamina": 53,
+     "role": "RP",
+     "age": 26,
+     "durability": 59,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "노성현",
+     "stuff": 41,
+     "control": 47,
+     "stamina": 46,
+     "role": "RP",
+     "age": 25,
+     "durability": 54,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더"
+     ]
+    },
+    {
+     "name": "박형준",
+     "stuff": 47,
+     "control": 45,
+     "stamina": 47,
+     "role": "RP",
+     "age": 26,
+     "durability": 64,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼",
+      "커터"
+     ]
+    },
+    {
+     "name": "김민호",
+     "stuff": 34,
+     "control": 39,
+     "stamina": 40,
+     "role": "RP",
+     "age": 25,
+     "durability": 59,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업"
+     ]
+    }
+   ]
   }
+ },
+ {
+  "name": "부산 웨일즈",
+  "short": "웨일즈",
+  "color": "#C8102E",
+  "rotation": [
+   {
+    "name": "유도훈",
+    "stuff": 58,
+    "control": 58,
+    "stamina": 44,
+    "role": "SP",
+    "age": 31,
+    "durability": 48,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "강시현",
+    "stuff": 50,
+    "control": 56,
+    "stamina": 54,
+    "role": "SP",
+    "age": 30,
+    "durability": 29,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브",
+     "포크볼",
+     "커터"
+    ]
+   },
+   {
+    "name": "민도윤",
+    "stuff": 53,
+    "control": 40,
+    "stamina": 54,
+    "role": "SP",
+    "age": 29,
+    "durability": 44,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "커터"
+    ]
+   },
+   {
+    "name": "임민준",
+    "stuff": 44,
+    "control": 48,
+    "stamina": 70,
+    "role": "SP",
+    "age": 33,
+    "durability": 47,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "투심"
+    ]
+   },
+   {
+    "name": "우재현",
+    "stuff": 52,
+    "control": 41,
+    "stamina": 62,
+    "role": "SP",
+    "age": 23,
+    "durability": 49,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "투심",
+     "싱커"
+    ]
+   }
+  ],
+  "lineup": [
+   {
+    "name": "성서진",
+    "position": "CF",
+    "contact": 63,
+    "power": 31,
+    "eye": 49,
+    "speed": 71,
+    "age": 27,
+    "durability": 39,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 39
+   },
+   {
+    "name": "하재민",
+    "position": "2B",
+    "contact": 49,
+    "power": 37,
+    "eye": 49,
+    "speed": 70,
+    "age": 35,
+    "durability": 46,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 64
+   },
+   {
+    "name": "송민준",
+    "position": "RF",
+    "contact": 48,
+    "power": 59,
+    "eye": 52,
+    "speed": 50,
+    "age": 27,
+    "durability": 24,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 56
+   },
+   {
+    "name": "곽상우",
+    "position": "1B",
+    "contact": 60,
+    "power": 71,
+    "eye": 48,
+    "speed": 31,
+    "age": 28,
+    "durability": 44,
+    "throws": "L",
+    "bats": "L",
+    "fielding": 51
+   },
+   {
+    "name": "하동혁",
+    "position": "3B",
+    "contact": 41,
+    "power": 63,
+    "eye": 47,
+    "speed": 46,
+    "age": 24,
+    "durability": 37,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 54
+   },
+   {
+    "name": "류유준",
+    "position": "LF",
+    "contact": 55,
+    "power": 42,
+    "eye": 38,
+    "speed": 48,
+    "age": 28,
+    "durability": 61,
+    "throws": "L",
+    "bats": "L",
+    "fielding": 53
+   },
+   {
+    "name": "하서진",
+    "position": "DH",
+    "contact": 39,
+    "power": 58,
+    "eye": 37,
+    "speed": 39,
+    "age": 31,
+    "durability": 20,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 46
+   },
+   {
+    "name": "심시우",
+    "position": "C",
+    "contact": 31,
+    "power": 46,
+    "eye": 52,
+    "speed": 26,
+    "age": 21,
+    "durability": 68,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 51
+   },
+   {
+    "name": "백준우",
+    "position": "SS",
+    "contact": 39,
+    "power": 23,
+    "eye": 45,
+    "speed": 68,
+    "age": 26,
+    "durability": 33,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 72
+   }
+  ],
+  "bullpen": [
+   {
+    "name": "서승호",
+    "stuff": 49,
+    "control": 49,
+    "stamina": 43,
+    "role": "RP",
+    "age": 27,
+    "durability": 58,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "싱커",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "안준영",
+    "stuff": 62,
+    "control": 57,
+    "stamina": 51,
+    "role": "RP",
+    "age": 28,
+    "durability": 41,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "커브"
+    ]
+   },
+   {
+    "name": "강강민",
+    "stuff": 45,
+    "control": 51,
+    "stamina": 60,
+    "role": "RP",
+    "age": 27,
+    "durability": 67,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "강은찬",
+    "stuff": 46,
+    "control": 43,
+    "stamina": 51,
+    "role": "RP",
+    "age": 29,
+    "durability": 39,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "투심"
+    ]
+   },
+   {
+    "name": "노우진",
+    "stuff": 45,
+    "control": 49,
+    "stamina": 54,
+    "role": "RP",
+    "age": 28,
+    "durability": 33,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "커터"
+    ]
+   },
+   {
+    "name": "우태윤",
+    "stuff": 51,
+    "control": 41,
+    "stamina": 40,
+    "role": "RP",
+    "age": 25,
+    "durability": 67,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더"
+    ]
+   },
+   {
+    "name": "윤시현",
+    "stuff": 57,
+    "control": 60,
+    "stamina": 56,
+    "role": "CL",
+    "age": 31,
+    "durability": 45,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커터"
+    ]
+   },
+   {
+    "name": "권민혁",
+    "stuff": 55,
+    "control": 51,
+    "stamina": 55,
+    "role": "RP",
+    "age": 21,
+    "durability": 68,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커터"
+    ]
+   },
+   {
+    "name": "우건우",
+    "stuff": 42,
+    "control": 45,
+    "stamina": 37,
+    "role": "RP",
+    "age": 29,
+    "durability": 45,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "투심"
+    ]
+   }
+  ],
+  "bench": [
+   {
+    "name": "양강민",
+    "position": "C",
+    "contact": 37,
+    "power": 30,
+    "eye": 28,
+    "speed": 33,
+    "age": 33,
+    "durability": 30,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 50
+   },
+   {
+    "name": "백승호",
+    "position": "2B",
+    "contact": 55,
+    "power": 43,
+    "eye": 45,
+    "speed": 61,
+    "age": 30,
+    "durability": 64,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 62
+   },
+   {
+    "name": "엄준혁",
+    "position": "3B",
+    "contact": 37,
+    "power": 56,
+    "eye": 37,
+    "speed": 37,
+    "age": 34,
+    "durability": 49,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 51
+   },
+   {
+    "name": "조민준",
+    "position": "CF",
+    "contact": 46,
+    "power": 33,
+    "eye": 43,
+    "speed": 64,
+    "age": 31,
+    "durability": 47,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 47
+   },
+   {
+    "name": "박강민",
+    "position": "LF",
+    "contact": 46,
+    "power": 48,
+    "eye": 39,
+    "speed": 47,
+    "age": 20,
+    "durability": 48,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 45
+   }
+  ],
+  "farm": {
+   "batters": [
+    {
+     "name": "천준혁",
+     "position": "C",
+     "contact": 44,
+     "power": 40,
+     "eye": 43,
+     "speed": 27,
+     "age": 26,
+     "durability": 49,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 53
+    },
+    {
+     "name": "임연우",
+     "position": "C",
+     "contact": 45,
+     "power": 34,
+     "eye": 40,
+     "speed": 34,
+     "age": 26,
+     "durability": 44,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 40
+    },
+    {
+     "name": "장주환",
+     "position": "C",
+     "contact": 36,
+     "power": 35,
+     "eye": 30,
+     "speed": 22,
+     "age": 27,
+     "durability": 45,
+     "throws": "R",
+     "bats": "S",
+     "fielding": 41
+    },
+    {
+     "name": "주지후",
+     "position": "C",
+     "contact": 41,
+     "power": 40,
+     "eye": 42,
+     "speed": 33,
+     "age": 24,
+     "durability": 41,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 47
+    },
+    {
+     "name": "홍태현",
+     "position": "2B",
+     "contact": 46,
+     "power": 35,
+     "eye": 49,
+     "speed": 60,
+     "age": 21,
+     "durability": 50,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 43
+    },
+    {
+     "name": "심도현",
+     "position": "3B",
+     "contact": 50,
+     "power": 51,
+     "eye": 46,
+     "speed": 32,
+     "age": 19,
+     "durability": 48,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 57
+    },
+    {
+     "name": "엄형준",
+     "position": "SS",
+     "contact": 41,
+     "power": 48,
+     "eye": 47,
+     "speed": 62,
+     "age": 24,
+     "durability": 40,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 55
+    },
+    {
+     "name": "서지호",
+     "position": "1B",
+     "contact": 46,
+     "power": 51,
+     "eye": 41,
+     "speed": 43,
+     "age": 24,
+     "durability": 44,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 41
+    },
+    {
+     "name": "진선우",
+     "position": "2B",
+     "contact": 45,
+     "power": 30,
+     "eye": 39,
+     "speed": 54,
+     "age": 25,
+     "durability": 51,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 56
+    },
+    {
+     "name": "류건우",
+     "position": "3B",
+     "contact": 45,
+     "power": 53,
+     "eye": 36,
+     "speed": 45,
+     "age": 22,
+     "durability": 55,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 40
+    },
+    {
+     "name": "유태민",
+     "position": "SS",
+     "contact": 47,
+     "power": 36,
+     "eye": 54,
+     "speed": 65,
+     "age": 19,
+     "durability": 49,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 45
+    },
+    {
+     "name": "한지후",
+     "position": "1B",
+     "contact": 41,
+     "power": 57,
+     "eye": 41,
+     "speed": 35,
+     "age": 20,
+     "durability": 65,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 35
+    },
+    {
+     "name": "엄재현",
+     "position": "2B",
+     "contact": 43,
+     "power": 29,
+     "eye": 58,
+     "speed": 54,
+     "age": 27,
+     "durability": 49,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 61
+    },
+    {
+     "name": "권지환",
+     "position": "CF",
+     "contact": 43,
+     "power": 47,
+     "eye": 39,
+     "speed": 55,
+     "age": 19,
+     "durability": 54,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 44
+    },
+    {
+     "name": "강세준",
+     "position": "LF",
+     "contact": 41,
+     "power": 48,
+     "eye": 48,
+     "speed": 51,
+     "age": 25,
+     "durability": 38,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 59
+    },
+    {
+     "name": "조경민",
+     "position": "RF",
+     "contact": 34,
+     "power": 49,
+     "eye": 37,
+     "speed": 55,
+     "age": 21,
+     "durability": 47,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 60
+    },
+    {
+     "name": "차영준",
+     "position": "CF",
+     "contact": 50,
+     "power": 27,
+     "eye": 39,
+     "speed": 79,
+     "age": 25,
+     "durability": 42,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 67
+    },
+    {
+     "name": "고선우",
+     "position": "LF",
+     "contact": 34,
+     "power": 47,
+     "eye": 42,
+     "speed": 47,
+     "age": 23,
+     "durability": 57,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 39
+    },
+    {
+     "name": "민태민",
+     "position": "RF",
+     "contact": 45,
+     "power": 47,
+     "eye": 38,
+     "speed": 58,
+     "age": 19,
+     "durability": 45,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 57
+    }
+   ],
+   "pitchers": [
+    {
+     "name": "천동욱",
+     "stuff": 38,
+     "control": 46,
+     "stamina": 61,
+     "role": "SP",
+     "age": 22,
+     "durability": 50,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "포크볼",
+      "커터",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "황연우",
+     "stuff": 42,
+     "control": 46,
+     "stamina": 73,
+     "role": "SP",
+     "age": 28,
+     "durability": 85,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "싱커"
+     ]
+    },
+    {
+     "name": "주승민",
+     "stuff": 46,
+     "control": 26,
+     "stamina": 53,
+     "role": "SP",
+     "age": 21,
+     "durability": 50,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "싱커"
+     ]
+    },
+    {
+     "name": "유승현",
+     "stuff": 47,
+     "control": 46,
+     "stamina": 59,
+     "role": "SP",
+     "age": 19,
+     "durability": 54,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "성윤우",
+     "stuff": 41,
+     "control": 48,
+     "stamina": 53,
+     "role": "SP",
+     "age": 22,
+     "durability": 61,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "양지환",
+     "stuff": 54,
+     "control": 50,
+     "stamina": 53,
+     "role": "SP",
+     "age": 28,
+     "durability": 49,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브",
+      "커터"
+     ]
+    },
+    {
+     "name": "임동욱",
+     "stuff": 46,
+     "control": 44,
+     "stamina": 44,
+     "role": "SP",
+     "age": 19,
+     "durability": 39,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커터",
+      "싱커"
+     ]
+    },
+    {
+     "name": "류승우",
+     "stuff": 37,
+     "control": 50,
+     "stamina": 63,
+     "role": "RP",
+     "age": 24,
+     "durability": 53,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "방정우",
+     "stuff": 48,
+     "control": 42,
+     "stamina": 55,
+     "role": "RP",
+     "age": 22,
+     "durability": 59,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "투심",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "송동욱",
+     "stuff": 55,
+     "control": 47,
+     "stamina": 52,
+     "role": "RP",
+     "age": 31,
+     "durability": 41,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브"
+     ]
+    },
+    {
+     "name": "양지원",
+     "stuff": 48,
+     "control": 48,
+     "stamina": 43,
+     "role": "RP",
+     "age": 25,
+     "durability": 49,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "안동혁",
+     "stuff": 47,
+     "control": 53,
+     "stamina": 44,
+     "role": "RP",
+     "age": 25,
+     "durability": 46,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업"
+     ]
+    },
+    {
+     "name": "손한결",
+     "stuff": 45,
+     "control": 47,
+     "stamina": 58,
+     "role": "RP",
+     "age": 22,
+     "durability": 51,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "김승호",
+     "stuff": 50,
+     "control": 52,
+     "stamina": 47,
+     "role": "RP",
+     "age": 28,
+     "durability": 65,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커터",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "안시원",
+     "stuff": 48,
+     "control": 38,
+     "stamina": 64,
+     "role": "RP",
+     "age": 23,
+     "durability": 30,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "하태현",
+     "stuff": 52,
+     "control": 38,
+     "stamina": 47,
+     "role": "RP",
+     "age": 19,
+     "durability": 44,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "투심"
+     ]
+    },
+    {
+     "name": "방동현",
+     "stuff": 47,
+     "control": 51,
+     "stamina": 50,
+     "role": "RP",
+     "age": 25,
+     "durability": 60,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "투심",
+      "싱커"
+     ]
+    },
+    {
+     "name": "현현우",
+     "stuff": 50,
+     "control": 47,
+     "stamina": 39,
+     "role": "RP",
+     "age": 26,
+     "durability": 38,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "인천 마린즈",
+  "short": "마린즈",
+  "color": "#0B2545",
+  "rotation": [
+   {
+    "name": "최승민",
+    "stuff": 55,
+    "control": 45,
+    "stamina": 48,
+    "role": "SP",
+    "age": 27,
+    "durability": 50,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "이지후",
+    "stuff": 48,
+    "control": 46,
+    "stamina": 56,
+    "role": "SP",
+    "age": 20,
+    "durability": 41,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "곽우빈",
+    "stuff": 48,
+    "control": 44,
+    "stamina": 64,
+    "role": "SP",
+    "age": 27,
+    "durability": 44,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "커터"
+    ]
+   },
+   {
+    "name": "허시후",
+    "stuff": 39,
+    "control": 41,
+    "stamina": 62,
+    "role": "SP",
+    "age": 23,
+    "durability": 74,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브"
+    ]
+   },
+   {
+    "name": "천민준",
+    "stuff": 35,
+    "control": 42,
+    "stamina": 71,
+    "role": "SP",
+    "age": 23,
+    "durability": 61,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "커브",
+     "포크볼"
+    ]
+   }
+  ],
+  "lineup": [
+   {
+    "name": "우지후",
+    "position": "CF",
+    "contact": 53,
+    "power": 39,
+    "eye": 60,
+    "speed": 76,
+    "age": 30,
+    "durability": 69,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 36
+   },
+   {
+    "name": "지현우",
+    "position": "2B",
+    "contact": 69,
+    "power": 40,
+    "eye": 53,
+    "speed": 65,
+    "age": 25,
+    "durability": 41,
+    "throws": "R",
+    "bats": "S",
+    "fielding": 62
+   },
+   {
+    "name": "백시윤",
+    "position": "RF",
+    "contact": 69,
+    "power": 57,
+    "eye": 63,
+    "speed": 49,
+    "age": 27,
+    "durability": 30,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 44
+   },
+   {
+    "name": "조시윤",
+    "position": "1B",
+    "contact": 58,
+    "power": 67,
+    "eye": 56,
+    "speed": 38,
+    "age": 31,
+    "durability": 37,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 45
+   },
+   {
+    "name": "현서준",
+    "position": "3B",
+    "contact": 56,
+    "power": 64,
+    "eye": 48,
+    "speed": 47,
+    "age": 26,
+    "durability": 58,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 63
+   },
+   {
+    "name": "윤윤우",
+    "position": "LF",
+    "contact": 60,
+    "power": 54,
+    "eye": 49,
+    "speed": 50,
+    "age": 30,
+    "durability": 64,
+    "throws": "L",
+    "bats": "L",
+    "fielding": 37
+   },
+   {
+    "name": "곽건우",
+    "position": "DH",
+    "contact": 57,
+    "power": 57,
+    "eye": 49,
+    "speed": 36,
+    "age": 27,
+    "durability": 58,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 42
+   },
+   {
+    "name": "정진우",
+    "position": "C",
+    "contact": 43,
+    "power": 47,
+    "eye": 40,
+    "speed": 27,
+    "age": 26,
+    "durability": 41,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 46
+   },
+   {
+    "name": "성상우",
+    "position": "SS",
+    "contact": 46,
+    "power": 37,
+    "eye": 51,
+    "speed": 68,
+    "age": 28,
+    "durability": 55,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 37
+   }
+  ],
+  "bullpen": [
+   {
+    "name": "장서준",
+    "stuff": 47,
+    "control": 41,
+    "stamina": 45,
+    "role": "RP",
+    "age": 32,
+    "durability": 53,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브"
+    ]
+   },
+   {
+    "name": "손시원",
+    "stuff": 46,
+    "control": 37,
+    "stamina": 51,
+    "role": "RP",
+    "age": 24,
+    "durability": 36,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "손지훈",
+    "stuff": 45,
+    "control": 46,
+    "stamina": 50,
+    "role": "RP",
+    "age": 27,
+    "durability": 69,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "싱커"
+    ]
+   },
+   {
+    "name": "채재현",
+    "stuff": 44,
+    "control": 40,
+    "stamina": 61,
+    "role": "RP",
+    "age": 29,
+    "durability": 50,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "임건우",
+    "stuff": 38,
+    "control": 46,
+    "stamina": 52,
+    "role": "RP",
+    "age": 25,
+    "durability": 29,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브"
+    ]
+   },
+   {
+    "name": "전윤우",
+    "stuff": 51,
+    "control": 34,
+    "stamina": 55,
+    "role": "RP",
+    "age": 29,
+    "durability": 24,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "유태양",
+    "stuff": 65,
+    "control": 46,
+    "stamina": 48,
+    "role": "CL",
+    "age": 33,
+    "durability": 51,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "커브",
+     "싱커"
+    ]
+   },
+   {
+    "name": "고시원",
+    "stuff": 44,
+    "control": 36,
+    "stamina": 46,
+    "role": "RP",
+    "age": 28,
+    "durability": 62,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "고민혁",
+    "stuff": 34,
+    "control": 33,
+    "stamina": 50,
+    "role": "RP",
+    "age": 24,
+    "durability": 47,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브",
+     "커터"
+    ]
+   }
+  ],
+  "bench": [
+   {
+    "name": "황승민",
+    "position": "C",
+    "contact": 31,
+    "power": 38,
+    "eye": 49,
+    "speed": 27,
+    "age": 25,
+    "durability": 56,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 55
+   },
+   {
+    "name": "박주원",
+    "position": "2B",
+    "contact": 52,
+    "power": 47,
+    "eye": 50,
+    "speed": 64,
+    "age": 26,
+    "durability": 63,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 55
+   },
+   {
+    "name": "한강민",
+    "position": "3B",
+    "contact": 55,
+    "power": 58,
+    "eye": 45,
+    "speed": 43,
+    "age": 31,
+    "durability": 64,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 43
+   },
+   {
+    "name": "지승우",
+    "position": "CF",
+    "contact": 48,
+    "power": 40,
+    "eye": 49,
+    "speed": 71,
+    "age": 24,
+    "durability": 60,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 59
+   },
+   {
+    "name": "장성민",
+    "position": "LF",
+    "contact": 41,
+    "power": 52,
+    "eye": 50,
+    "speed": 48,
+    "age": 30,
+    "durability": 41,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 41
+   }
+  ],
+  "farm": {
+   "batters": [
+    {
+     "name": "배한결",
+     "position": "C",
+     "contact": 42,
+     "power": 39,
+     "eye": 47,
+     "speed": 36,
+     "age": 22,
+     "durability": 32,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 45
+    },
+    {
+     "name": "방재민",
+     "position": "C",
+     "contact": 33,
+     "power": 38,
+     "eye": 45,
+     "speed": 28,
+     "age": 34,
+     "durability": 47,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 61
+    },
+    {
+     "name": "현한결",
+     "position": "C",
+     "contact": 27,
+     "power": 35,
+     "eye": 42,
+     "speed": 25,
+     "age": 22,
+     "durability": 23,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 43
+    },
+    {
+     "name": "백연우",
+     "position": "C",
+     "contact": 39,
+     "power": 35,
+     "eye": 32,
+     "speed": 28,
+     "age": 24,
+     "durability": 47,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 48
+    },
+    {
+     "name": "성시현",
+     "position": "2B",
+     "contact": 51,
+     "power": 32,
+     "eye": 39,
+     "speed": 54,
+     "age": 27,
+     "durability": 59,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 50
+    },
+    {
+     "name": "성지호",
+     "position": "3B",
+     "contact": 36,
+     "power": 46,
+     "eye": 38,
+     "speed": 47,
+     "age": 24,
+     "durability": 69,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 42
+    },
+    {
+     "name": "곽재민",
+     "position": "SS",
+     "contact": 51,
+     "power": 40,
+     "eye": 51,
+     "speed": 67,
+     "age": 25,
+     "durability": 44,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 46
+    },
+    {
+     "name": "강예준",
+     "position": "1B",
+     "contact": 44,
+     "power": 50,
+     "eye": 40,
+     "speed": 35,
+     "age": 30,
+     "durability": 28,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 49
+    },
+    {
+     "name": "서정민",
+     "position": "2B",
+     "contact": 48,
+     "power": 28,
+     "eye": 47,
+     "speed": 60,
+     "age": 27,
+     "durability": 50,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 45
+    },
+    {
+     "name": "허하준",
+     "position": "3B",
+     "contact": 52,
+     "power": 56,
+     "eye": 43,
+     "speed": 45,
+     "age": 26,
+     "durability": 45,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 52
+    },
+    {
+     "name": "고현준",
+     "position": "SS",
+     "contact": 40,
+     "power": 47,
+     "eye": 54,
+     "speed": 58,
+     "age": 26,
+     "durability": 56,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 56
+    },
+    {
+     "name": "심우진",
+     "position": "1B",
+     "contact": 51,
+     "power": 64,
+     "eye": 49,
+     "speed": 21,
+     "age": 21,
+     "durability": 29,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 48
+    },
+    {
+     "name": "채준우",
+     "position": "2B",
+     "contact": 55,
+     "power": 40,
+     "eye": 30,
+     "speed": 52,
+     "age": 25,
+     "durability": 49,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 56
+    },
+    {
+     "name": "홍현준",
+     "position": "CF",
+     "contact": 46,
+     "power": 30,
+     "eye": 48,
+     "speed": 50,
+     "age": 25,
+     "durability": 61,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 46
+    },
+    {
+     "name": "현태윤",
+     "position": "LF",
+     "contact": 49,
+     "power": 58,
+     "eye": 48,
+     "speed": 43,
+     "age": 24,
+     "durability": 42,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 53
+    },
+    {
+     "name": "안유찬",
+     "position": "RF",
+     "contact": 39,
+     "power": 33,
+     "eye": 44,
+     "speed": 57,
+     "age": 32,
+     "durability": 49,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 44
+    },
+    {
+     "name": "홍예준",
+     "position": "CF",
+     "contact": 56,
+     "power": 39,
+     "eye": 43,
+     "speed": 73,
+     "age": 34,
+     "durability": 57,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 47
+    },
+    {
+     "name": "배시윤",
+     "position": "LF",
+     "contact": 47,
+     "power": 57,
+     "eye": 51,
+     "speed": 55,
+     "age": 25,
+     "durability": 30,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 27
+    },
+    {
+     "name": "채재윤",
+     "position": "RF",
+     "contact": 49,
+     "power": 49,
+     "eye": 44,
+     "speed": 52,
+     "age": 24,
+     "durability": 50,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 60
+    }
+   ],
+   "pitchers": [
+    {
+     "name": "강주원",
+     "stuff": 44,
+     "control": 35,
+     "stamina": 57,
+     "role": "SP",
+     "age": 25,
+     "durability": 58,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "투심"
+     ]
+    },
+    {
+     "name": "박도윤",
+     "stuff": 39,
+     "control": 38,
+     "stamina": 45,
+     "role": "SP",
+     "age": 25,
+     "durability": 47,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커터"
+     ]
+    },
+    {
+     "name": "박하준",
+     "stuff": 40,
+     "control": 43,
+     "stamina": 43,
+     "role": "SP",
+     "age": 21,
+     "durability": 47,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "싱커"
+     ]
+    },
+    {
+     "name": "방재현",
+     "stuff": 43,
+     "control": 41,
+     "stamina": 60,
+     "role": "SP",
+     "age": 25,
+     "durability": 41,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브",
+      "커터",
+      "투심"
+     ]
+    },
+    {
+     "name": "진서준",
+     "stuff": 43,
+     "control": 44,
+     "stamina": 60,
+     "role": "SP",
+     "age": 19,
+     "durability": 58,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "포크볼",
+      "투심"
+     ]
+    },
+    {
+     "name": "고민재",
+     "stuff": 41,
+     "control": 39,
+     "stamina": 53,
+     "role": "SP",
+     "age": 24,
+     "durability": 60,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "포크볼",
+      "투심"
+     ]
+    },
+    {
+     "name": "강성민",
+     "stuff": 37,
+     "control": 37,
+     "stamina": 63,
+     "role": "SP",
+     "age": 22,
+     "durability": 51,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업"
+     ]
+    },
+    {
+     "name": "공선우",
+     "stuff": 53,
+     "control": 43,
+     "stamina": 58,
+     "role": "RP",
+     "age": 26,
+     "durability": 48,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "류태양",
+     "stuff": 44,
+     "control": 34,
+     "stamina": 68,
+     "role": "RP",
+     "age": 28,
+     "durability": 46,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "정창민",
+     "stuff": 41,
+     "control": 32,
+     "stamina": 43,
+     "role": "RP",
+     "age": 27,
+     "durability": 48,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼",
+      "싱커"
+     ]
+    },
+    {
+     "name": "현태민",
+     "stuff": 36,
+     "control": 46,
+     "stamina": 60,
+     "role": "RP",
+     "age": 26,
+     "durability": 35,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "투심"
+     ]
+    },
+    {
+     "name": "나건우",
+     "stuff": 34,
+     "control": 28,
+     "stamina": 51,
+     "role": "RP",
+     "age": 33,
+     "durability": 50,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더"
+     ]
+    },
+    {
+     "name": "전시현",
+     "stuff": 41,
+     "control": 36,
+     "stamina": 60,
+     "role": "RP",
+     "age": 27,
+     "durability": 50,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "곽성현",
+     "stuff": 43,
+     "control": 36,
+     "stamina": 54,
+     "role": "RP",
+     "age": 22,
+     "durability": 32,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커터"
+     ]
+    },
+    {
+     "name": "강민준",
+     "stuff": 53,
+     "control": 39,
+     "stamina": 62,
+     "role": "RP",
+     "age": 26,
+     "durability": 51,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커터"
+     ]
+    },
+    {
+     "name": "원세준",
+     "stuff": 47,
+     "control": 34,
+     "stamina": 47,
+     "role": "RP",
+     "age": 20,
+     "durability": 51,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "곽재현",
+     "stuff": 39,
+     "control": 34,
+     "stamina": 49,
+     "role": "RP",
+     "age": 21,
+     "durability": 65,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커터"
+     ]
+    },
+    {
+     "name": "허효준",
+     "stuff": 46,
+     "control": 35,
+     "stamina": 34,
+     "role": "RP",
+     "age": 25,
+     "durability": 33,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼",
+      "투심"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "대구 블레이즈",
+  "short": "블레이즈",
+  "color": "#F26B21",
+  "rotation": [
+   {
+    "name": "홍현우",
+    "stuff": 60,
+    "control": 62,
+    "stamina": 45,
+    "role": "SP",
+    "age": 30,
+    "durability": 56,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브",
+     "포크볼",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "현서진",
+    "stuff": 63,
+    "control": 57,
+    "stamina": 61,
+    "role": "SP",
+    "age": 35,
+    "durability": 25,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "커터"
+    ]
+   },
+   {
+    "name": "조선우",
+    "stuff": 58,
+    "control": 55,
+    "stamina": 56,
+    "role": "SP",
+    "age": 31,
+    "durability": 50,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "포크볼",
+     "투심"
+    ]
+   },
+   {
+    "name": "문유준",
+    "stuff": 47,
+    "control": 54,
+    "stamina": 49,
+    "role": "SP",
+    "age": 32,
+    "durability": 31,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브",
+     "투심"
+    ]
+   },
+   {
+    "name": "공승현",
+    "stuff": 44,
+    "control": 51,
+    "stamina": 59,
+    "role": "SP",
+    "age": 22,
+    "durability": 24,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "포크볼"
+    ]
+   }
+  ],
+  "lineup": [
+   {
+    "name": "남준서",
+    "position": "CF",
+    "contact": 59,
+    "power": 43,
+    "eye": 57,
+    "speed": 66,
+    "age": 28,
+    "durability": 52,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 62
+   },
+   {
+    "name": "송시원",
+    "position": "2B",
+    "contact": 54,
+    "power": 46,
+    "eye": 60,
+    "speed": 69,
+    "age": 27,
+    "durability": 50,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 55
+   },
+   {
+    "name": "남한결",
+    "position": "RF",
+    "contact": 62,
+    "power": 61,
+    "eye": 59,
+    "speed": 49,
+    "age": 27,
+    "durability": 31,
+    "throws": "L",
+    "bats": "L",
+    "fielding": 47
+   },
+   {
+    "name": "오서준",
+    "position": "1B",
+    "contact": 51,
+    "power": 77,
+    "eye": 59,
+    "speed": 27,
+    "age": 20,
+    "durability": 58,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 48
+   },
+   {
+    "name": "성건우",
+    "position": "3B",
+    "contact": 51,
+    "power": 65,
+    "eye": 43,
+    "speed": 39,
+    "age": 28,
+    "durability": 75,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 71
+   },
+   {
+    "name": "신지원",
+    "position": "LF",
+    "contact": 58,
+    "power": 56,
+    "eye": 43,
+    "speed": 51,
+    "age": 38,
+    "durability": 60,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 49
+   },
+   {
+    "name": "안주원",
+    "position": "DH",
+    "contact": 48,
+    "power": 61,
+    "eye": 44,
+    "speed": 36,
+    "age": 23,
+    "durability": 55,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 33
+   },
+   {
+    "name": "천은찬",
+    "position": "C",
+    "contact": 48,
+    "power": 42,
+    "eye": 41,
+    "speed": 21,
+    "age": 31,
+    "durability": 65,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 69
+   },
+   {
+    "name": "정현준",
+    "position": "SS",
+    "contact": 50,
+    "power": 40,
+    "eye": 44,
+    "speed": 67,
+    "age": 30,
+    "durability": 66,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 63
+   }
+  ],
+  "bullpen": [
+   {
+    "name": "문선우",
+    "stuff": 47,
+    "control": 56,
+    "stamina": 46,
+    "role": "RP",
+    "age": 28,
+    "durability": 63,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커터",
+     "투심"
+    ]
+   },
+   {
+    "name": "나준영",
+    "stuff": 58,
+    "control": 44,
+    "stamina": 39,
+    "role": "RP",
+    "age": 27,
+    "durability": 38,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브"
+    ]
+   },
+   {
+    "name": "류승호",
+    "stuff": 54,
+    "control": 53,
+    "stamina": 57,
+    "role": "RP",
+    "age": 19,
+    "durability": 60,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "커터"
+    ]
+   },
+   {
+    "name": "전건우",
+    "stuff": 52,
+    "control": 60,
+    "stamina": 53,
+    "role": "RP",
+    "age": 30,
+    "durability": 71,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커터",
+     "투심"
+    ]
+   },
+   {
+    "name": "엄현준",
+    "stuff": 57,
+    "control": 52,
+    "stamina": 45,
+    "role": "RP",
+    "age": 27,
+    "durability": 38,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커터"
+    ]
+   },
+   {
+    "name": "조주원",
+    "stuff": 53,
+    "control": 56,
+    "stamina": 52,
+    "role": "RP",
+    "age": 29,
+    "durability": 42,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브",
+     "커터",
+     "싱커"
+    ]
+   },
+   {
+    "name": "방지후",
+    "stuff": 61,
+    "control": 66,
+    "stamina": 51,
+    "role": "CL",
+    "age": 27,
+    "durability": 43,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브"
+    ]
+   },
+   {
+    "name": "채민성",
+    "stuff": 52,
+    "control": 51,
+    "stamina": 63,
+    "role": "RP",
+    "age": 34,
+    "durability": 40,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브"
+    ]
+   },
+   {
+    "name": "류우빈",
+    "stuff": 46,
+    "control": 44,
+    "stamina": 46,
+    "role": "RP",
+    "age": 22,
+    "durability": 42,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업"
+    ]
+   }
+  ],
+  "bench": [
+   {
+    "name": "성도훈",
+    "position": "C",
+    "contact": 52,
+    "power": 39,
+    "eye": 38,
+    "speed": 26,
+    "age": 27,
+    "durability": 51,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 53
+   },
+   {
+    "name": "이태양",
+    "position": "2B",
+    "contact": 41,
+    "power": 43,
+    "eye": 43,
+    "speed": 58,
+    "age": 25,
+    "durability": 36,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 51
+   },
+   {
+    "name": "공시우",
+    "position": "3B",
+    "contact": 41,
+    "power": 58,
+    "eye": 37,
+    "speed": 41,
+    "age": 32,
+    "durability": 39,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 40
+   },
+   {
+    "name": "성승우",
+    "position": "CF",
+    "contact": 44,
+    "power": 41,
+    "eye": 51,
+    "speed": 78,
+    "age": 25,
+    "durability": 57,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 68
+   },
+   {
+    "name": "장우빈",
+    "position": "LF",
+    "contact": 49,
+    "power": 50,
+    "eye": 50,
+    "speed": 50,
+    "age": 27,
+    "durability": 63,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 51
+   }
+  ],
+  "farm": {
+   "batters": [
+    {
+     "name": "고민준",
+     "position": "C",
+     "contact": 39,
+     "power": 52,
+     "eye": 36,
+     "speed": 27,
+     "age": 25,
+     "durability": 43,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 44
+    },
+    {
+     "name": "진우빈",
+     "position": "C",
+     "contact": 43,
+     "power": 37,
+     "eye": 40,
+     "speed": 27,
+     "age": 23,
+     "durability": 39,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 57
+    },
+    {
+     "name": "진수호",
+     "position": "C",
+     "contact": 39,
+     "power": 38,
+     "eye": 49,
+     "speed": 20,
+     "age": 25,
+     "durability": 35,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 50
+    },
+    {
+     "name": "신도현",
+     "position": "C",
+     "contact": 40,
+     "power": 35,
+     "eye": 44,
+     "speed": 25,
+     "age": 26,
+     "durability": 58,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 52
+    },
+    {
+     "name": "나형준",
+     "position": "2B",
+     "contact": 51,
+     "power": 31,
+     "eye": 58,
+     "speed": 51,
+     "age": 23,
+     "durability": 40,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 40
+    },
+    {
+     "name": "구재민",
+     "position": "3B",
+     "contact": 47,
+     "power": 55,
+     "eye": 43,
+     "speed": 40,
+     "age": 27,
+     "durability": 58,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 59
+    },
+    {
+     "name": "홍지훈",
+     "position": "SS",
+     "contact": 54,
+     "power": 44,
+     "eye": 48,
+     "speed": 68,
+     "age": 31,
+     "durability": 42,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 63
+    },
+    {
+     "name": "방도훈",
+     "position": "1B",
+     "contact": 34,
+     "power": 51,
+     "eye": 49,
+     "speed": 25,
+     "age": 19,
+     "durability": 34,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 54
+    },
+    {
+     "name": "우인호",
+     "position": "2B",
+     "contact": 53,
+     "power": 21,
+     "eye": 45,
+     "speed": 53,
+     "age": 20,
+     "durability": 47,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 42
+    },
+    {
+     "name": "정석진",
+     "position": "3B",
+     "contact": 39,
+     "power": 40,
+     "eye": 48,
+     "speed": 38,
+     "age": 26,
+     "durability": 52,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 65
+    },
+    {
+     "name": "안민혁",
+     "position": "SS",
+     "contact": 47,
+     "power": 38,
+     "eye": 39,
+     "speed": 57,
+     "age": 23,
+     "durability": 50,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 58
+    },
+    {
+     "name": "오재윤",
+     "position": "1B",
+     "contact": 44,
+     "power": 64,
+     "eye": 49,
+     "speed": 35,
+     "age": 25,
+     "durability": 72,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 41
+    },
+    {
+     "name": "김준우",
+     "position": "2B",
+     "contact": 49,
+     "power": 40,
+     "eye": 43,
+     "speed": 61,
+     "age": 27,
+     "durability": 41,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 49
+    },
+    {
+     "name": "민준서",
+     "position": "CF",
+     "contact": 46,
+     "power": 36,
+     "eye": 42,
+     "speed": 57,
+     "age": 19,
+     "durability": 49,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 57
+    },
+    {
+     "name": "공민성",
+     "position": "LF",
+     "contact": 56,
+     "power": 55,
+     "eye": 45,
+     "speed": 50,
+     "age": 23,
+     "durability": 49,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 46
+    },
+    {
+     "name": "나준혁",
+     "position": "RF",
+     "contact": 48,
+     "power": 52,
+     "eye": 47,
+     "speed": 52,
+     "age": 21,
+     "durability": 75,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 53
+    },
+    {
+     "name": "고건우",
+     "position": "CF",
+     "contact": 51,
+     "power": 26,
+     "eye": 42,
+     "speed": 72,
+     "age": 28,
+     "durability": 38,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 55
+    },
+    {
+     "name": "문정민",
+     "position": "LF",
+     "contact": 56,
+     "power": 45,
+     "eye": 53,
+     "speed": 52,
+     "age": 22,
+     "durability": 67,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 44
+    },
+    {
+     "name": "최재원",
+     "position": "RF",
+     "contact": 47,
+     "power": 50,
+     "eye": 53,
+     "speed": 59,
+     "age": 19,
+     "durability": 66,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 49
+    }
+   ],
+   "pitchers": [
+    {
+     "name": "최지호",
+     "stuff": 46,
+     "control": 57,
+     "stamina": 58,
+     "role": "SP",
+     "age": 27,
+     "durability": 21,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "포크볼",
+      "투심"
+     ]
+    },
+    {
+     "name": "하지성",
+     "stuff": 54,
+     "control": 43,
+     "stamina": 57,
+     "role": "SP",
+     "age": 23,
+     "durability": 90,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "성민재",
+     "stuff": 51,
+     "control": 56,
+     "stamina": 74,
+     "role": "SP",
+     "age": 19,
+     "durability": 37,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "포크볼",
+      "투심"
+     ]
+    },
+    {
+     "name": "고세준",
+     "stuff": 39,
+     "control": 39,
+     "stamina": 61,
+     "role": "SP",
+     "age": 19,
+     "durability": 59,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "포크볼",
+      "싱커"
+     ]
+    },
+    {
+     "name": "조병찬",
+     "stuff": 40,
+     "control": 53,
+     "stamina": 47,
+     "role": "SP",
+     "age": 19,
+     "durability": 43,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "나하준",
+     "stuff": 50,
+     "control": 42,
+     "stamina": 54,
+     "role": "SP",
+     "age": 30,
+     "durability": 54,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "조연우",
+     "stuff": 41,
+     "control": 42,
+     "stamina": 69,
+     "role": "SP",
+     "age": 24,
+     "durability": 53,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "신현우",
+     "stuff": 59,
+     "control": 30,
+     "stamina": 47,
+     "role": "RP",
+     "age": 26,
+     "durability": 60,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "싱커"
+     ]
+    },
+    {
+     "name": "지수호",
+     "stuff": 48,
+     "control": 42,
+     "stamina": 53,
+     "role": "RP",
+     "age": 23,
+     "durability": 44,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "방선우",
+     "stuff": 39,
+     "control": 43,
+     "stamina": 56,
+     "role": "RP",
+     "age": 20,
+     "durability": 28,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더"
+     ]
+    },
+    {
+     "name": "이재원",
+     "stuff": 39,
+     "control": 47,
+     "stamina": 57,
+     "role": "RP",
+     "age": 28,
+     "durability": 41,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브"
+     ]
+    },
+    {
+     "name": "배준혁",
+     "stuff": 44,
+     "control": 42,
+     "stamina": 50,
+     "role": "RP",
+     "age": 21,
+     "durability": 58,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "우상현",
+     "stuff": 42,
+     "control": 39,
+     "stamina": 59,
+     "role": "RP",
+     "age": 25,
+     "durability": 51,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커터",
+      "싱커"
+     ]
+    },
+    {
+     "name": "엄지호",
+     "stuff": 44,
+     "control": 46,
+     "stamina": 62,
+     "role": "RP",
+     "age": 25,
+     "durability": 47,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "투심"
+     ]
+    },
+    {
+     "name": "배상현",
+     "stuff": 48,
+     "control": 45,
+     "stamina": 46,
+     "role": "RP",
+     "age": 25,
+     "durability": 44,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "진동욱",
+     "stuff": 47,
+     "control": 46,
+     "stamina": 49,
+     "role": "RP",
+     "age": 23,
+     "durability": 30,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "임민혁",
+     "stuff": 58,
+     "control": 47,
+     "stamina": 46,
+     "role": "RP",
+     "age": 28,
+     "durability": 59,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "조재민",
+     "stuff": 39,
+     "control": 58,
+     "stamina": 54,
+     "role": "RP",
+     "age": 23,
+     "durability": 64,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "포크볼"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "광주 피닉스",
+  "short": "피닉스",
+  "color": "#6A1B9A",
+  "rotation": [
+   {
+    "name": "차준혁",
+    "stuff": 61,
+    "control": 48,
+    "stamina": 60,
+    "role": "SP",
+    "age": 20,
+    "durability": 69,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "성유찬",
+    "stuff": 52,
+    "control": 41,
+    "stamina": 70,
+    "role": "SP",
+    "age": 32,
+    "durability": 67,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브"
+    ]
+   },
+   {
+    "name": "장태윤",
+    "stuff": 41,
+    "control": 44,
+    "stamina": 49,
+    "role": "SP",
+    "age": 31,
+    "durability": 53,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브",
+     "포크볼",
+     "투심"
+    ]
+   },
+   {
+    "name": "하시원",
+    "stuff": 44,
+    "control": 46,
+    "stamina": 71,
+    "role": "SP",
+    "age": 27,
+    "durability": 44,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "커브",
+     "커터",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "백지훈",
+    "stuff": 36,
+    "control": 39,
+    "stamina": 44,
+    "role": "SP",
+    "age": 37,
+    "durability": 43,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "커터",
+     "투심"
+    ]
+   }
+  ],
+  "lineup": [
+   {
+    "name": "엄현수",
+    "position": "CF",
+    "contact": 62,
+    "power": 34,
+    "eye": 56,
+    "speed": 75,
+    "age": 24,
+    "durability": 46,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 54
+   },
+   {
+    "name": "안시윤",
+    "position": "2B",
+    "contact": 59,
+    "power": 43,
+    "eye": 38,
+    "speed": 62,
+    "age": 28,
+    "durability": 44,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 48
+   },
+   {
+    "name": "이현준",
+    "position": "RF",
+    "contact": 55,
+    "power": 67,
+    "eye": 63,
+    "speed": 50,
+    "age": 33,
+    "durability": 65,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 58
+   },
+   {
+    "name": "윤연우",
+    "position": "1B",
+    "contact": 51,
+    "power": 66,
+    "eye": 61,
+    "speed": 31,
+    "age": 19,
+    "durability": 52,
+    "throws": "L",
+    "bats": "L",
+    "fielding": 49
+   },
+   {
+    "name": "고도현",
+    "position": "3B",
+    "contact": 52,
+    "power": 57,
+    "eye": 53,
+    "speed": 36,
+    "age": 25,
+    "durability": 62,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 51
+   },
+   {
+    "name": "윤도윤",
+    "position": "LF",
+    "contact": 43,
+    "power": 47,
+    "eye": 53,
+    "speed": 56,
+    "age": 24,
+    "durability": 66,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 44
+   },
+   {
+    "name": "이지환",
+    "position": "DH",
+    "contact": 51,
+    "power": 59,
+    "eye": 40,
+    "speed": 30,
+    "age": 34,
+    "durability": 60,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 40
+   },
+   {
+    "name": "백태민",
+    "position": "C",
+    "contact": 40,
+    "power": 39,
+    "eye": 40,
+    "speed": 30,
+    "age": 29,
+    "durability": 43,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 50
+   },
+   {
+    "name": "성동현",
+    "position": "SS",
+    "contact": 46,
+    "power": 34,
+    "eye": 40,
+    "speed": 64,
+    "age": 26,
+    "durability": 51,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 50
+   }
+  ],
+  "bullpen": [
+   {
+    "name": "신연우",
+    "stuff": 43,
+    "control": 43,
+    "stamina": 41,
+    "role": "RP",
+    "age": 28,
+    "durability": 45,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "투심"
+    ]
+   },
+   {
+    "name": "성은우",
+    "stuff": 51,
+    "control": 45,
+    "stamina": 53,
+    "role": "RP",
+    "age": 28,
+    "durability": 42,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "커브"
+    ]
+   },
+   {
+    "name": "서도훈",
+    "stuff": 42,
+    "control": 49,
+    "stamina": 47,
+    "role": "RP",
+    "age": 31,
+    "durability": 50,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업"
+    ]
+   },
+   {
+    "name": "민현우",
+    "stuff": 44,
+    "control": 37,
+    "stamina": 32,
+    "role": "RP",
+    "age": 19,
+    "durability": 58,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "원승호",
+    "stuff": 48,
+    "control": 46,
+    "stamina": 59,
+    "role": "RP",
+    "age": 29,
+    "durability": 46,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업"
+    ]
+   },
+   {
+    "name": "원민성",
+    "stuff": 47,
+    "control": 43,
+    "stamina": 54,
+    "role": "RP",
+    "age": 30,
+    "durability": 44,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브",
+     "투심"
+    ]
+   },
+   {
+    "name": "류주원",
+    "stuff": 55,
+    "control": 56,
+    "stamina": 50,
+    "role": "CL",
+    "age": 33,
+    "durability": 29,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커터"
+    ]
+   },
+   {
+    "name": "지예준",
+    "stuff": 48,
+    "control": 41,
+    "stamina": 65,
+    "role": "RP",
+    "age": 28,
+    "durability": 54,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브"
+    ]
+   },
+   {
+    "name": "최동현",
+    "stuff": 48,
+    "control": 42,
+    "stamina": 43,
+    "role": "RP",
+    "age": 26,
+    "durability": 68,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "포크볼",
+     "스플리터"
+    ]
+   }
+  ],
+  "bench": [
+   {
+    "name": "차민재",
+    "position": "C",
+    "contact": 43,
+    "power": 38,
+    "eye": 38,
+    "speed": 26,
+    "age": 24,
+    "durability": 36,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 74
+   },
+   {
+    "name": "심주원",
+    "position": "2B",
+    "contact": 49,
+    "power": 29,
+    "eye": 37,
+    "speed": 53,
+    "age": 29,
+    "durability": 46,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 57
+   },
+   {
+    "name": "박재민",
+    "position": "3B",
+    "contact": 42,
+    "power": 49,
+    "eye": 47,
+    "speed": 38,
+    "age": 31,
+    "durability": 70,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 37
+   },
+   {
+    "name": "한건우",
+    "position": "CF",
+    "contact": 53,
+    "power": 40,
+    "eye": 39,
+    "speed": 62,
+    "age": 28,
+    "durability": 44,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 57
+   },
+   {
+    "name": "하건우",
+    "position": "LF",
+    "contact": 40,
+    "power": 61,
+    "eye": 45,
+    "speed": 40,
+    "age": 30,
+    "durability": 49,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 36
+   }
+  ],
+  "farm": {
+   "batters": [
+    {
+     "name": "홍지성",
+     "position": "C",
+     "contact": 47,
+     "power": 47,
+     "eye": 43,
+     "speed": 30,
+     "age": 23,
+     "durability": 48,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 64
+    },
+    {
+     "name": "우우진",
+     "position": "C",
+     "contact": 50,
+     "power": 42,
+     "eye": 50,
+     "speed": 34,
+     "age": 19,
+     "durability": 41,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 48
+    },
+    {
+     "name": "조동혁",
+     "position": "C",
+     "contact": 46,
+     "power": 39,
+     "eye": 39,
+     "speed": 27,
+     "age": 28,
+     "durability": 79,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 28
+    },
+    {
+     "name": "오정민",
+     "position": "C",
+     "contact": 44,
+     "power": 34,
+     "eye": 31,
+     "speed": 40,
+     "age": 24,
+     "durability": 45,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 48
+    },
+    {
+     "name": "장상현",
+     "position": "2B",
+     "contact": 53,
+     "power": 31,
+     "eye": 48,
+     "speed": 57,
+     "age": 23,
+     "durability": 46,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 42
+    },
+    {
+     "name": "남태양",
+     "position": "3B",
+     "contact": 40,
+     "power": 48,
+     "eye": 50,
+     "speed": 54,
+     "age": 19,
+     "durability": 37,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 52
+    },
+    {
+     "name": "원재민",
+     "position": "SS",
+     "contact": 45,
+     "power": 42,
+     "eye": 55,
+     "speed": 61,
+     "age": 19,
+     "durability": 25,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 45
+    },
+    {
+     "name": "김은우",
+     "position": "1B",
+     "contact": 45,
+     "power": 54,
+     "eye": 53,
+     "speed": 34,
+     "age": 29,
+     "durability": 48,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 60
+    },
+    {
+     "name": "안승호",
+     "position": "2B",
+     "contact": 42,
+     "power": 32,
+     "eye": 44,
+     "speed": 59,
+     "age": 30,
+     "durability": 65,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 60
+    },
+    {
+     "name": "김지훈",
+     "position": "3B",
+     "contact": 54,
+     "power": 51,
+     "eye": 49,
+     "speed": 32,
+     "age": 21,
+     "durability": 52,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 48
+    },
+    {
+     "name": "유지환",
+     "position": "SS",
+     "contact": 43,
+     "power": 37,
+     "eye": 43,
+     "speed": 51,
+     "age": 25,
+     "durability": 60,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 44
+    },
+    {
+     "name": "장준혁",
+     "position": "1B",
+     "contact": 54,
+     "power": 54,
+     "eye": 40,
+     "speed": 35,
+     "age": 23,
+     "durability": 65,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 51
+    },
+    {
+     "name": "권윤우",
+     "position": "2B",
+     "contact": 39,
+     "power": 32,
+     "eye": 53,
+     "speed": 49,
+     "age": 26,
+     "durability": 58,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 60
+    },
+    {
+     "name": "나주환",
+     "position": "CF",
+     "contact": 47,
+     "power": 40,
+     "eye": 49,
+     "speed": 60,
+     "age": 28,
+     "durability": 56,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 63
+    },
+    {
+     "name": "심성현",
+     "position": "LF",
+     "contact": 51,
+     "power": 57,
+     "eye": 51,
+     "speed": 49,
+     "age": 25,
+     "durability": 62,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 35
+    },
+    {
+     "name": "성한결",
+     "position": "RF",
+     "contact": 45,
+     "power": 35,
+     "eye": 36,
+     "speed": 48,
+     "age": 24,
+     "durability": 59,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 39
+    },
+    {
+     "name": "유지후",
+     "position": "CF",
+     "contact": 47,
+     "power": 30,
+     "eye": 54,
+     "speed": 61,
+     "age": 21,
+     "durability": 68,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 49
+    },
+    {
+     "name": "남민혁",
+     "position": "LF",
+     "contact": 44,
+     "power": 51,
+     "eye": 42,
+     "speed": 45,
+     "age": 26,
+     "durability": 65,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 32
+    },
+    {
+     "name": "곽기현",
+     "position": "RF",
+     "contact": 40,
+     "power": 56,
+     "eye": 46,
+     "speed": 63,
+     "age": 30,
+     "durability": 41,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 37
+    }
+   ],
+   "pitchers": [
+    {
+     "name": "전승우",
+     "stuff": 38,
+     "control": 45,
+     "stamina": 62,
+     "role": "SP",
+     "age": 31,
+     "durability": 69,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "싱커"
+     ]
+    },
+    {
+     "name": "배성민",
+     "stuff": 49,
+     "control": 49,
+     "stamina": 75,
+     "role": "SP",
+     "age": 26,
+     "durability": 33,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "황시후",
+     "stuff": 32,
+     "control": 42,
+     "stamina": 61,
+     "role": "SP",
+     "age": 19,
+     "durability": 41,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커터",
+      "투심"
+     ]
+    },
+    {
+     "name": "신태윤",
+     "stuff": 45,
+     "control": 48,
+     "stamina": 79,
+     "role": "SP",
+     "age": 25,
+     "durability": 54,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "노지원",
+     "stuff": 43,
+     "control": 37,
+     "stamina": 47,
+     "role": "SP",
+     "age": 28,
+     "durability": 61,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "임성민",
+     "stuff": 35,
+     "control": 39,
+     "stamina": 48,
+     "role": "SP",
+     "age": 25,
+     "durability": 41,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "송도훈",
+     "stuff": 33,
+     "control": 30,
+     "stamina": 45,
+     "role": "SP",
+     "age": 24,
+     "durability": 38,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "포크볼",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "우승민",
+     "stuff": 40,
+     "control": 37,
+     "stamina": 51,
+     "role": "RP",
+     "age": 20,
+     "durability": 49,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "포크볼",
+      "커터"
+     ]
+    },
+    {
+     "name": "권동욱",
+     "stuff": 44,
+     "control": 38,
+     "stamina": 49,
+     "role": "RP",
+     "age": 25,
+     "durability": 37,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "싱커"
+     ]
+    },
+    {
+     "name": "정한결",
+     "stuff": 45,
+     "control": 34,
+     "stamina": 49,
+     "role": "RP",
+     "age": 27,
+     "durability": 71,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브"
+     ]
+    },
+    {
+     "name": "나민성",
+     "stuff": 49,
+     "control": 46,
+     "stamina": 57,
+     "role": "RP",
+     "age": 21,
+     "durability": 42,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업"
+     ]
+    },
+    {
+     "name": "우성현",
+     "stuff": 42,
+     "control": 35,
+     "stamina": 56,
+     "role": "RP",
+     "age": 19,
+     "durability": 71,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "포크볼",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "류석진",
+     "stuff": 43,
+     "control": 42,
+     "stamina": 42,
+     "role": "RP",
+     "age": 26,
+     "durability": 38,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "남태경",
+     "stuff": 43,
+     "control": 39,
+     "stamina": 46,
+     "role": "RP",
+     "age": 23,
+     "durability": 67,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "커터"
+     ]
+    },
+    {
+     "name": "배창민",
+     "stuff": 36,
+     "control": 46,
+     "stamina": 60,
+     "role": "RP",
+     "age": 26,
+     "durability": 61,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "싱커"
+     ]
+    },
+    {
+     "name": "양태윤",
+     "stuff": 44,
+     "control": 33,
+     "stamina": 44,
+     "role": "RP",
+     "age": 27,
+     "durability": 32,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업"
+     ]
+    },
+    {
+     "name": "강동혁",
+     "stuff": 43,
+     "control": 41,
+     "stamina": 51,
+     "role": "RP",
+     "age": 34,
+     "durability": 53,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "남도윤",
+     "stuff": 48,
+     "control": 36,
+     "stamina": 49,
+     "role": "RP",
+     "age": 23,
+     "durability": 32,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "포크볼",
+      "커터"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "대전 스타즈",
+  "short": "스타즈",
+  "color": "#2E7D32",
+  "rotation": [
+   {
+    "name": "나태민",
+    "stuff": 58,
+    "control": 60,
+    "stamina": 71,
+    "role": "SP",
+    "age": 25,
+    "durability": 38,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커터",
+     "투심",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "고진우",
+    "stuff": 57,
+    "control": 52,
+    "stamina": 62,
+    "role": "SP",
+    "age": 37,
+    "durability": 64,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "투심",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "우태민",
+    "stuff": 51,
+    "control": 47,
+    "stamina": 57,
+    "role": "SP",
+    "age": 27,
+    "durability": 63,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "커브"
+    ]
+   },
+   {
+    "name": "문지후",
+    "stuff": 53,
+    "control": 51,
+    "stamina": 59,
+    "role": "SP",
+    "age": 30,
+    "durability": 75,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "포크볼",
+     "싱커"
+    ]
+   },
+   {
+    "name": "장민준",
+    "stuff": 45,
+    "control": 42,
+    "stamina": 64,
+    "role": "SP",
+    "age": 25,
+    "durability": 47,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "포크볼"
+    ]
+   }
+  ],
+  "lineup": [
+   {
+    "name": "권동현",
+    "position": "CF",
+    "contact": 60,
+    "power": 37,
+    "eye": 63,
+    "speed": 71,
+    "age": 28,
+    "durability": 50,
+    "throws": "L",
+    "bats": "L",
+    "fielding": 50
+   },
+   {
+    "name": "원승현",
+    "position": "2B",
+    "contact": 55,
+    "power": 42,
+    "eye": 54,
+    "speed": 54,
+    "age": 38,
+    "durability": 53,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 53
+   },
+   {
+    "name": "서승현",
+    "position": "RF",
+    "contact": 64,
+    "power": 59,
+    "eye": 60,
+    "speed": 46,
+    "age": 26,
+    "durability": 46,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 46
+   },
+   {
+    "name": "엄수호",
+    "position": "1B",
+    "contact": 51,
+    "power": 78,
+    "eye": 50,
+    "speed": 34,
+    "age": 21,
+    "durability": 75,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 29
+   },
+   {
+    "name": "김승우",
+    "position": "3B",
+    "contact": 53,
+    "power": 67,
+    "eye": 45,
+    "speed": 45,
+    "age": 32,
+    "durability": 65,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 42
+   },
+   {
+    "name": "진준서",
+    "position": "LF",
+    "contact": 57,
+    "power": 43,
+    "eye": 47,
+    "speed": 46,
+    "age": 22,
+    "durability": 63,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 39
+   },
+   {
+    "name": "방주원",
+    "position": "DH",
+    "contact": 54,
+    "power": 61,
+    "eye": 47,
+    "speed": 35,
+    "age": 27,
+    "durability": 40,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 49
+   },
+   {
+    "name": "우연우",
+    "position": "C",
+    "contact": 47,
+    "power": 44,
+    "eye": 47,
+    "speed": 40,
+    "age": 28,
+    "durability": 53,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 54
+   },
+   {
+    "name": "곽은찬",
+    "position": "SS",
+    "contact": 37,
+    "power": 29,
+    "eye": 40,
+    "speed": 77,
+    "age": 28,
+    "durability": 53,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 67
+   }
+  ],
+  "bullpen": [
+   {
+    "name": "조준서",
+    "stuff": 52,
+    "control": 43,
+    "stamina": 51,
+    "role": "RP",
+    "age": 28,
+    "durability": 50,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더"
+    ]
+   },
+   {
+    "name": "장윤우",
+    "stuff": 51,
+    "control": 47,
+    "stamina": 54,
+    "role": "RP",
+    "age": 27,
+    "durability": 50,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "최승호",
+    "stuff": 41,
+    "control": 51,
+    "stamina": 33,
+    "role": "RP",
+    "age": 29,
+    "durability": 47,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브"
+    ]
+   },
+   {
+    "name": "한지훈",
+    "stuff": 40,
+    "control": 46,
+    "stamina": 60,
+    "role": "RP",
+    "age": 29,
+    "durability": 42,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "주한결",
+    "stuff": 52,
+    "control": 44,
+    "stamina": 59,
+    "role": "RP",
+    "age": 31,
+    "durability": 58,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "정우진",
+    "stuff": 54,
+    "control": 44,
+    "stamina": 49,
+    "role": "RP",
+    "age": 24,
+    "durability": 50,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커터",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "한시윤",
+    "stuff": 56,
+    "control": 53,
+    "stamina": 40,
+    "role": "CL",
+    "age": 26,
+    "durability": 60,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브",
+     "싱커"
+    ]
+   },
+   {
+    "name": "이시현",
+    "stuff": 48,
+    "control": 46,
+    "stamina": 44,
+    "role": "RP",
+    "age": 27,
+    "durability": 40,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "싱커"
+    ]
+   },
+   {
+    "name": "송시윤",
+    "stuff": 39,
+    "control": 36,
+    "stamina": 50,
+    "role": "RP",
+    "age": 27,
+    "durability": 47,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브",
+     "투심"
+    ]
+   }
+  ],
+  "bench": [
+   {
+    "name": "나재현",
+    "position": "C",
+    "contact": 38,
+    "power": 36,
+    "eye": 36,
+    "speed": 23,
+    "age": 29,
+    "durability": 43,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 53
+   },
+   {
+    "name": "정태민",
+    "position": "2B",
+    "contact": 57,
+    "power": 44,
+    "eye": 44,
+    "speed": 63,
+    "age": 25,
+    "durability": 55,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 56
+   },
+   {
+    "name": "정윤우",
+    "position": "3B",
+    "contact": 49,
+    "power": 52,
+    "eye": 48,
+    "speed": 47,
+    "age": 34,
+    "durability": 53,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 57
+   },
+   {
+    "name": "전지훈",
+    "position": "CF",
+    "contact": 58,
+    "power": 57,
+    "eye": 48,
+    "speed": 66,
+    "age": 26,
+    "durability": 57,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 59
+   },
+   {
+    "name": "정주원",
+    "position": "LF",
+    "contact": 49,
+    "power": 63,
+    "eye": 46,
+    "speed": 61,
+    "age": 25,
+    "durability": 61,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 43
+   }
+  ],
+  "farm": {
+   "batters": [
+    {
+     "name": "지진우",
+     "position": "C",
+     "contact": 44,
+     "power": 44,
+     "eye": 49,
+     "speed": 24,
+     "age": 28,
+     "durability": 69,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 56
+    },
+    {
+     "name": "공인호",
+     "position": "C",
+     "contact": 40,
+     "power": 43,
+     "eye": 45,
+     "speed": 36,
+     "age": 23,
+     "durability": 69,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 54
+    },
+    {
+     "name": "진시현",
+     "position": "C",
+     "contact": 48,
+     "power": 38,
+     "eye": 48,
+     "speed": 33,
+     "age": 29,
+     "durability": 39,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 52
+    },
+    {
+     "name": "안준혁",
+     "position": "C",
+     "contact": 52,
+     "power": 33,
+     "eye": 43,
+     "speed": 29,
+     "age": 29,
+     "durability": 39,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 62
+    },
+    {
+     "name": "서태현",
+     "position": "2B",
+     "contact": 48,
+     "power": 35,
+     "eye": 50,
+     "speed": 68,
+     "age": 24,
+     "durability": 28,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 51
+    },
+    {
+     "name": "임지성",
+     "position": "3B",
+     "contact": 48,
+     "power": 51,
+     "eye": 47,
+     "speed": 40,
+     "age": 24,
+     "durability": 63,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 38
+    },
+    {
+     "name": "차석진",
+     "position": "SS",
+     "contact": 47,
+     "power": 36,
+     "eye": 48,
+     "speed": 70,
+     "age": 25,
+     "durability": 42,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 63
+    },
+    {
+     "name": "나재윤",
+     "position": "1B",
+     "contact": 54,
+     "power": 47,
+     "eye": 40,
+     "speed": 38,
+     "age": 19,
+     "durability": 53,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 53
+    },
+    {
+     "name": "현동욱",
+     "position": "2B",
+     "contact": 47,
+     "power": 32,
+     "eye": 53,
+     "speed": 62,
+     "age": 26,
+     "durability": 55,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 52
+    },
+    {
+     "name": "원준서",
+     "position": "3B",
+     "contact": 39,
+     "power": 46,
+     "eye": 48,
+     "speed": 56,
+     "age": 19,
+     "durability": 45,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 33
+    },
+    {
+     "name": "나승우",
+     "position": "SS",
+     "contact": 44,
+     "power": 41,
+     "eye": 43,
+     "speed": 59,
+     "age": 26,
+     "durability": 79,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 60
+    },
+    {
+     "name": "방민준",
+     "position": "1B",
+     "contact": 58,
+     "power": 46,
+     "eye": 43,
+     "speed": 43,
+     "age": 29,
+     "durability": 29,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 46
+    },
+    {
+     "name": "우시윤",
+     "position": "2B",
+     "contact": 58,
+     "power": 39,
+     "eye": 53,
+     "speed": 69,
+     "age": 27,
+     "durability": 50,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 65
+    },
+    {
+     "name": "유경민",
+     "position": "CF",
+     "contact": 52,
+     "power": 45,
+     "eye": 42,
+     "speed": 76,
+     "age": 20,
+     "durability": 59,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 49
+    },
+    {
+     "name": "윤창민",
+     "position": "LF",
+     "contact": 48,
+     "power": 53,
+     "eye": 54,
+     "speed": 48,
+     "age": 27,
+     "durability": 44,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 44
+    },
+    {
+     "name": "양인호",
+     "position": "RF",
+     "contact": 49,
+     "power": 42,
+     "eye": 40,
+     "speed": 41,
+     "age": 20,
+     "durability": 61,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 48
+    },
+    {
+     "name": "나서진",
+     "position": "CF",
+     "contact": 51,
+     "power": 42,
+     "eye": 40,
+     "speed": 69,
+     "age": 23,
+     "durability": 56,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 49
+    },
+    {
+     "name": "구강민",
+     "position": "LF",
+     "contact": 46,
+     "power": 53,
+     "eye": 46,
+     "speed": 55,
+     "age": 28,
+     "durability": 60,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 39
+    },
+    {
+     "name": "천인호",
+     "position": "RF",
+     "contact": 44,
+     "power": 46,
+     "eye": 45,
+     "speed": 50,
+     "age": 30,
+     "durability": 44,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 63
+    }
+   ],
+   "pitchers": [
+    {
+     "name": "방현우",
+     "stuff": 53,
+     "control": 53,
+     "stamina": 50,
+     "role": "SP",
+     "age": 26,
+     "durability": 53,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "싱커"
+     ]
+    },
+    {
+     "name": "홍지원",
+     "stuff": 49,
+     "control": 49,
+     "stamina": 62,
+     "role": "SP",
+     "age": 19,
+     "durability": 43,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브",
+      "커터"
+     ]
+    },
+    {
+     "name": "권재현",
+     "stuff": 38,
+     "control": 42,
+     "stamina": 51,
+     "role": "SP",
+     "age": 28,
+     "durability": 52,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브",
+      "커터"
+     ]
+    },
+    {
+     "name": "구도현",
+     "stuff": 46,
+     "control": 48,
+     "stamina": 53,
+     "role": "SP",
+     "age": 28,
+     "durability": 63,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "포크볼",
+      "커터"
+     ]
+    },
+    {
+     "name": "전재원",
+     "stuff": 50,
+     "control": 37,
+     "stamina": 54,
+     "role": "SP",
+     "age": 20,
+     "durability": 46,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커터",
+      "투심",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "한동욱",
+     "stuff": 36,
+     "control": 44,
+     "stamina": 60,
+     "role": "SP",
+     "age": 20,
+     "durability": 39,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "포크볼",
+      "싱커"
+     ]
+    },
+    {
+     "name": "신승우",
+     "stuff": 40,
+     "control": 39,
+     "stamina": 50,
+     "role": "SP",
+     "age": 24,
+     "durability": 38,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "지준서",
+     "stuff": 48,
+     "control": 35,
+     "stamina": 56,
+     "role": "RP",
+     "age": 24,
+     "durability": 57,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "투심"
+     ]
+    },
+    {
+     "name": "류인호",
+     "stuff": 38,
+     "control": 43,
+     "stamina": 63,
+     "role": "RP",
+     "age": 26,
+     "durability": 56,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "안도현",
+     "stuff": 46,
+     "control": 46,
+     "stamina": 58,
+     "role": "RP",
+     "age": 23,
+     "durability": 60,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "싱커",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "남윤우",
+     "stuff": 36,
+     "control": 47,
+     "stamina": 39,
+     "role": "RP",
+     "age": 25,
+     "durability": 76,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "포크볼",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "민서준",
+     "stuff": 38,
+     "control": 45,
+     "stamina": 44,
+     "role": "RP",
+     "age": 26,
+     "durability": 59,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업"
+     ]
+    },
+    {
+     "name": "지성현",
+     "stuff": 28,
+     "control": 35,
+     "stamina": 55,
+     "role": "RP",
+     "age": 27,
+     "durability": 52,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커터"
+     ]
+    },
+    {
+     "name": "문승우",
+     "stuff": 53,
+     "control": 43,
+     "stamina": 37,
+     "role": "RP",
+     "age": 25,
+     "durability": 51,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "나시후",
+     "stuff": 43,
+     "control": 45,
+     "stamina": 57,
+     "role": "RP",
+     "age": 30,
+     "durability": 49,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "투심"
+     ]
+    },
+    {
+     "name": "공민재",
+     "stuff": 52,
+     "control": 36,
+     "stamina": 55,
+     "role": "RP",
+     "age": 25,
+     "durability": 39,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "안한결",
+     "stuff": 42,
+     "control": 47,
+     "stamina": 47,
+     "role": "RP",
+     "age": 21,
+     "durability": 54,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업"
+     ]
+    },
+    {
+     "name": "주재윤",
+     "stuff": 50,
+     "control": 35,
+     "stamina": 53,
+     "role": "RP",
+     "age": 24,
+     "durability": 51,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼",
+      "커터"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "수원 나이츠",
+  "short": "나이츠",
+  "color": "#37474F",
+  "rotation": [
+   {
+    "name": "천태민",
+    "stuff": 60,
+    "control": 53,
+    "stamina": 66,
+    "role": "SP",
+    "age": 27,
+    "durability": 46,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "투심",
+     "싱커"
+    ]
+   },
+   {
+    "name": "권승호",
+    "stuff": 63,
+    "control": 53,
+    "stamina": 53,
+    "role": "SP",
+    "age": 39,
+    "durability": 26,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "문은우",
+    "stuff": 55,
+    "control": 46,
+    "stamina": 62,
+    "role": "SP",
+    "age": 26,
+    "durability": 49,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "주태민",
+    "stuff": 55,
+    "control": 49,
+    "stamina": 52,
+    "role": "SP",
+    "age": 29,
+    "durability": 57,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "방준우",
+    "stuff": 50,
+    "control": 56,
+    "stamina": 50,
+    "role": "SP",
+    "age": 32,
+    "durability": 42,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브",
+     "포크볼",
+     "커터"
+    ]
+   }
+  ],
+  "lineup": [
+   {
+    "name": "현현수",
+    "position": "CF",
+    "contact": 55,
+    "power": 34,
+    "eye": 49,
+    "speed": 76,
+    "age": 34,
+    "durability": 58,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 60
+   },
+   {
+    "name": "성준우",
+    "position": "2B",
+    "contact": 61,
+    "power": 42,
+    "eye": 51,
+    "speed": 64,
+    "age": 28,
+    "durability": 59,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 59
+   },
+   {
+    "name": "나동혁",
+    "position": "RF",
+    "contact": 65,
+    "power": 69,
+    "eye": 48,
+    "speed": 49,
+    "age": 26,
+    "durability": 75,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 62
+   },
+   {
+    "name": "임재윤",
+    "position": "1B",
+    "contact": 60,
+    "power": 72,
+    "eye": 53,
+    "speed": 39,
+    "age": 30,
+    "durability": 69,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 49
+   },
+   {
+    "name": "천시우",
+    "position": "3B",
+    "contact": 52,
+    "power": 62,
+    "eye": 56,
+    "speed": 41,
+    "age": 24,
+    "durability": 52,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 57
+   },
+   {
+    "name": "노지호",
+    "position": "LF",
+    "contact": 48,
+    "power": 57,
+    "eye": 47,
+    "speed": 50,
+    "age": 25,
+    "durability": 51,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 55
+   },
+   {
+    "name": "우승우",
+    "position": "DH",
+    "contact": 46,
+    "power": 57,
+    "eye": 41,
+    "speed": 45,
+    "age": 25,
+    "durability": 38,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 31
+   },
+   {
+    "name": "전서진",
+    "position": "C",
+    "contact": 54,
+    "power": 48,
+    "eye": 50,
+    "speed": 33,
+    "age": 28,
+    "durability": 61,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 41
+   },
+   {
+    "name": "고유준",
+    "position": "SS",
+    "contact": 48,
+    "power": 30,
+    "eye": 46,
+    "speed": 73,
+    "age": 23,
+    "durability": 31,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 52
+   }
+  ],
+  "bullpen": [
+   {
+    "name": "유강민",
+    "stuff": 51,
+    "control": 47,
+    "stamina": 53,
+    "role": "RP",
+    "age": 28,
+    "durability": 49,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브"
+    ]
+   },
+   {
+    "name": "한지원",
+    "stuff": 54,
+    "control": 44,
+    "stamina": 47,
+    "role": "RP",
+    "age": 26,
+    "durability": 52,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업"
+    ]
+   },
+   {
+    "name": "안도윤",
+    "stuff": 41,
+    "control": 52,
+    "stamina": 45,
+    "role": "RP",
+    "age": 30,
+    "durability": 67,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업"
+    ]
+   },
+   {
+    "name": "나유찬",
+    "stuff": 47,
+    "control": 47,
+    "stamina": 55,
+    "role": "RP",
+    "age": 24,
+    "durability": 71,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "지태윤",
+    "stuff": 49,
+    "control": 47,
+    "stamina": 65,
+    "role": "RP",
+    "age": 26,
+    "durability": 41,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브",
+     "커터"
+    ]
+   },
+   {
+    "name": "채태윤",
+    "stuff": 52,
+    "control": 39,
+    "stamina": 45,
+    "role": "RP",
+    "age": 31,
+    "durability": 58,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "나주원",
+    "stuff": 49,
+    "control": 54,
+    "stamina": 50,
+    "role": "CL",
+    "age": 25,
+    "durability": 25,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "싱커"
+    ]
+   },
+   {
+    "name": "권준서",
+    "stuff": 46,
+    "control": 48,
+    "stamina": 59,
+    "role": "RP",
+    "age": 32,
+    "durability": 40,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "포크볼",
+     "커터"
+    ]
+   },
+   {
+    "name": "오우빈",
+    "stuff": 49,
+    "control": 46,
+    "stamina": 56,
+    "role": "RP",
+    "age": 33,
+    "durability": 29,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커터"
+    ]
+   }
+  ],
+  "bench": [
+   {
+    "name": "윤한결",
+    "position": "C",
+    "contact": 47,
+    "power": 47,
+    "eye": 39,
+    "speed": 29,
+    "age": 24,
+    "durability": 65,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 52
+   },
+   {
+    "name": "조서진",
+    "position": "2B",
+    "contact": 49,
+    "power": 42,
+    "eye": 51,
+    "speed": 67,
+    "age": 31,
+    "durability": 53,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 57
+   },
+   {
+    "name": "노현준",
+    "position": "3B",
+    "contact": 45,
+    "power": 51,
+    "eye": 47,
+    "speed": 53,
+    "age": 30,
+    "durability": 72,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 52
+   },
+   {
+    "name": "심승호",
+    "position": "CF",
+    "contact": 47,
+    "power": 37,
+    "eye": 60,
+    "speed": 60,
+    "age": 26,
+    "durability": 90,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 56
+   },
+   {
+    "name": "고수호",
+    "position": "LF",
+    "contact": 53,
+    "power": 59,
+    "eye": 46,
+    "speed": 52,
+    "age": 31,
+    "durability": 47,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 45
+   }
+  ],
+  "farm": {
+   "batters": [
+    {
+     "name": "황우진",
+     "position": "C",
+     "contact": 46,
+     "power": 29,
+     "eye": 51,
+     "speed": 27,
+     "age": 21,
+     "durability": 49,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 53
+    },
+    {
+     "name": "성현준",
+     "position": "C",
+     "contact": 45,
+     "power": 35,
+     "eye": 47,
+     "speed": 30,
+     "age": 22,
+     "durability": 60,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 51
+    },
+    {
+     "name": "엄시우",
+     "position": "C",
+     "contact": 38,
+     "power": 29,
+     "eye": 42,
+     "speed": 38,
+     "age": 19,
+     "durability": 61,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 42
+    },
+    {
+     "name": "손수호",
+     "position": "C",
+     "contact": 26,
+     "power": 41,
+     "eye": 35,
+     "speed": 27,
+     "age": 28,
+     "durability": 47,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 62
+    },
+    {
+     "name": "유태경",
+     "position": "2B",
+     "contact": 43,
+     "power": 44,
+     "eye": 50,
+     "speed": 47,
+     "age": 19,
+     "durability": 54,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 64
+    },
+    {
+     "name": "채준혁",
+     "position": "3B",
+     "contact": 40,
+     "power": 56,
+     "eye": 51,
+     "speed": 42,
+     "age": 20,
+     "durability": 57,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 48
+    },
+    {
+     "name": "유우진",
+     "position": "SS",
+     "contact": 47,
+     "power": 30,
+     "eye": 43,
+     "speed": 62,
+     "age": 24,
+     "durability": 48,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 39
+    },
+    {
+     "name": "오태윤",
+     "position": "1B",
+     "contact": 46,
+     "power": 50,
+     "eye": 47,
+     "speed": 28,
+     "age": 28,
+     "durability": 48,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 35
+    },
+    {
+     "name": "채태경",
+     "position": "2B",
+     "contact": 39,
+     "power": 28,
+     "eye": 49,
+     "speed": 59,
+     "age": 19,
+     "durability": 39,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 52
+    },
+    {
+     "name": "곽상현",
+     "position": "3B",
+     "contact": 55,
+     "power": 43,
+     "eye": 59,
+     "speed": 60,
+     "age": 19,
+     "durability": 44,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 63
+    },
+    {
+     "name": "손인호",
+     "position": "SS",
+     "contact": 58,
+     "power": 30,
+     "eye": 41,
+     "speed": 75,
+     "age": 22,
+     "durability": 37,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 55
+    },
+    {
+     "name": "배준서",
+     "position": "1B",
+     "contact": 43,
+     "power": 42,
+     "eye": 41,
+     "speed": 42,
+     "age": 32,
+     "durability": 63,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 54
+    },
+    {
+     "name": "허석진",
+     "position": "2B",
+     "contact": 52,
+     "power": 35,
+     "eye": 55,
+     "speed": 59,
+     "age": 26,
+     "durability": 45,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 68
+    },
+    {
+     "name": "원연우",
+     "position": "CF",
+     "contact": 49,
+     "power": 22,
+     "eye": 39,
+     "speed": 68,
+     "age": 27,
+     "durability": 53,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 64
+    },
+    {
+     "name": "전성현",
+     "position": "LF",
+     "contact": 57,
+     "power": 40,
+     "eye": 37,
+     "speed": 47,
+     "age": 33,
+     "durability": 52,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 51
+    },
+    {
+     "name": "오시윤",
+     "position": "RF",
+     "contact": 52,
+     "power": 49,
+     "eye": 49,
+     "speed": 50,
+     "age": 26,
+     "durability": 43,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 37
+    },
+    {
+     "name": "채서준",
+     "position": "CF",
+     "contact": 49,
+     "power": 43,
+     "eye": 38,
+     "speed": 68,
+     "age": 27,
+     "durability": 43,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 54
+    },
+    {
+     "name": "송준서",
+     "position": "LF",
+     "contact": 41,
+     "power": 47,
+     "eye": 41,
+     "speed": 53,
+     "age": 27,
+     "durability": 76,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 39
+    },
+    {
+     "name": "방승현",
+     "position": "RF",
+     "contact": 49,
+     "power": 54,
+     "eye": 57,
+     "speed": 49,
+     "age": 19,
+     "durability": 64,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 42
+    }
+   ],
+   "pitchers": [
+    {
+     "name": "손유찬",
+     "stuff": 47,
+     "control": 49,
+     "stamina": 61,
+     "role": "SP",
+     "age": 27,
+     "durability": 36,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커터",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "안은우",
+     "stuff": 46,
+     "control": 46,
+     "stamina": 57,
+     "role": "SP",
+     "age": 29,
+     "durability": 32,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "신하준",
+     "stuff": 45,
+     "control": 40,
+     "stamina": 52,
+     "role": "SP",
+     "age": 27,
+     "durability": 50,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "천우진",
+     "stuff": 40,
+     "control": 41,
+     "stamina": 54,
+     "role": "SP",
+     "age": 21,
+     "durability": 60,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "지승현",
+     "stuff": 40,
+     "control": 44,
+     "stamina": 60,
+     "role": "SP",
+     "age": 27,
+     "durability": 57,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커터",
+      "투심"
+     ]
+    },
+    {
+     "name": "곽동현",
+     "stuff": 32,
+     "control": 37,
+     "stamina": 59,
+     "role": "SP",
+     "age": 25,
+     "durability": 43,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "윤현우",
+     "stuff": 53,
+     "control": 48,
+     "stamina": 56,
+     "role": "SP",
+     "age": 23,
+     "durability": 32,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "포크볼",
+      "투심",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "성지훈",
+     "stuff": 49,
+     "control": 32,
+     "stamina": 37,
+     "role": "RP",
+     "age": 24,
+     "durability": 46,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업"
+     ]
+    },
+    {
+     "name": "이현우",
+     "stuff": 34,
+     "control": 41,
+     "stamina": 48,
+     "role": "RP",
+     "age": 21,
+     "durability": 66,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업"
+     ]
+    },
+    {
+     "name": "현도현",
+     "stuff": 50,
+     "control": 39,
+     "stamina": 52,
+     "role": "RP",
+     "age": 32,
+     "durability": 53,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커터"
+     ]
+    },
+    {
+     "name": "전하준",
+     "stuff": 41,
+     "control": 55,
+     "stamina": 46,
+     "role": "RP",
+     "age": 23,
+     "durability": 38,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "주주원",
+     "stuff": 40,
+     "control": 38,
+     "stamina": 44,
+     "role": "RP",
+     "age": 22,
+     "durability": 51,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더"
+     ]
+    },
+    {
+     "name": "오태민",
+     "stuff": 49,
+     "control": 28,
+     "stamina": 36,
+     "role": "RP",
+     "age": 22,
+     "durability": 47,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "진시우",
+     "stuff": 43,
+     "control": 52,
+     "stamina": 51,
+     "role": "RP",
+     "age": 27,
+     "durability": 66,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업"
+     ]
+    },
+    {
+     "name": "배석진",
+     "stuff": 48,
+     "control": 43,
+     "stamina": 56,
+     "role": "RP",
+     "age": 29,
+     "durability": 48,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브"
+     ]
+    },
+    {
+     "name": "채정민",
+     "stuff": 54,
+     "control": 40,
+     "stamina": 43,
+     "role": "RP",
+     "age": 25,
+     "durability": 33,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브"
+     ]
+    },
+    {
+     "name": "차민혁",
+     "stuff": 42,
+     "control": 46,
+     "stamina": 55,
+     "role": "RP",
+     "age": 23,
+     "durability": 69,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업"
+     ]
+    },
+    {
+     "name": "박우빈",
+     "stuff": 41,
+     "control": 35,
+     "stamina": 38,
+     "role": "RP",
+     "age": 27,
+     "durability": 55,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "투심"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "울산 샤크스",
+  "short": "샤크스",
+  "color": "#00838F",
+  "rotation": [
+   {
+    "name": "송시현",
+    "stuff": 57,
+    "control": 57,
+    "stamina": 56,
+    "role": "SP",
+    "age": 19,
+    "durability": 52,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브",
+     "포크볼",
+     "커터"
+    ]
+   },
+   {
+    "name": "김주원",
+    "stuff": 51,
+    "control": 64,
+    "stamina": 78,
+    "role": "SP",
+    "age": 31,
+    "durability": 51,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커터",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "남건우",
+    "stuff": 51,
+    "control": 52,
+    "stamina": 56,
+    "role": "SP",
+    "age": 24,
+    "durability": 49,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브",
+     "포크볼",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "원준영",
+    "stuff": 57,
+    "control": 49,
+    "stamina": 51,
+    "role": "SP",
+    "age": 31,
+    "durability": 33,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "커터"
+    ]
+   },
+   {
+    "name": "서주원",
+    "stuff": 56,
+    "control": 48,
+    "stamina": 70,
+    "role": "SP",
+    "age": 21,
+    "durability": 47,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "커브",
+     "스플리터"
+    ]
+   }
+  ],
+  "lineup": [
+   {
+    "name": "송우진",
+    "position": "CF",
+    "contact": 58,
+    "power": 47,
+    "eye": 56,
+    "speed": 78,
+    "age": 22,
+    "durability": 44,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 59
+   },
+   {
+    "name": "주지훈",
+    "position": "2B",
+    "contact": 56,
+    "power": 44,
+    "eye": 54,
+    "speed": 59,
+    "age": 28,
+    "durability": 46,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 50
+   },
+   {
+    "name": "백정우",
+    "position": "RF",
+    "contact": 56,
+    "power": 56,
+    "eye": 53,
+    "speed": 48,
+    "age": 28,
+    "durability": 24,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 52
+   },
+   {
+    "name": "진태경",
+    "position": "1B",
+    "contact": 61,
+    "power": 76,
+    "eye": 47,
+    "speed": 36,
+    "age": 27,
+    "durability": 63,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 38
+   },
+   {
+    "name": "고예준",
+    "position": "3B",
+    "contact": 50,
+    "power": 58,
+    "eye": 50,
+    "speed": 46,
+    "age": 28,
+    "durability": 60,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 45
+   },
+   {
+    "name": "안지후",
+    "position": "LF",
+    "contact": 59,
+    "power": 48,
+    "eye": 56,
+    "speed": 54,
+    "age": 24,
+    "durability": 65,
+    "throws": "L",
+    "bats": "L",
+    "fielding": 47
+   },
+   {
+    "name": "심준혁",
+    "position": "DH",
+    "contact": 46,
+    "power": 63,
+    "eye": 39,
+    "speed": 42,
+    "age": 24,
+    "durability": 35,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 33
+   },
+   {
+    "name": "윤태민",
+    "position": "C",
+    "contact": 49,
+    "power": 40,
+    "eye": 48,
+    "speed": 30,
+    "age": 29,
+    "durability": 62,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 61
+   },
+   {
+    "name": "남민성",
+    "position": "SS",
+    "contact": 50,
+    "power": 30,
+    "eye": 52,
+    "speed": 68,
+    "age": 31,
+    "durability": 70,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 55
+   }
+  ],
+  "bullpen": [
+   {
+    "name": "심승현",
+    "stuff": 54,
+    "control": 49,
+    "stamina": 45,
+    "role": "RP",
+    "age": 27,
+    "durability": 73,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업"
+    ]
+   },
+   {
+    "name": "나태양",
+    "stuff": 53,
+    "control": 53,
+    "stamina": 45,
+    "role": "RP",
+    "age": 31,
+    "durability": 42,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업"
+    ]
+   },
+   {
+    "name": "최시우",
+    "stuff": 47,
+    "control": 46,
+    "stamina": 57,
+    "role": "RP",
+    "age": 20,
+    "durability": 28,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "투심"
+    ]
+   },
+   {
+    "name": "유도윤",
+    "stuff": 47,
+    "control": 56,
+    "stamina": 42,
+    "role": "RP",
+    "age": 30,
+    "durability": 47,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "구지훈",
+    "stuff": 54,
+    "control": 46,
+    "stamina": 44,
+    "role": "RP",
+    "age": 31,
+    "durability": 51,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "싱커"
+    ]
+   },
+   {
+    "name": "유민재",
+    "stuff": 49,
+    "control": 45,
+    "stamina": 53,
+    "role": "RP",
+    "age": 29,
+    "durability": 53,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "포크볼",
+     "투심"
+    ]
+   },
+   {
+    "name": "강도훈",
+    "stuff": 61,
+    "control": 64,
+    "stamina": 60,
+    "role": "CL",
+    "age": 25,
+    "durability": 56,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "홍은찬",
+    "stuff": 44,
+    "control": 52,
+    "stamina": 38,
+    "role": "RP",
+    "age": 32,
+    "durability": 48,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업"
+    ]
+   },
+   {
+    "name": "문재현",
+    "stuff": 52,
+    "control": 51,
+    "stamina": 47,
+    "role": "RP",
+    "age": 26,
+    "durability": 40,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "투심"
+    ]
+   }
+  ],
+  "bench": [
+   {
+    "name": "곽지훈",
+    "position": "C",
+    "contact": 44,
+    "power": 44,
+    "eye": 42,
+    "speed": 36,
+    "age": 26,
+    "durability": 41,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 55
+   },
+   {
+    "name": "조우빈",
+    "position": "2B",
+    "contact": 56,
+    "power": 43,
+    "eye": 50,
+    "speed": 65,
+    "age": 34,
+    "durability": 57,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 50
+   },
+   {
+    "name": "서민준",
+    "position": "3B",
+    "contact": 36,
+    "power": 59,
+    "eye": 46,
+    "speed": 43,
+    "age": 25,
+    "durability": 35,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 40
+   },
+   {
+    "name": "천선우",
+    "position": "CF",
+    "contact": 44,
+    "power": 37,
+    "eye": 45,
+    "speed": 66,
+    "age": 20,
+    "durability": 44,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 54
+   },
+   {
+    "name": "하현준",
+    "position": "LF",
+    "contact": 55,
+    "power": 59,
+    "eye": 38,
+    "speed": 56,
+    "age": 29,
+    "durability": 52,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 55
+   }
+  ],
+  "farm": {
+   "batters": [
+    {
+     "name": "천서진",
+     "position": "C",
+     "contact": 45,
+     "power": 48,
+     "eye": 44,
+     "speed": 36,
+     "age": 22,
+     "durability": 44,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 42
+    },
+    {
+     "name": "남지훈",
+     "position": "C",
+     "contact": 49,
+     "power": 36,
+     "eye": 42,
+     "speed": 41,
+     "age": 27,
+     "durability": 56,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 51
+    },
+    {
+     "name": "차동현",
+     "position": "C",
+     "contact": 45,
+     "power": 43,
+     "eye": 37,
+     "speed": 25,
+     "age": 26,
+     "durability": 33,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 52
+    },
+    {
+     "name": "천병찬",
+     "position": "C",
+     "contact": 42,
+     "power": 38,
+     "eye": 46,
+     "speed": 29,
+     "age": 28,
+     "durability": 57,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 39
+    },
+    {
+     "name": "배성현",
+     "position": "2B",
+     "contact": 53,
+     "power": 43,
+     "eye": 56,
+     "speed": 55,
+     "age": 25,
+     "durability": 59,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 45
+    },
+    {
+     "name": "문민호",
+     "position": "3B",
+     "contact": 47,
+     "power": 47,
+     "eye": 44,
+     "speed": 52,
+     "age": 19,
+     "durability": 49,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 45
+    },
+    {
+     "name": "전태경",
+     "position": "SS",
+     "contact": 39,
+     "power": 38,
+     "eye": 49,
+     "speed": 65,
+     "age": 25,
+     "durability": 72,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 46
+    },
+    {
+     "name": "방승우",
+     "position": "1B",
+     "contact": 47,
+     "power": 69,
+     "eye": 47,
+     "speed": 37,
+     "age": 22,
+     "durability": 35,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 51
+    },
+    {
+     "name": "나성현",
+     "position": "2B",
+     "contact": 37,
+     "power": 33,
+     "eye": 51,
+     "speed": 59,
+     "age": 23,
+     "durability": 35,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 57
+    },
+    {
+     "name": "손준혁",
+     "position": "3B",
+     "contact": 35,
+     "power": 53,
+     "eye": 46,
+     "speed": 38,
+     "age": 24,
+     "durability": 74,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 49
+    },
+    {
+     "name": "류지원",
+     "position": "SS",
+     "contact": 58,
+     "power": 37,
+     "eye": 44,
+     "speed": 69,
+     "age": 25,
+     "durability": 55,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 49
+    },
+    {
+     "name": "노한결",
+     "position": "1B",
+     "contact": 47,
+     "power": 44,
+     "eye": 49,
+     "speed": 41,
+     "age": 28,
+     "durability": 54,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 33
+    },
+    {
+     "name": "천지성",
+     "position": "2B",
+     "contact": 38,
+     "power": 29,
+     "eye": 36,
+     "speed": 57,
+     "age": 23,
+     "durability": 46,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 38
+    },
+    {
+     "name": "노우빈",
+     "position": "CF",
+     "contact": 53,
+     "power": 42,
+     "eye": 50,
+     "speed": 70,
+     "age": 28,
+     "durability": 48,
+     "throws": "R",
+     "bats": "S",
+     "fielding": 63
+    },
+    {
+     "name": "진도훈",
+     "position": "LF",
+     "contact": 43,
+     "power": 54,
+     "eye": 47,
+     "speed": 40,
+     "age": 19,
+     "durability": 56,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 35
+    },
+    {
+     "name": "원태민",
+     "position": "RF",
+     "contact": 44,
+     "power": 47,
+     "eye": 41,
+     "speed": 64,
+     "age": 23,
+     "durability": 48,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 48
+    },
+    {
+     "name": "노동혁",
+     "position": "CF",
+     "contact": 42,
+     "power": 36,
+     "eye": 52,
+     "speed": 65,
+     "age": 30,
+     "durability": 56,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 38
+    },
+    {
+     "name": "송동현",
+     "position": "LF",
+     "contact": 53,
+     "power": 42,
+     "eye": 37,
+     "speed": 38,
+     "age": 25,
+     "durability": 49,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 51
+    },
+    {
+     "name": "홍재윤",
+     "position": "RF",
+     "contact": 57,
+     "power": 57,
+     "eye": 42,
+     "speed": 50,
+     "age": 30,
+     "durability": 54,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 37
+    }
+   ],
+   "pitchers": [
+    {
+     "name": "황현우",
+     "stuff": 42,
+     "control": 51,
+     "stamina": 62,
+     "role": "SP",
+     "age": 19,
+     "durability": 51,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "커터",
+      "투심"
+     ]
+    },
+    {
+     "name": "윤상현",
+     "stuff": 46,
+     "control": 47,
+     "stamina": 55,
+     "role": "SP",
+     "age": 21,
+     "durability": 60,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "포크볼",
+      "투심",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "주은찬",
+     "stuff": 42,
+     "control": 44,
+     "stamina": 54,
+     "role": "SP",
+     "age": 19,
+     "durability": 57,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "민병찬",
+     "stuff": 36,
+     "control": 40,
+     "stamina": 61,
+     "role": "SP",
+     "age": 19,
+     "durability": 61,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브",
+      "투심"
+     ]
+    },
+    {
+     "name": "서현수",
+     "stuff": 40,
+     "control": 53,
+     "stamina": 51,
+     "role": "SP",
+     "age": 32,
+     "durability": 53,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "하영준",
+     "stuff": 40,
+     "control": 49,
+     "stamina": 60,
+     "role": "SP",
+     "age": 23,
+     "durability": 57,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "지준혁",
+     "stuff": 49,
+     "control": 38,
+     "stamina": 55,
+     "role": "SP",
+     "age": 24,
+     "durability": 47,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브"
+     ]
+    },
+    {
+     "name": "강승우",
+     "stuff": 36,
+     "control": 41,
+     "stamina": 56,
+     "role": "RP",
+     "age": 24,
+     "durability": 50,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "원영준",
+     "stuff": 48,
+     "control": 53,
+     "stamina": 45,
+     "role": "RP",
+     "age": 29,
+     "durability": 44,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "강진우",
+     "stuff": 46,
+     "control": 32,
+     "stamina": 38,
+     "role": "RP",
+     "age": 30,
+     "durability": 61,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "오시현",
+     "stuff": 48,
+     "control": 40,
+     "stamina": 43,
+     "role": "RP",
+     "age": 27,
+     "durability": 54,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "투심"
+     ]
+    },
+    {
+     "name": "구준혁",
+     "stuff": 46,
+     "control": 51,
+     "stamina": 49,
+     "role": "RP",
+     "age": 22,
+     "durability": 50,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "투심",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "고석진",
+     "stuff": 49,
+     "control": 43,
+     "stamina": 44,
+     "role": "RP",
+     "age": 28,
+     "durability": 48,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "싱커"
+     ]
+    },
+    {
+     "name": "천윤우",
+     "stuff": 48,
+     "control": 35,
+     "stamina": 49,
+     "role": "RP",
+     "age": 26,
+     "durability": 44,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "포크볼",
+      "투심"
+     ]
+    },
+    {
+     "name": "구민호",
+     "stuff": 40,
+     "control": 45,
+     "stamina": 55,
+     "role": "RP",
+     "age": 26,
+     "durability": 69,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "정세준",
+     "stuff": 36,
+     "control": 33,
+     "stamina": 59,
+     "role": "RP",
+     "age": 20,
+     "durability": 30,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "싱커",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "허상우",
+     "stuff": 47,
+     "control": 53,
+     "stamina": 52,
+     "role": "RP",
+     "age": 19,
+     "durability": 90,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브"
+     ]
+    },
+    {
+     "name": "손동현",
+     "stuff": 41,
+     "control": 47,
+     "stamina": 55,
+     "role": "RP",
+     "age": 30,
+     "durability": 47,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "스플리터"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "청주 레인저스",
+  "short": "레인저스",
+  "color": "#8D6E63",
+  "rotation": [
+   {
+    "name": "조상우",
+    "stuff": 56,
+    "control": 57,
+    "stamina": 55,
+    "role": "SP",
+    "age": 27,
+    "durability": 39,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커터",
+     "투심"
+    ]
+   },
+   {
+    "name": "하준혁",
+    "stuff": 57,
+    "control": 51,
+    "stamina": 58,
+    "role": "SP",
+    "age": 24,
+    "durability": 52,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "포크볼",
+     "투심"
+    ]
+   },
+   {
+    "name": "송동혁",
+    "stuff": 58,
+    "control": 50,
+    "stamina": 46,
+    "role": "SP",
+    "age": 30,
+    "durability": 54,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "포크볼",
+     "커터",
+     "싱커"
+    ]
+   },
+   {
+    "name": "홍승현",
+    "stuff": 48,
+    "control": 56,
+    "stamina": 60,
+    "role": "SP",
+    "age": 33,
+    "durability": 43,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "포크볼",
+     "싱커"
+    ]
+   },
+   {
+    "name": "윤수호",
+    "stuff": 44,
+    "control": 46,
+    "stamina": 52,
+    "role": "SP",
+    "age": 32,
+    "durability": 59,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "커브",
+     "포크볼",
+     "스플리터"
+    ]
+   }
+  ],
+  "lineup": [
+   {
+    "name": "심태민",
+    "position": "CF",
+    "contact": 59,
+    "power": 41,
+    "eye": 57,
+    "speed": 59,
+    "age": 27,
+    "durability": 48,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 44
+   },
+   {
+    "name": "노현수",
+    "position": "2B",
+    "contact": 57,
+    "power": 40,
+    "eye": 53,
+    "speed": 71,
+    "age": 25,
+    "durability": 47,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 59
+   },
+   {
+    "name": "심은찬",
+    "position": "RF",
+    "contact": 60,
+    "power": 65,
+    "eye": 58,
+    "speed": 50,
+    "age": 35,
+    "durability": 32,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 49
+   },
+   {
+    "name": "하태경",
+    "position": "1B",
+    "contact": 51,
+    "power": 81,
+    "eye": 52,
+    "speed": 39,
+    "age": 33,
+    "durability": 80,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 46
+   },
+   {
+    "name": "정민혁",
+    "position": "3B",
+    "contact": 55,
+    "power": 62,
+    "eye": 44,
+    "speed": 39,
+    "age": 33,
+    "durability": 46,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 57
+   },
+   {
+    "name": "전유찬",
+    "position": "LF",
+    "contact": 54,
+    "power": 47,
+    "eye": 48,
+    "speed": 48,
+    "age": 27,
+    "durability": 45,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 47
+   },
+   {
+    "name": "노유준",
+    "position": "DH",
+    "contact": 45,
+    "power": 53,
+    "eye": 55,
+    "speed": 39,
+    "age": 31,
+    "durability": 40,
+    "throws": "L",
+    "bats": "L",
+    "fielding": 29
+   },
+   {
+    "name": "오강민",
+    "position": "C",
+    "contact": 45,
+    "power": 42,
+    "eye": 53,
+    "speed": 35,
+    "age": 23,
+    "durability": 51,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 45
+   },
+   {
+    "name": "손태윤",
+    "position": "SS",
+    "contact": 49,
+    "power": 48,
+    "eye": 55,
+    "speed": 65,
+    "age": 33,
+    "durability": 51,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 69
+   }
+  ],
+  "bullpen": [
+   {
+    "name": "강태민",
+    "stuff": 46,
+    "control": 49,
+    "stamina": 38,
+    "role": "RP",
+    "age": 26,
+    "durability": 57,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브",
+     "커터"
+    ]
+   },
+   {
+    "name": "정준영",
+    "stuff": 52,
+    "control": 54,
+    "stamina": 48,
+    "role": "RP",
+    "age": 32,
+    "durability": 49,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브"
+    ]
+   },
+   {
+    "name": "진강민",
+    "stuff": 53,
+    "control": 45,
+    "stamina": 55,
+    "role": "RP",
+    "age": 37,
+    "durability": 21,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커터"
+    ]
+   },
+   {
+    "name": "전우빈",
+    "stuff": 41,
+    "control": 46,
+    "stamina": 55,
+    "role": "RP",
+    "age": 32,
+    "durability": 36,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커터"
+    ]
+   },
+   {
+    "name": "차태경",
+    "stuff": 47,
+    "control": 52,
+    "stamina": 64,
+    "role": "RP",
+    "age": 27,
+    "durability": 47,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "슬라이더"
+    ]
+   },
+   {
+    "name": "원서진",
+    "stuff": 47,
+    "control": 52,
+    "stamina": 51,
+    "role": "RP",
+    "age": 28,
+    "durability": 51,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커터"
+    ]
+   },
+   {
+    "name": "노승우",
+    "stuff": 58,
+    "control": 56,
+    "stamina": 43,
+    "role": "CL",
+    "age": 28,
+    "durability": 57,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브"
+    ]
+   },
+   {
+    "name": "백성민",
+    "stuff": 48,
+    "control": 47,
+    "stamina": 50,
+    "role": "RP",
+    "age": 32,
+    "durability": 31,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "커브"
+    ]
+   },
+   {
+    "name": "차시원",
+    "stuff": 53,
+    "control": 38,
+    "stamina": 54,
+    "role": "RP",
+    "age": 28,
+    "durability": 53,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "커브"
+    ]
+   }
+  ],
+  "bench": [
+   {
+    "name": "구도훈",
+    "position": "C",
+    "contact": 46,
+    "power": 38,
+    "eye": 44,
+    "speed": 32,
+    "age": 24,
+    "durability": 29,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 51
+   },
+   {
+    "name": "서수호",
+    "position": "2B",
+    "contact": 56,
+    "power": 38,
+    "eye": 48,
+    "speed": 62,
+    "age": 26,
+    "durability": 71,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 52
+   },
+   {
+    "name": "남재민",
+    "position": "3B",
+    "contact": 52,
+    "power": 51,
+    "eye": 52,
+    "speed": 49,
+    "age": 23,
+    "durability": 59,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 47
+   },
+   {
+    "name": "홍현수",
+    "position": "CF",
+    "contact": 50,
+    "power": 42,
+    "eye": 49,
+    "speed": 71,
+    "age": 25,
+    "durability": 23,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 65
+   },
+   {
+    "name": "류승민",
+    "position": "LF",
+    "contact": 55,
+    "power": 56,
+    "eye": 51,
+    "speed": 39,
+    "age": 27,
+    "durability": 32,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 41
+   }
+  ],
+  "farm": {
+   "batters": [
+    {
+     "name": "천동혁",
+     "position": "C",
+     "contact": 47,
+     "power": 40,
+     "eye": 35,
+     "speed": 50,
+     "age": 20,
+     "durability": 54,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 63
+    },
+    {
+     "name": "진정민",
+     "position": "C",
+     "contact": 43,
+     "power": 30,
+     "eye": 45,
+     "speed": 35,
+     "age": 19,
+     "durability": 52,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 46
+    },
+    {
+     "name": "주주환",
+     "position": "C",
+     "contact": 39,
+     "power": 30,
+     "eye": 26,
+     "speed": 20,
+     "age": 26,
+     "durability": 61,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 56
+    },
+    {
+     "name": "송인호",
+     "position": "C",
+     "contact": 35,
+     "power": 35,
+     "eye": 37,
+     "speed": 33,
+     "age": 21,
+     "durability": 45,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 54
+    },
+    {
+     "name": "민승민",
+     "position": "2B",
+     "contact": 52,
+     "power": 21,
+     "eye": 52,
+     "speed": 64,
+     "age": 22,
+     "durability": 33,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 45
+    },
+    {
+     "name": "유승민",
+     "position": "3B",
+     "contact": 38,
+     "power": 50,
+     "eye": 48,
+     "speed": 43,
+     "age": 23,
+     "durability": 63,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 66
+    },
+    {
+     "name": "전은우",
+     "position": "SS",
+     "contact": 43,
+     "power": 38,
+     "eye": 28,
+     "speed": 61,
+     "age": 19,
+     "durability": 48,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 51
+    },
+    {
+     "name": "공준혁",
+     "position": "1B",
+     "contact": 49,
+     "power": 45,
+     "eye": 47,
+     "speed": 38,
+     "age": 33,
+     "durability": 77,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 49
+    },
+    {
+     "name": "채인호",
+     "position": "2B",
+     "contact": 65,
+     "power": 32,
+     "eye": 53,
+     "speed": 64,
+     "age": 25,
+     "durability": 40,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 65
+    },
+    {
+     "name": "조기현",
+     "position": "3B",
+     "contact": 46,
+     "power": 45,
+     "eye": 53,
+     "speed": 40,
+     "age": 31,
+     "durability": 56,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 49
+    },
+    {
+     "name": "채지호",
+     "position": "SS",
+     "contact": 55,
+     "power": 38,
+     "eye": 43,
+     "speed": 59,
+     "age": 24,
+     "durability": 24,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 57
+    },
+    {
+     "name": "민민혁",
+     "position": "1B",
+     "contact": 51,
+     "power": 52,
+     "eye": 55,
+     "speed": 26,
+     "age": 24,
+     "durability": 30,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 50
+    },
+    {
+     "name": "김민준",
+     "position": "2B",
+     "contact": 51,
+     "power": 37,
+     "eye": 41,
+     "speed": 55,
+     "age": 19,
+     "durability": 45,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 67
+    },
+    {
+     "name": "류지후",
+     "position": "CF",
+     "contact": 48,
+     "power": 41,
+     "eye": 44,
+     "speed": 62,
+     "age": 24,
+     "durability": 35,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 50
+    },
+    {
+     "name": "전기현",
+     "position": "LF",
+     "contact": 50,
+     "power": 48,
+     "eye": 44,
+     "speed": 54,
+     "age": 26,
+     "durability": 32,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 49
+    },
+    {
+     "name": "류동혁",
+     "position": "RF",
+     "contact": 56,
+     "power": 54,
+     "eye": 47,
+     "speed": 51,
+     "age": 31,
+     "durability": 64,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 50
+    },
+    {
+     "name": "문재민",
+     "position": "CF",
+     "contact": 63,
+     "power": 41,
+     "eye": 36,
+     "speed": 63,
+     "age": 27,
+     "durability": 67,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 70
+    },
+    {
+     "name": "허형준",
+     "position": "LF",
+     "contact": 52,
+     "power": 60,
+     "eye": 46,
+     "speed": 68,
+     "age": 24,
+     "durability": 56,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 39
+    },
+    {
+     "name": "엄한결",
+     "position": "RF",
+     "contact": 44,
+     "power": 58,
+     "eye": 52,
+     "speed": 57,
+     "age": 31,
+     "durability": 72,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 50
+    }
+   ],
+   "pitchers": [
+    {
+     "name": "정준서",
+     "stuff": 43,
+     "control": 56,
+     "stamina": 72,
+     "role": "SP",
+     "age": 30,
+     "durability": 62,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "투심"
+     ]
+    },
+    {
+     "name": "고우빈",
+     "stuff": 44,
+     "control": 46,
+     "stamina": 59,
+     "role": "SP",
+     "age": 26,
+     "durability": 46,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커터",
+      "투심",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "진영준",
+     "stuff": 57,
+     "control": 55,
+     "stamina": 58,
+     "role": "SP",
+     "age": 25,
+     "durability": 64,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "투심",
+      "싱커"
+     ]
+    },
+    {
+     "name": "지형준",
+     "stuff": 42,
+     "control": 50,
+     "stamina": 57,
+     "role": "SP",
+     "age": 30,
+     "durability": 50,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "투심",
+      "싱커"
+     ]
+    },
+    {
+     "name": "공시윤",
+     "stuff": 52,
+     "control": 45,
+     "stamina": 60,
+     "role": "SP",
+     "age": 23,
+     "durability": 61,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "투심",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "곽인호",
+     "stuff": 39,
+     "control": 45,
+     "stamina": 48,
+     "role": "SP",
+     "age": 27,
+     "durability": 35,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "채도윤",
+     "stuff": 52,
+     "control": 51,
+     "stamina": 43,
+     "role": "SP",
+     "age": 26,
+     "durability": 55,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "싱커"
+     ]
+    },
+    {
+     "name": "고태현",
+     "stuff": 50,
+     "control": 51,
+     "stamina": 30,
+     "role": "RP",
+     "age": 22,
+     "durability": 41,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "싱커"
+     ]
+    },
+    {
+     "name": "안태양",
+     "stuff": 58,
+     "control": 37,
+     "stamina": 59,
+     "role": "RP",
+     "age": 31,
+     "durability": 29,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커터"
+     ]
+    },
+    {
+     "name": "진예준",
+     "stuff": 43,
+     "control": 39,
+     "stamina": 56,
+     "role": "RP",
+     "age": 22,
+     "durability": 56,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "커터"
+     ]
+    },
+    {
+     "name": "이기현",
+     "stuff": 42,
+     "control": 31,
+     "stamina": 55,
+     "role": "RP",
+     "age": 19,
+     "durability": 23,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "싱커"
+     ]
+    },
+    {
+     "name": "장동혁",
+     "stuff": 37,
+     "control": 33,
+     "stamina": 49,
+     "role": "RP",
+     "age": 21,
+     "durability": 35,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더"
+     ]
+    },
+    {
+     "name": "지승민",
+     "stuff": 47,
+     "control": 32,
+     "stamina": 49,
+     "role": "RP",
+     "age": 27,
+     "durability": 80,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커터",
+      "투심"
+     ]
+    },
+    {
+     "name": "진서진",
+     "stuff": 50,
+     "control": 37,
+     "stamina": 64,
+     "role": "RP",
+     "age": 29,
+     "durability": 27,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "엄정민",
+     "stuff": 48,
+     "control": 40,
+     "stamina": 46,
+     "role": "RP",
+     "age": 27,
+     "durability": 41,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "구현준",
+     "stuff": 47,
+     "control": 37,
+     "stamina": 40,
+     "role": "RP",
+     "age": 23,
+     "durability": 69,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "커터"
+     ]
+    },
+    {
+     "name": "남도훈",
+     "stuff": 49,
+     "control": 44,
+     "stamina": 51,
+     "role": "RP",
+     "age": 29,
+     "durability": 58,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "남지후",
+     "stuff": 51,
+     "control": 43,
+     "stamina": 41,
+     "role": "RP",
+     "age": 25,
+     "durability": 64,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "커터"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "제주 오션스",
+  "short": "오션스",
+  "color": "#0288D1",
+  "rotation": [
+   {
+    "name": "허도현",
+    "stuff": 57,
+    "control": 52,
+    "stamina": 63,
+    "role": "SP",
+    "age": 27,
+    "durability": 56,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "투심"
+    ]
+   },
+   {
+    "name": "신승현",
+    "stuff": 65,
+    "control": 61,
+    "stamina": 81,
+    "role": "SP",
+    "age": 32,
+    "durability": 34,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "포크볼",
+     "투심"
+    ]
+   },
+   {
+    "name": "허민혁",
+    "stuff": 41,
+    "control": 55,
+    "stamina": 54,
+    "role": "SP",
+    "age": 30,
+    "durability": 48,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "포크볼",
+     "싱커",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "진태양",
+    "stuff": 35,
+    "control": 36,
+    "stamina": 67,
+    "role": "SP",
+    "age": 33,
+    "durability": 44,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업",
+     "포크볼"
+    ]
+   },
+   {
+    "name": "김서준",
+    "stuff": 48,
+    "control": 45,
+    "stamina": 50,
+    "role": "SP",
+    "age": 34,
+    "durability": 55,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커브"
+    ]
+   }
+  ],
+  "lineup": [
+   {
+    "name": "장은찬",
+    "position": "CF",
+    "contact": 61,
+    "power": 40,
+    "eye": 62,
+    "speed": 68,
+    "age": 31,
+    "durability": 37,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 59
+   },
+   {
+    "name": "박민재",
+    "position": "2B",
+    "contact": 58,
+    "power": 33,
+    "eye": 58,
+    "speed": 64,
+    "age": 30,
+    "durability": 29,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 58
+   },
+   {
+    "name": "성재민",
+    "position": "RF",
+    "contact": 60,
+    "power": 46,
+    "eye": 57,
+    "speed": 51,
+    "age": 25,
+    "durability": 68,
+    "throws": "L",
+    "bats": "L",
+    "fielding": 47
+   },
+   {
+    "name": "오동현",
+    "position": "1B",
+    "contact": 49,
+    "power": 74,
+    "eye": 53,
+    "speed": 35,
+    "age": 27,
+    "durability": 39,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 46
+   },
+   {
+    "name": "이연우",
+    "position": "3B",
+    "contact": 55,
+    "power": 67,
+    "eye": 41,
+    "speed": 40,
+    "age": 19,
+    "durability": 48,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 52
+   },
+   {
+    "name": "방은우",
+    "position": "LF",
+    "contact": 51,
+    "power": 54,
+    "eye": 42,
+    "speed": 50,
+    "age": 28,
+    "durability": 68,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 34
+   },
+   {
+    "name": "김예준",
+    "position": "DH",
+    "contact": 50,
+    "power": 59,
+    "eye": 44,
+    "speed": 34,
+    "age": 31,
+    "durability": 42,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 40
+   },
+   {
+    "name": "안정우",
+    "position": "C",
+    "contact": 49,
+    "power": 45,
+    "eye": 40,
+    "speed": 20,
+    "age": 27,
+    "durability": 20,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 53
+   },
+   {
+    "name": "허태민",
+    "position": "SS",
+    "contact": 45,
+    "power": 28,
+    "eye": 50,
+    "speed": 74,
+    "age": 29,
+    "durability": 29,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 54
+   }
+  ],
+  "bullpen": [
+   {
+    "name": "김은찬",
+    "stuff": 53,
+    "control": 48,
+    "stamina": 39,
+    "role": "RP",
+    "age": 32,
+    "durability": 39,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "싱커"
+    ]
+   },
+   {
+    "name": "이주원",
+    "stuff": 44,
+    "control": 40,
+    "stamina": 56,
+    "role": "RP",
+    "age": 35,
+    "durability": 45,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브"
+    ]
+   },
+   {
+    "name": "노동현",
+    "stuff": 52,
+    "control": 41,
+    "stamina": 43,
+    "role": "RP",
+    "age": 28,
+    "durability": 70,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커터"
+    ]
+   },
+   {
+    "name": "조승현",
+    "stuff": 43,
+    "control": 43,
+    "stamina": 51,
+    "role": "RP",
+    "age": 28,
+    "durability": 65,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커터",
+     "투심"
+    ]
+   },
+   {
+    "name": "노현우",
+    "stuff": 48,
+    "control": 50,
+    "stamina": 40,
+    "role": "RP",
+    "age": 29,
+    "durability": 49,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커터"
+    ]
+   },
+   {
+    "name": "현시원",
+    "stuff": 35,
+    "control": 51,
+    "stamina": 64,
+    "role": "RP",
+    "age": 30,
+    "durability": 31,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "체인지업",
+     "커터"
+    ]
+   },
+   {
+    "name": "하도현",
+    "stuff": 48,
+    "control": 43,
+    "stamina": 51,
+    "role": "CL",
+    "age": 26,
+    "durability": 67,
+    "throws": "L",
+    "repertoire": [
+     "직구",
+     "스플리터"
+    ]
+   },
+   {
+    "name": "조준우",
+    "stuff": 41,
+    "control": 44,
+    "stamina": 44,
+    "role": "RP",
+    "age": 29,
+    "durability": 43,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "체인지업"
+    ]
+   },
+   {
+    "name": "지태경",
+    "stuff": 49,
+    "control": 37,
+    "stamina": 52,
+    "role": "RP",
+    "age": 27,
+    "durability": 80,
+    "throws": "R",
+    "repertoire": [
+     "직구",
+     "투심"
+    ]
+   }
+  ],
+  "bench": [
+   {
+    "name": "장동현",
+    "position": "C",
+    "contact": 35,
+    "power": 41,
+    "eye": 39,
+    "speed": 20,
+    "age": 29,
+    "durability": 40,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 40
+   },
+   {
+    "name": "엄태경",
+    "position": "2B",
+    "contact": 47,
+    "power": 35,
+    "eye": 47,
+    "speed": 55,
+    "age": 30,
+    "durability": 47,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 64
+   },
+   {
+    "name": "나은우",
+    "position": "3B",
+    "contact": 44,
+    "power": 60,
+    "eye": 48,
+    "speed": 48,
+    "age": 22,
+    "durability": 43,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 47
+   },
+   {
+    "name": "곽민성",
+    "position": "CF",
+    "contact": 54,
+    "power": 43,
+    "eye": 56,
+    "speed": 62,
+    "age": 36,
+    "durability": 49,
+    "throws": "R",
+    "bats": "L",
+    "fielding": 41
+   },
+   {
+    "name": "심동혁",
+    "position": "LF",
+    "contact": 49,
+    "power": 54,
+    "eye": 41,
+    "speed": 51,
+    "age": 28,
+    "durability": 45,
+    "throws": "L",
+    "bats": "L",
+    "fielding": 54
+   }
+  ],
+  "farm": {
+   "batters": [
+    {
+     "name": "민동혁",
+     "position": "C",
+     "contact": 44,
+     "power": 29,
+     "eye": 47,
+     "speed": 24,
+     "age": 27,
+     "durability": 49,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 58
+    },
+    {
+     "name": "최지후",
+     "position": "C",
+     "contact": 41,
+     "power": 36,
+     "eye": 24,
+     "speed": 30,
+     "age": 26,
+     "durability": 59,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 49
+    },
+    {
+     "name": "김주환",
+     "position": "C",
+     "contact": 37,
+     "power": 36,
+     "eye": 37,
+     "speed": 27,
+     "age": 27,
+     "durability": 28,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 62
+    },
+    {
+     "name": "서주환",
+     "position": "C",
+     "contact": 44,
+     "power": 38,
+     "eye": 37,
+     "speed": 28,
+     "age": 29,
+     "durability": 46,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 43
+    },
+    {
+     "name": "문승호",
+     "position": "2B",
+     "contact": 50,
+     "power": 34,
+     "eye": 38,
+     "speed": 52,
+     "age": 28,
+     "durability": 34,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 55
+    },
+    {
+     "name": "권지호",
+     "position": "3B",
+     "contact": 44,
+     "power": 39,
+     "eye": 31,
+     "speed": 54,
+     "age": 24,
+     "durability": 69,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 35
+    },
+    {
+     "name": "엄태민",
+     "position": "SS",
+     "contact": 55,
+     "power": 37,
+     "eye": 50,
+     "speed": 68,
+     "age": 27,
+     "durability": 54,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 59
+    },
+    {
+     "name": "방준혁",
+     "position": "1B",
+     "contact": 51,
+     "power": 44,
+     "eye": 48,
+     "speed": 22,
+     "age": 33,
+     "durability": 45,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 53
+    },
+    {
+     "name": "조시우",
+     "position": "2B",
+     "contact": 50,
+     "power": 31,
+     "eye": 42,
+     "speed": 53,
+     "age": 28,
+     "durability": 70,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 54
+    },
+    {
+     "name": "백시우",
+     "position": "3B",
+     "contact": 40,
+     "power": 39,
+     "eye": 43,
+     "speed": 45,
+     "age": 23,
+     "durability": 51,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 58
+    },
+    {
+     "name": "류정민",
+     "position": "SS",
+     "contact": 49,
+     "power": 39,
+     "eye": 48,
+     "speed": 63,
+     "age": 25,
+     "durability": 63,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 46
+    },
+    {
+     "name": "박윤우",
+     "position": "1B",
+     "contact": 45,
+     "power": 58,
+     "eye": 33,
+     "speed": 27,
+     "age": 34,
+     "durability": 40,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 37
+    },
+    {
+     "name": "최서준",
+     "position": "2B",
+     "contact": 42,
+     "power": 28,
+     "eye": 59,
+     "speed": 62,
+     "age": 31,
+     "durability": 44,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 56
+    },
+    {
+     "name": "남지원",
+     "position": "CF",
+     "contact": 38,
+     "power": 31,
+     "eye": 51,
+     "speed": 63,
+     "age": 28,
+     "durability": 32,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 57
+    },
+    {
+     "name": "송승호",
+     "position": "LF",
+     "contact": 47,
+     "power": 55,
+     "eye": 38,
+     "speed": 41,
+     "age": 24,
+     "durability": 61,
+     "throws": "R",
+     "bats": "S",
+     "fielding": 37
+    },
+    {
+     "name": "유성현",
+     "position": "RF",
+     "contact": 55,
+     "power": 46,
+     "eye": 49,
+     "speed": 43,
+     "age": 30,
+     "durability": 75,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 53
+    },
+    {
+     "name": "권민성",
+     "position": "CF",
+     "contact": 51,
+     "power": 40,
+     "eye": 33,
+     "speed": 57,
+     "age": 27,
+     "durability": 41,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 50
+    },
+    {
+     "name": "윤재민",
+     "position": "LF",
+     "contact": 46,
+     "power": 55,
+     "eye": 39,
+     "speed": 42,
+     "age": 26,
+     "durability": 47,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 35
+    },
+    {
+     "name": "정동혁",
+     "position": "RF",
+     "contact": 51,
+     "power": 49,
+     "eye": 50,
+     "speed": 62,
+     "age": 27,
+     "durability": 76,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 42
+    }
+   ],
+   "pitchers": [
+    {
+     "name": "김형준",
+     "stuff": 49,
+     "control": 37,
+     "stamina": 52,
+     "role": "SP",
+     "age": 33,
+     "durability": 54,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ]
+    },
+    {
+     "name": "하현수",
+     "stuff": 42,
+     "control": 47,
+     "stamina": 48,
+     "role": "SP",
+     "age": 29,
+     "durability": 37,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커터"
+     ]
+    },
+    {
+     "name": "성석진",
+     "stuff": 43,
+     "control": 34,
+     "stamina": 52,
+     "role": "SP",
+     "age": 31,
+     "durability": 43,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브",
+      "포크볼"
+     ]
+    },
+    {
+     "name": "성성민",
+     "stuff": 51,
+     "control": 28,
+     "stamina": 47,
+     "role": "SP",
+     "age": 25,
+     "durability": 41,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "투심",
+      "싱커"
+     ]
+    },
+    {
+     "name": "송석진",
+     "stuff": 31,
+     "control": 45,
+     "stamina": 66,
+     "role": "SP",
+     "age": 34,
+     "durability": 49,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "커터",
+      "투심"
+     ]
+    },
+    {
+     "name": "안재원",
+     "stuff": 43,
+     "control": 38,
+     "stamina": 49,
+     "role": "SP",
+     "age": 19,
+     "durability": 48,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "포크볼",
+      "투심"
+     ]
+    },
+    {
+     "name": "신인호",
+     "stuff": 50,
+     "control": 34,
+     "stamina": 48,
+     "role": "SP",
+     "age": 28,
+     "durability": 69,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "포크볼",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "윤인호",
+     "stuff": 48,
+     "control": 52,
+     "stamina": 51,
+     "role": "RP",
+     "age": 32,
+     "durability": 46,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브"
+     ]
+    },
+    {
+     "name": "엄시현",
+     "stuff": 40,
+     "control": 45,
+     "stamina": 44,
+     "role": "RP",
+     "age": 22,
+     "durability": 47,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브"
+     ]
+    },
+    {
+     "name": "백승현",
+     "stuff": 33,
+     "control": 43,
+     "stamina": 51,
+     "role": "RP",
+     "age": 22,
+     "durability": 59,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "커터"
+     ]
+    },
+    {
+     "name": "손상우",
+     "stuff": 49,
+     "control": 38,
+     "stamina": 43,
+     "role": "RP",
+     "age": 27,
+     "durability": 56,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "싱커"
+     ]
+    },
+    {
+     "name": "서세준",
+     "stuff": 42,
+     "control": 45,
+     "stamina": 64,
+     "role": "RP",
+     "age": 23,
+     "durability": 50,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "스플리터"
+     ]
+    },
+    {
+     "name": "장주원",
+     "stuff": 46,
+     "control": 48,
+     "stamina": 45,
+     "role": "RP",
+     "age": 21,
+     "durability": 54,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브"
+     ]
+    },
+    {
+     "name": "황준영",
+     "stuff": 40,
+     "control": 40,
+     "stamina": 51,
+     "role": "RP",
+     "age": 27,
+     "durability": 74,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "싱커"
+     ]
+    },
+    {
+     "name": "전태양",
+     "stuff": 42,
+     "control": 39,
+     "stamina": 49,
+     "role": "RP",
+     "age": 24,
+     "durability": 49,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브"
+     ]
+    },
+    {
+     "name": "강유준",
+     "stuff": 49,
+     "control": 49,
+     "stamina": 51,
+     "role": "RP",
+     "age": 27,
+     "durability": 42,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더"
+     ]
+    },
+    {
+     "name": "우현준",
+     "stuff": 43,
+     "control": 34,
+     "stamina": 43,
+     "role": "RP",
+     "age": 25,
+     "durability": 58,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "투심"
+     ]
+    },
+    {
+     "name": "천도현",
+     "stuff": 48,
+     "control": 27,
+     "stamina": 63,
+     "role": "RP",
+     "age": 20,
+     "durability": 55,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "포크볼"
+     ]
+    }
+   ]
+  }
+ }
 ]

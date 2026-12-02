@@ -1,38 +1,312 @@
-"""팀: 라인업과 투수, 타순 관리."""
+"""팀: 1군 28명(주전 9, 벤치 5, 선발 5, 불펜 9)과 2군, 그날의 라인업·타순 관리."""
 
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 from .player import Batter, Pitcher
 
+ROSTER_SIZE = 28  # KBO 1군 등록 인원
+GAME_DAY_SIZE = 26  # 경기당 출장 가능 인원
+REST_AT = 12  # 타자 피로가 이만큼 쌓이면 휴식 (포수는 경기당 2씩 쌓임). 시즌 체력이 낮으면 더 자주 쉰다
+MAX_RESTS_PER_DAY = 2
 
-@dataclass
+# ---- 시즌 체력 ----
+BATTER_DRAIN = 0.25  # 타자가 한 경기 뛰면 줄어드는 시즌 체력 (나이·내구력 배율 적용)
+CATCHER_DRAIN_MULT = 1.6
+BATTER_REST_RECOVERY = 1.5  # 타자가 하루 쉬면 회복하는 양
+PITCHER_DAILY_RECOVERY = 0.12  # 투수가 하루에 회복하는 양
+SKIP_AT = 60  # 선발의 시즌 체력이 이 아래면 로테이션을 한 번 거른다
+SKIP_DAYS = 5  # 거를 때 쉬는 일수
+SKIP_DAILY_RECOVERY = 0.8  # 거르고 쉬는 동안 하루에 추가로 회복하는 양
+FARM_DAILY_RECOVERY = 1.2  # 2군에서 하루에 회복하는 시즌 체력
+
+# ---- 이동 ----
+# 어제와 다른 구장에서 경기하는 날(시리즈 첫 경기)은 밤사이 이동하느라 덜 쉰다
+TRAVEL_RECOVERY = 0.6  # 이동일의 회복량 배율 (투수의 경기 피로·시즌 체력, 쉬는 타자의 시즌 체력)
+TRAVEL_DRAIN = 1.3  # 이동일에 출장한 타자의 시즌 체력 소모 배율
+
+# ---- 불펜 분류 ----
+WIN_GROUP_SIZE = 4  # 승리조 인원 (마무리 제외). 나머지 중간계투는 추격조
+
+OUTFIELD = ("LF", "CF", "RF")
+
+
+@dataclass(eq=False)
 class Team:
-    name: str
-    short: str
-    lineup: list[Batter]
-    pitcher: Pitcher
+    name: str  # 예: 서울 호크스
+    short: str  # 예: 호크스 (스코어 표기용)
+    color: str  # 내부용 팀 컬러 (UI 강조색)
+    lineup: list[Batter]  # 오늘 타순 (경기 중 대타로 바뀔 수 있음)
+    rotation: list[Pitcher]
+    bullpen: list[Pitcher]
+    bench: list[Batter] = field(default_factory=list)
+    farm_batters: list[Batter] = field(default_factory=list)  # 2군
+    farm_pitchers: list[Pitcher] = field(default_factory=list)
+    starters: list[Batter] = field(init=False)  # 타순별 주전 9명
+    slot_positions: list[str] = field(init=False)  # 타순별 수비 위치 (선수가 바뀌어도 고정)
+    bench_today: list[Batter] = field(init=False)  # 오늘 아직 안 나온 벤치
+    pitcher: Pitcher = field(init=False)  # 지금 마운드에 있는 투수
     order_idx: int = field(default=0, repr=False)
+    rotation_order: list[Pitcher] = field(init=False, repr=False)  # 다음 등판 순서
+    skips: int = field(default=0, repr=False)  # 로테이션을 거른 횟수
+    spot_starts: int = field(default=0, repr=False)  # 대체 선발이 나선 횟수
+    location: "Team | None" = field(default=None, repr=False)  # 지금 머무는 구장의 홈 팀 (None이면 자기 홈)
+    traveled_today: bool = field(default=False, repr=False)  # 오늘 경기를 위해 이동했는지
+    travel_days: int = field(default=0, repr=False)
+    # 접전이 아닐 때 불펜을 고르는 기준 (값이 큰 투수부터). None이면 시즌 체력이 많이 남은 순서
+    reliever_key: "Callable[[Pitcher], object] | None" = field(default=None, repr=False)
+
+    def __post_init__(self) -> None:
+        self.pitcher = self.rotation[0]
+        self.starters = list(self.lineup)
+        self.slot_positions = [b.position for b in self.starters]
+        self.bench_today = list(self.bench)
+        self.rotation_order = list(self.rotation)
+        self._initial = (
+            list(self.starters), list(self.bench), list(self.rotation), list(self.bullpen),
+            list(self.farm_batters), list(self.farm_pitchers),
+            {p: p.role for p in self.org_pitchers},
+        )
+
+    def reset_season(self) -> None:
+        """시즌 시작 상태로: 1군·2군 명단과 체력·피로 초기화."""
+        starters, bench, rotation, bullpen, farm_b, farm_p, roles = self._initial
+        self.starters, self.bench = list(starters), list(bench)
+        self.rotation, self.bullpen = list(rotation), list(bullpen)
+        self.farm_batters, self.farm_pitchers = list(farm_b), list(farm_p)
+        self.lineup = list(self.starters)
+        self.bench_today = list(self.bench)
+        self.rotation_order = list(self.rotation)
+        self.skips = self.spot_starts = self.travel_days = 0
+        self.location, self.traveled_today = None, False
+        for b in self.org_batters:
+            b.energy, b.fatigue, b.out_until, b.resting = 100.0, 0, 0, False
+        for p in self.org_pitchers:
+            p.role = roles[p]
+            p.energy, p.tired, p.skip_days, p.spot, p.out_until, p.resting = 100.0, 0.0, 0, False, 0, False
+
+    # ---------- 명단 ----------
+
+    @property
+    def all_pitchers(self) -> list[Pitcher]:
+        """1군 투수."""
+        return self.rotation + self.bullpen
+
+    @property
+    def batters(self) -> list[Batter]:
+        """1군 타자."""
+        return self.starters + self.bench
+
+    @property
+    def org_batters(self) -> list[Batter]:
+        """구단 소속 타자 전원 (1군 + 2군)."""
+        return self.batters + self.farm_batters
+
+    @property
+    def org_pitchers(self) -> list[Pitcher]:
+        return self.all_pitchers + self.farm_pitchers
+
+    @property
+    def roster_size(self) -> int:
+        return len(self.batters) + len(self.all_pitchers)
+
+    @property
+    def org_size(self) -> int:
+        return len(self.org_batters) + len(self.org_pitchers)
+
+    @property
+    def win_group(self) -> list[Pitcher]:
+        """승리조: 마무리를 뺀 불펜 중 기량이 좋은 투수들. 이기고 있거나 동점인 후반에 나선다."""
+        relievers = sorted((p for p in self.bullpen if p.role != "CL"), key=lambda p: -p.value)
+        return relievers[:WIN_GROUP_SIZE]
+
+    @property
+    def chase_group(self) -> list[Pitcher]:
+        """추격조: 지고 있거나 점수 차가 클 때 나서는 나머지 중간계투."""
+        win = self.win_group
+        return [p for p in self.bullpen if p.role != "CL" and p not in win]
+
+    def inactive_today(self) -> list[Pitcher]:
+        """출장 명단에서 빠지는 선수: 최근에 던진 선발부터 제외해 26명을 맞춘다."""
+        n = max(0, self.roster_size - GAME_DAY_SIZE)
+        return [p for p in reversed(self.rotation_order) if p is not self.pitcher][:n]
+
+    def game_day_roster(self) -> list[Batter | Pitcher]:
+        out = set(self.inactive_today())
+        return [x for x in self.batters + self.all_pitchers if x not in out]
+
+    # ---------- 1군·2군 이동 ----------
+
+    def slot_group(self, idx: int) -> str:
+        pos = self.slot_positions[idx]
+        return "C" if pos == "C" else "OF" if pos in OUTFIELD else "IF"
+
+    def swap_batter(self, down: Batter, up: Batter) -> None:
+        """down을 2군으로 내리고 up을 1군에 올린다. 같은 포지션 그룹끼리만."""
+        assert down.group == up.group
+        if down in self.starters:
+            self.starters[self.starters.index(down)] = up
+        else:
+            self.bench[self.bench.index(down)] = up
+        self.farm_batters.remove(up)
+        self.farm_batters.append(down)
+        up.fatigue = 0
+        self.reorder_batters()
+
+    def reorder_batters(self) -> None:
+        """자리마다 그 포지션이 주 포지션인 선수 중 기량이 가장 좋은 선수를 주전으로 세운다.
+
+        맞는 선수가 없는 자리와 지명타자 자리는 같은 포지션 그룹의 남은 선수 중 가장 좋은 선수가 맡는다.
+        """
+        players = self.starters + self.bench
+        starters: list[Batter | None] = [None] * len(self.starters)
+        for group in ("C", "IF", "OF"):
+            slots = [i for i in range(len(starters)) if self.slot_group(i) == group]
+            left = sorted((b for b in players if b.group == group), key=lambda b: -b.value)
+            for i in slots:
+                fit = next((b for b in left if b.position == self.slot_positions[i] != "DH"), None)
+                if fit:
+                    starters[i] = fit
+                    left.remove(fit)
+            for i in slots:
+                if starters[i] is None:
+                    starters[i] = left.pop(0)
+        self.starters = starters  # type: ignore[assignment]
+        self.bench = [b for b in players if b not in starters]
+
+    def swap_pitcher(self, down: Pitcher, up: Pitcher) -> None:
+        """down을 2군으로 내리고 up을 1군에 올린다. 선발은 선발끼리, 불펜은 불펜끼리."""
+        if down in self.rotation:
+            self.rotation[self.rotation.index(down)] = up
+            self.rotation_order[self.rotation_order.index(down)] = up
+        else:
+            self.bullpen[self.bullpen.index(down)] = up
+            if down.role == "CL":
+                down.role = "RP"
+        self.farm_pitchers.remove(up)
+        self.farm_pitchers.append(down)
+        down.tired, down.skip_days, down.spot = 0.0, 0, False
+        up.tired = 0.0
+        if not any(p.role == "CL" for p in self.bullpen):
+            max(self.bullpen, key=lambda p: p.value).role = "CL"  # 마무리가 내려가면 가장 좋은 불펜이 맡는다
+
+    def farm_day(self) -> None:
+        """2군 선수들의 하루: 1군보다 부담이 적어 시즌 체력을 빨리 회복한다. 경기 소모는 engine/farm.py."""
+        for x in self.farm_batters + self.farm_pitchers:
+            x.recover(FARM_DAILY_RECOVERY)
+        for p in self.farm_pitchers:
+            p.tired = max(0.0, p.tired - p.recovery)  # 2군 경기 등판 피로
+
+    # ---------- 경기 준비 ----------
 
     def next_batter(self) -> Batter:
         batter = self.lineup[self.order_idx]
         self.order_idx = (self.order_idx + 1) % len(self.lineup)
         return batter
 
-    def reset(self) -> None:
+    def travel_to(self, venue: "Team") -> None:
+        """오늘 경기 구장으로. 어제와 다른 구장이면 이동일이 된다."""
+        here = self.location or self
+        self.traveled_today = here is not venue
+        if self.traveled_today:
+            self.travel_days += 1
+        self.location = venue
+
+    def rest_day(self, scale: float = 1.0) -> None:
+        """하루가 지나 투수 전원의 피로와 시즌 체력이 회복된다. scale: 이동일이면 덜 회복."""
+        for p in self.all_pitchers:
+            p.tired = max(0.0, p.tired - p.recovery * scale)
+            p.recover(PITCHER_DAILY_RECOVERY * scale)
+            if p.skip_days > 0:
+                p.skip_days -= 1
+                p.recover(SKIP_DAILY_RECOVERY * scale)
+
+    def start_game(self) -> None:
+        """새 경기: 하루치 회복, 타순을 1번으로, 다음 선발 투수 등판."""
+        self.rest_day(TRAVEL_RECOVERY if self.traveled_today else 1.0)
         self.order_idx = 0
+        self._set_lineup()
+        self.pitcher = self._next_starter()
+
+    def _next_starter(self) -> Pitcher:
+        """등판 순서대로 준비된 선발을 고른다.
+
+        시즌 체력이 바닥난 선발은 한 턴 거르고 쉰다. 그러면 뒤 순번이 당겨지고,
+        준비된 선발이 아무도 없으면 불펜에서 대체 선발이 나선다.
+        """
+        for p in self.rotation_order:
+            if p.skip_days > 0:
+                continue
+            if p.energy < SKIP_AT:
+                p.skip_days = SKIP_DAYS
+                self.skips += 1
+                continue
+            if p.tired / p.max_pitches > 0.1:
+                continue
+            self.rotation_order.remove(p)
+            self.rotation_order.append(p)
+            return p
+        relievers = [p for p in self.bullpen if p.role != "CL"]
+        spot = max([p for p in relievers if p.rested] or relievers, key=lambda p: p.stamina)
+        spot.spot = True
+        self.spot_starts += 1
+        return spot
+
+    def _set_lineup(self) -> None:
+        """오늘 라인업: 피로가 쌓인 주전은 같은 포지션 그룹의 벤치 선수와 교대."""
+        bench = list(self.bench)
+        lineup: list[Batter] = []
+        rests = 0
+        recovery = BATTER_REST_RECOVERY * (TRAVEL_RECOVERY if self.traveled_today else 1.0)
+        drain = BATTER_DRAIN * (TRAVEL_DRAIN if self.traveled_today else 1.0)
+        for idx, starter in enumerate(self.starters):
+            pos = self.slot_positions[idx]
+            sub = None
+            rest_at = REST_AT * max(0.4, starter.energy / 100)  # 시즌 체력이 낮으면 더 자주 쉰다
+            if starter.fatigue >= rest_at and rests < MAX_RESTS_PER_DAY:
+                fits = [b for b in bench if pos == "DH" or b.group == starter.group]
+                sub = next((b for b in fits if b.position == pos), fits[0] if fits else None)
+            if sub:
+                bench.remove(sub)
+                self.bench.remove(sub)  # 다음엔 다른 벤치 선수 차례가 되도록 맨 뒤로
+                self.bench.append(sub)
+                rests += 1
+                starter.fatigue = 0
+                starter.recover(recovery)
+            player = sub or starter
+            catching = pos == "C"
+            player.fatigue += 2 if catching else 1
+            player.spend(drain * (CATCHER_DRAIN_MULT if catching else 1.0))
+            lineup.append(player)
+        for b in bench:
+            b.fatigue = 0
+            b.recover(recovery)
+        self.lineup = lineup
+        self.bench_today = bench
 
     @classmethod
     def from_dict(cls, d: dict) -> "Team":
+        farm = d.get("farm", {})
         return cls(
             name=d["name"],
             short=d["short"],
-            lineup=[Batter(**b) for b in d["lineup"]],
-            pitcher=Pitcher(**d["pitcher"]),
+            color=d.get("color", "#888888"),
+            lineup=[Batter(**b) for b in d["lineup"]],  # JSON의 lineup은 주전 9명
+            rotation=[Pitcher(**p) for p in d["rotation"]],
+            bullpen=[Pitcher(**p) for p in d["bullpen"]],
+            bench=[Batter(**b) for b in d.get("bench", [])],
+            farm_batters=[Batter(**b) for b in farm.get("batters", [])],
+            farm_pitchers=[Pitcher(**p) for p in farm.get("pitchers", [])],
         )
 
 
-def load_teams(path: str | Path) -> list[Team]:
+def load_teams(path: str | Path, count: int | None = None) -> list[Team]:
     with open(path, encoding="utf-8") as f:
-        return [Team.from_dict(t) for t in json.load(f)]
+        pool = json.load(f)
+    if count is not None:
+        if count > len(pool):
+            raise ValueError(f"팀 풀에 {len(pool)}개 팀뿐입니다 (요청 {count}개). tools/make_teams.py에 팀을 추가하세요.")
+        pool = pool[:count]
+    return [Team.from_dict(t) for t in pool]

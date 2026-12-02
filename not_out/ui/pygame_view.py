@@ -64,7 +64,7 @@ class GameView:
         self.new_game()
 
     def new_game(self) -> None:
-        away, home = load_teams(self.data_path)
+        away, home = load_teams(self.data_path, 2)
         self.game = Game(away, home, seed=self.seed)
         self.seed = None if self.seed is None else self.seed + 1
         self.feed: list[str] = list(self.game.log)
@@ -98,7 +98,7 @@ class GameView:
             ry = y + 14 + row * 42
             color = TEXT if active and not g.is_over else DIM
             if active and not g.is_over:
-                pygame.draw.circle(s, ACCENT, (32, ry + 14), 4)
+                pygame.draw.circle(s, pygame.Color(team.color), (32, ry + 14), 5)
             s.blit(self.f_big.render(team.name, True, color), (44, ry))
             st = g.stats[row]
             he = self.f_small.render(f"H {st.hits}  E {st.errors}", True, DIM)
@@ -123,7 +123,7 @@ class GameView:
         if not g.is_over:
             nb = g.batting.lineup[g.batting.order_idx]
             s.blit(self.f_small.render(f"타자  {nb.name} ({nb.position})", True, TEXT), (32, y + 80))
-            s.blit(self.f_small.render(f"투수  {g.fielding.pitcher.name}", True, TEXT), (32, y + 102))
+            s.blit(self.f_small.render(f"투수  {g.fielding.pitcher.name} ({g.pitching_lines[g.fielding.pitcher].pitches}구)", True, TEXT), (32, y + 102))
         else:
             for i, line in enumerate(_wrap(g.result_text, self.f_mid, 190)):
                 s.blit(self.f_mid.render(line, True, TEXT), (32, y + 80 + i * 22))

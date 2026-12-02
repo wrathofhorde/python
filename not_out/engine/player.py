@@ -1,21 +1,150 @@
-"""선수 능력치. 모든 능력치는 1~100, 50이 리그 평균."""
+"""선수 능력치. 모든 능력치는 1~100, 50이 리그 평균.
 
-from dataclasses import dataclass
+eq=False: 동명이인이 있어도 선수 객체 자체로 기록을 구분하기 위해
+객체 동일성으로 비교·해시한다.
+
+시즌 체력(energy)
+    100에서 시작해 출장할수록 줄고 쉬면 조금 회복한다. 줄어드는 속도는
+    나이와 내구력(durability)이 정한다. 나이가 많을수록 빨리 줄고,
+    내구력이 낮은 선수는 나이를 먹을수록 그 폭이 더 커진다.
+    85 아래로 내려가면 능력치가 떨어지기 시작한다.
+"""
+
+from dataclasses import dataclass, field
+
+MIN_ENERGY = 20.0
+PEAK_AGE = 27  # 이 나이까지는 나이로 인한 추가 소모가 없다
+AGE_SLOPE = 0.06  # 내구력 50 기준, 27세 이후 1살마다 소모 +6%
+CONDITION_FREE = 85  # 시즌 체력이 이 이상이면 능력치 저하 없음
+CONDITION_PENALTY = 0.2  # 그 아래로 1 내려갈 때마다 능력치 -0.2 (체력 50이면 -7)
 
 
-@dataclass
-class Batter:
+class _Body:
+    """나이·내구력·시즌 체력 공통 로직."""
+
+    age: int
+    durability: int
+    energy: float
+
+    @property
+    def drain_mult(self) -> float:
+        """시즌 체력 소모 배율. 1.0이 27세 이하·내구력 50인 선수."""
+        base = 1.15 - 0.3 * self.durability / 100  # 내구력 20 → 1.09, 80 → 0.91
+        slope = AGE_SLOPE * (1.5 - self.durability / 100)  # 내구력이 낮으면 나이 영향이 더 크다
+        young = -0.05 if self.age <= 23 else 0.0
+        return base * (1 + young + slope * max(0, self.age - PEAK_AGE))
+
+    @property
+    def condition_penalty(self) -> float:
+        """시즌 체력 저하로 깎이는 능력치."""
+        return max(0.0, CONDITION_FREE - self.energy) * CONDITION_PENALTY
+
+    def spend(self, amount: float) -> None:
+        self.energy = max(MIN_ENERGY, self.energy - amount * self.drain_mult)
+
+    def recover(self, amount: float) -> None:
+        self.energy = min(100.0, self.energy + amount / self.drain_mult)
+
+
+@dataclass(eq=False)
+class Batter(_Body):
     name: str
     position: str
     contact: int = 50  # 컨택: 안타 확률, 삼진 회피
     power: int = 50  # 파워: 장타·홈런
     eye: int = 50  # 선구안: 볼넷
     speed: int = 50  # 주력: 3루타, 추가 진루
+    age: int = 27
+    durability: int = 50  # 내구력: 시즌 체력이 얼마나 잘 버티는지
+    throws: str = "R"  # 던지는 손: R / L
+    bats: str = "R"  # 치는 타석: R / L / S(스위치)
+    fielding: int = 50  # 수비력: 낮을수록 실책이 잦다
+    energy: float = field(default=100.0, repr=False)  # 시즌 체력
+    # 연속 출장 피로. 쌓이면 벤치 선수에게 하루 맡기고 쉰다
+    fatigue: int = field(default=0, repr=False)
+    out_until: int = field(default=0, repr=False)  # 말소 후 다시 등록할 수 있는 날
+    resting: bool = field(default=False, repr=False)  # 휴식 차원에서 2군에 내려가 있는지
+
+    @property
+    def value(self) -> int:
+        """감독이 보는 기본 기량 (체력 상태와 무관)."""
+        return self.contact + self.power + self.eye
+
+    @property
+    def group(self) -> str:
+        """포지션 그룹: C 포수 / OF 외야수 / IF 내야수(지명타자 포함)."""
+        if self.position == "C":
+            return "C"
+        return "OF" if self.position in ("LF", "CF", "RF") else "IF"
+
+    def side_against(self, pitcher_throws: str) -> str:
+        """이 투수를 상대로 서는 타석. 스위치 히터는 항상 투수 손의 반대쪽."""
+        if self.bats == "S":
+            return "L" if pitcher_throws == "R" else "R"
+        return self.bats
+
+    @property
+    def hand_label(self) -> str:
+        """예: 우투좌타, 우투양타."""
+        t = "우" if self.throws == "R" else "좌"
+        return t + "투" + {"R": "우", "L": "좌", "S": "양"}[self.bats] + "타"
+
+    @property
+    def bat_rating(self) -> float:
+        return self.contact + self.power + self.eye - 3 * self.condition_penalty
 
 
-@dataclass
-class Pitcher:
+@dataclass(eq=False)
+class Pitcher(_Body):
     name: str
     stuff: int = 50  # 구위: 삼진, 피안타 억제
     control: int = 50  # 제구: 볼넷 억제
-    stamina: int = 50  # 체력: 이후 투수 교체 로직용
+    stamina: int = 50  # 체력: 한 경기에 던질 수 있는 공 개수를 결정
+    role: str = "SP"  # SP 선발 / RP 중간계투 / CL 마무리
+    age: int = 27
+    durability: int = 50
+    throws: str = "R"  # 던지는 손: R 우완 / L 좌완
+    repertoire: list[str] = field(default_factory=lambda: ["직구"])  # 구종 (선발 4종, 불펜 3종 안팎)
+    energy: float = field(default=100.0, repr=False)  # 시즌 체력
+    # 이전 경기에서 넘어온 피로(공 개수 단위). 하루 쉴 때마다 recovery만큼 회복
+    tired: float = field(default=0.0, repr=False)
+    skip_days: int = field(default=0, repr=False)  # 로테이션을 거르고 쉬는 남은 일수
+    spot: bool = field(default=False, repr=False)  # 오늘 대체 선발로 나서는 불펜 투수
+    out_until: int = field(default=0, repr=False)  # 말소 후 다시 등록할 수 있는 날
+    resting: bool = field(default=False, repr=False)  # 휴식 차원에서 2군에 내려가 있는지
+
+    @property
+    def value(self) -> int:
+        """감독이 보는 기본 기량 (체력 상태와 무관)."""
+        return self.stuff + self.control
+
+    @property
+    def hand_label(self) -> str:
+        return "우완" if self.throws == "R" else "좌완"
+
+    @property
+    def is_starter(self) -> bool:
+        return self.role == "SP"
+
+    @property
+    def max_pitches(self) -> float:
+        """시즌 체력이 온전할 때 무리 없이 던질 수 있는 투구 수."""
+        if self.is_starter:
+            return 80 + self.stamina * 0.4  # 체력 60 → 104구, 80 → 112구
+        return 12 + self.stamina * 0.4  # 체력 50 → 32구
+
+    @property
+    def capacity(self) -> float:
+        """오늘 던질 수 있는 투구 수: 시즌 체력이 떨어지면 줄어든다."""
+        cap = self.max_pitches * (0.75 + 0.25 * self.energy / 100)
+        return cap * 2.0 if self.spot else cap  # 대체 선발은 평소의 두 배까지
+
+    @property
+    def recovery(self) -> float:
+        """하루에 회복하는 피로량."""
+        return self.max_pitches * (0.25 if self.is_starter else 0.6)
+
+    @property
+    def rested(self) -> bool:
+        """오늘 등판 가능한 상태인지 (불펜 기용 판단용)."""
+        return self.tired / self.max_pitches <= 0.35
