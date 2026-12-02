@@ -10,7 +10,7 @@ from .farm import build_squad
 from .game import Game
 from .player import Batter, Pitcher
 from .stats import BattingLine, PitchingLine
-from .team import Team
+from .team import KEY_BAT_EXEMPT, KEY_FIELDING, KEY_POSITIONS, Team, key_exempt
 
 QUALIFY_PA_PER_GAME = 3.1  # 규정타석: 팀 경기 수 × 3.1
 QUALIFY_IP_PER_GAME = 1.0  # 규정이닝: 팀 경기 수 × 1.0
@@ -565,6 +565,14 @@ class Season:
         order = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"]
         out.append("  [수비 위치별 실책]")
         out.append("    " + "  ".join(f"{k} {self.errors_by_pos.get(k, 0)}" for k in order))
+        key = [(b, pos) for t in self.teams for b, pos in zip(t.starters, t.slot_positions) if pos in KEY_POSITIONS]
+        short = [(b, pos) for b, pos in key if b.fielding < KEY_FIELDING]
+        out.append(f"  [센터라인(2루수·유격수·중견수) 주전 {len(key)}명 — 시즌 종료 시점]")
+        out.append(f"    수비력 평균 {sum(b.fielding for b, _ in key) / max(1, len(key)):.1f}, 기준({KEY_FIELDING}) 미달 {len(short)}명"
+                   f" (그중 타격 평균 {KEY_BAT_EXEMPT} 이상이라 수비력을 보지 않는 선수 {sum(1 for b, _ in short if key_exempt(b))}명)")
+        for b, pos in sorted(short, key=lambda x: x[0].fielding):
+            out.append(f"    {ljust(b.name, 8)}{ljust(self.player_team[b].short, 10)}{ljust(pos, 3)} 수비력 {b.fielding:>2}"
+                       f"  타격 평균 {b.value / 3:.1f}  {bl[b].games:>3}경기  실책 {bl[b].e:>2}  OPS {bl[b].ops:.3f}")
         away = sum(1 for t in self.teams for b, pos in zip(t.starters, t.slot_positions) if pos != "DH" and b.position != pos)
         out.append(f"  주 포지션이 아닌 자리를 맡은 주전 {away}명 (시즌 종료 시점, 수비력 -8 적용)")
         return "\n".join(out)
@@ -611,17 +619,17 @@ class Season:
         return "\n".join(rows)
 
     def format_moves(self) -> str:
-        kinds = {k: sum(1 for m in self.moves if m.kind == k) for k in ("휴식", "부진", "복귀")}
+        kinds = {k: sum(1 for m in self.moves if m.kind == k) for k in ("휴식", "부진", "복귀", "수비")}
         w = max(width(t.name) for t in self.teams) + 2
         out = [
-            f"  1군·2군 이동 {len(self.moves)}건: 휴식 말소 {kinds['휴식']}, 부진 말소 {kinds['부진']}, 휴식 후 복귀 {kinds['복귀']}",
-            "  " + ljust("팀", w) + "휴식  부진  복귀  1군에 올라온 2군 선수",
+            f"  1군·2군 이동 {len(self.moves)}건: 휴식 말소 {kinds['휴식']}, 부진 말소 {kinds['부진']}, 휴식 후 복귀 {kinds['복귀']}, 수비 보강 {kinds['수비']}",
+            "  " + ljust("팀", w) + "휴식  부진  복귀  수비  1군에 올라온 2군 선수",
         ]
         for t in self.teams:
             mine = [m for m in self.moves if m.team is t]
             c = {k: sum(1 for m in mine if m.kind == k) for k in kinds}
             called = sum(1 for x in t.org_batters + t.org_pitchers if x in self.farm_origin and self._played(x))
-            out.append(f"  {ljust(t.name, w)}{c['휴식']:>4}  {c['부진']:>4}  {c['복귀']:>4}  {called:>6}명")
+            out.append(f"  {ljust(t.name, w)}{c['휴식']:>4}  {c['부진']:>4}  {c['복귀']:>4}  {c['수비']:>4}  {called:>6}명")
 
         up_b = sorted((b for b in self.batting if b in self.farm_origin and self.batting[b].pa),
                       key=lambda b: -self.batting[b].pa)[:5]

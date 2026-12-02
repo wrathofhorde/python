@@ -1,7 +1,8 @@
 """1군·2군 이동을 판단하는 감독 AI.
 
 매일 경기 전에 팀마다 한 번 불린다. 판단 순서는
-1) 휴식을 마친 선수의 복귀  2) 시즌 체력이 떨어진 선수의 휴식 말소  3) 부진한 선수의 말소.
+1) 휴식을 마친 선수의 복귀  2) 시즌 체력이 떨어진 선수의 휴식 말소  3) 부진한 선수의 말소
+4) 센터라인(2루수·유격수·중견수) 수비 보강.
 말소된 선수는 REENTRY_DAYS일 동안 다시 등록할 수 없다 (KBO 규정).
 """
 
@@ -9,7 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .player import Batter, Pitcher
-from .team import SKIP_AT, Team
+from .team import KEY_POSITIONS, SKIP_AT, Team, lineup_value
 
 if TYPE_CHECKING:
     from .season import Season
@@ -39,12 +40,15 @@ BENCH_SLUMP_PA, BENCH_SLUMP_OPS = 50, 0.520
 PATIENCE_STEP = 4.0
 MAX_PATIENCE = 3.0  # 아무리 좋은 선수라도 기본 표본의 이 배수까지만 기다린다
 
+# ---- 수비 보강: 센터라인 주전의 수비력이 기준에 못 미칠 때 ----
+DEFENSE_MARGIN = 3.0  # 2군 선수의 평가(수비 감점 포함, 능력치 합계)가 주전보다 이만큼은 높아야 올린다
+
 
 @dataclass
 class Move:
     day: int  # 0부터 세는 일차
     team: Team
-    kind: str  # "휴식" / "부진" / "복귀"
+    kind: str  # "휴식" / "부진" / "복귀" / "수비"
     down: Batter | Pitcher
     up: Batter | Pitcher
     note: str = ""
@@ -102,7 +106,10 @@ def manage(team: Team, day: int, season: "Season") -> list[Move]:
     def batter_candidate(down: Batter) -> Batter | None:
         """내려가는 선수와 같은 포지션을 먼저 찾고, 없으면 같은 포지션 그룹에서 고른다."""
         cands = [b for b in team.farm_batters if b.group == down.group and ready(b)]
-        return best([b for b in cands if b.position == down.position] or cands)
+        same = [b for b in cands if b.position == down.position]
+        if same:  # 센터라인이면 수비 감점을 반영해 고른다
+            return max(same, key=lambda b: lineup_value(b, b.position) + farm_bonus(b))
+        return best(cands)
 
     def execute(down, up, kind: str, note: str = "") -> None:
         if isinstance(down, Pitcher):
@@ -179,4 +186,21 @@ def manage(team: Team, day: int, season: "Season") -> list[Move]:
         up = batter_candidate(b)
         if up and st.pa >= need * patience(b, up):
             execute(b, up, "부진", f"OPS {st.ops:.3f}")
+
+    # 4) 수비 보강: 센터라인 주전이 수비 감점을 받고 있고, 2군에 더 나은 그 포지션 선수가 있으면 올린다.
+    #    내려가는 선수는 같은 포지션 그룹의 벤치에서 기량이 가장 낮은 선수 (없으면 그 주전)
+    for starter, pos in zip(list(team.starters), team.slot_positions):
+        if full():
+            break
+        if pos not in KEY_POSITIONS or starter.position != pos or lineup_value(starter, pos) >= starter.value:
+            continue
+        cands = [b for b in team.farm_batters if b.position == pos and ready(b)]
+        if not cands:
+            continue
+        up = max(cands, key=lambda b: lineup_value(b, pos) + farm_bonus(b))
+        if lineup_value(up, pos) + farm_bonus(up) < lineup_value(starter, pos) + DEFENSE_MARGIN:
+            continue
+        bench = [b for b in team.bench if b.group == starter.group]
+        down = min(bench, key=lambda b: b.value) if bench else starter
+        execute(down, up, "수비", f"{pos} {starter.name} 수비력 {starter.fielding}")
     return moves

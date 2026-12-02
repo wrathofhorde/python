@@ -27,6 +27,27 @@ FARM_DAILY_RECOVERY = 1.2  # 2군에서 하루에 회복하는 시즌 체력
 TRAVEL_RECOVERY = 0.6  # 이동일의 회복량 배율 (투수의 경기 피로·시즌 체력, 쉬는 타자의 시즌 체력)
 TRAVEL_DRAIN = 1.3  # 이동일에 출장한 타자의 시즌 체력 소모 배율
 
+# ---- 센터라인 수비 ----
+# 2루수·유격수·중견수는 수비 비중이 커서, 주전을 고를 때 수비력이 기준에 못 미치면 타격 기량에서 깎아 본다.
+# 타격이 충분히 좋으면 수비력을 따지지 않고 기용한다
+KEY_POSITIONS = ("2B", "SS", "CF")
+KEY_FIELDING = 50  # 기준 수비력
+KEY_BAT_EXEMPT = 52  # 타격 능력치 평균(컨택·파워·선구안)이 이 이상이면 수비력을 보지 않는다
+KEY_FIELDING_WEIGHT = 0.5  # 기준보다 수비력이 1 모자랄 때마다 타격 능력치 평균을 이만큼 낮춰 본다
+
+
+def key_exempt(b: Batter) -> bool:
+    """타격만으로 센터라인 주전을 맡길 만한 선수인지."""
+    return b.value / 3 >= KEY_BAT_EXEMPT
+
+
+def lineup_value(b: Batter, pos: str) -> float:
+    """pos 자리의 주전을 고를 때 감독이 보는 기량 (능력치 합계 단위)."""
+    if pos in KEY_POSITIONS and not key_exempt(b):
+        return b.value - 3 * KEY_FIELDING_WEIGHT * max(0, KEY_FIELDING - b.fielding)
+    return b.value
+
+
 # ---- 불펜 분류 ----
 WIN_GROUP_SIZE = 4  # 승리조 인원 (마무리 제외). 나머지 중간계투는 추격조
 
@@ -86,6 +107,9 @@ class Team:
         for p in self.org_pitchers:
             p.role = roles[p]
             p.energy, p.tired, p.skip_days, p.spot, p.out_until, p.resting = 100.0, 0.0, 0, False, 0, False
+        self.reorder_batters()
+        self.lineup = list(self.starters)
+        self.bench_today = list(self.bench)
 
     # ---------- 명단 ----------
 
@@ -157,6 +181,7 @@ class Team:
 
     def reorder_batters(self) -> None:
         """자리마다 그 포지션이 주 포지션인 선수 중 기량이 가장 좋은 선수를 주전으로 세운다.
+        2루수·유격수·중견수 자리는 수비력이 기준에 못 미치는 만큼 기량을 낮춰 본다 (lineup_value).
 
         맞는 선수가 없는 자리와 지명타자 자리는 같은 포지션 그룹의 남은 선수 중 가장 좋은 선수가 맡는다.
         """
@@ -166,7 +191,9 @@ class Team:
             slots = [i for i in range(len(starters)) if self.slot_group(i) == group]
             left = sorted((b for b in players if b.group == group), key=lambda b: -b.value)
             for i in slots:
-                fit = next((b for b in left if b.position == self.slot_positions[i] != "DH"), None)
+                pos = self.slot_positions[i]
+                fits = [b for b in left if b.position == pos != "DH"]
+                fit = max(fits, key=lambda b: lineup_value(b, pos)) if fits else None  # 같으면 기량 순
                 if fit:
                     starters[i] = fit
                     left.remove(fit)
