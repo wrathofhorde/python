@@ -109,7 +109,9 @@
     "bats": "R",
     "fielding": 57,
     "potential": 52,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "현윤우",
@@ -124,7 +126,9 @@
     "bats": "R",
     "fielding": 40,
     "potential": 48,
-    "pro_years": 11
+    "pro_years": 11,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "윤현준",
@@ -139,7 +143,9 @@
     "bats": "R",
     "fielding": 54,
     "potential": 60,
-    "pro_years": 17
+    "pro_years": 17,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "엄유준",
@@ -154,7 +160,9 @@
     "bats": "L",
     "fielding": 49,
     "potential": 71,
-    "pro_years": 3
+    "pro_years": 3,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "손태양",
@@ -169,7 +177,9 @@
     "bats": "R",
     "fielding": 46,
     "potential": 64,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "류현준",
@@ -184,7 +194,9 @@
     "bats": "R",
     "fielding": 50,
     "potential": 70,
-    "pro_years": 0
+    "pro_years": 0,
+    "style": "균형형",
+    "legs": "빠름"
    },
    {
     "name": "이준혁",
@@ -199,7 +211,9 @@
     "bats": "L",
     "fielding": 47,
     "potential": 51,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "우진우",
@@ -214,7 +228,9 @@
     "bats": "R",
     "fielding": 67,
     "potential": 50,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "구현수",
@@ -229,7 +245,9 @@
     "bats": "L",
     "fielding": 70,
     "potential": 49,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "컨택형",
+    "legs": "빠름"
    }
   ],
   "bullpen": [
@@ -399,7 +417,9 @@
     "bats": "R",
     "fielding": 53,
     "potential": 41,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "심강민",
@@ -414,7 +434,9 @@
     "bats": "R",
     "fielding": 44,
     "potential": 50,
-    "pro_years": 11
+    "pro_years": 11,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "주도현",
@@ -429,7 +451,9 @@
     "bats": "R",
     "fielding": 61,
     "potential": 54,
-    "pro_years": 14
+    "pro_years": 14,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "천유찬",
@@ -444,7 +468,9 @@
     "bats": "R",
     "fielding": 62,
     "potential": 54,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "노준서",
@@ -459,7 +485,9 @@
     "bats": "R",
     "fielding": 49,
     "potential": 51,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "균형형",
+    "legs": "보통"
    }
   ],
   "farm": {
@@ -477,7 +505,9 @@
      "bats": "R",
      "fielding": 51,
      "potential": 41,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "현정민",
@@ -492,7 +522,9 @@
      "bats": "L",
      "fielding": 58,
      "potential": 33,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "임지훈",
@@ -507,7 +539,9 @@
      "bats": "R",
      "fielding": 55,
      "potential": 41,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "전한결",
@@ -522,7 +556,9 @@
      "bats": "L",
      "fielding": 37,
      "potential": 57,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "엄민재",
@@ -537,7 +573,9 @@
      "bats": "L",
      "fielding": 53,
      "potential": 42,
-     "pro_years": 3
+     "pro_years": 3,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "오정우",
@@ -552,7 +590,9 @@
      "bats": "L",
      "fielding": 53,
      "potential": 50,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "최유준",
@@ -567,7 +607,9 @@
      "bats": "R",
      "fielding": 54,
      "potential": 49,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "배도윤",
@@ -582,7 +624,9 @@
      "bats": "L",
      "fielding": 36,
      "potential": 52,
-     "pro_years": 10
+     "pro_years": 10,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "손승호",
@@ -597,7 +641,9 @@
      "bats": "L",
      "fielding": 53,
      "potential": 51,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "파워형",
+     "legs": "빠름"
     },
     {
      "name": "현진우",
@@ -612,7 +658,9 @@
      "bats": "R",
      "fielding": 54,
      "potential": 50,
-     "pro_years": 1
+     "pro_years": 1,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "지한결",
@@ -627,7 +675,9 @@
      "bats": "L",
      "fielding": 65,
      "potential": 63,
-     "pro_years": 3
+     "pro_years": 3,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "유한결",
@@ -642,7 +692,9 @@
      "bats": "R",
      "fielding": 36,
      "potential": 56,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "유주환",
@@ -657,7 +709,9 @@
      "bats": "R",
      "fielding": 52,
      "potential": 59,
-     "pro_years": 1
+     "pro_years": 1,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "양재민",
@@ -672,7 +726,9 @@
      "bats": "R",
      "fielding": 58,
      "potential": 61,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "정재민",
@@ -687,7 +743,9 @@
      "bats": "R",
      "fielding": 56,
      "potential": 64,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "허수호",
@@ -702,7 +760,9 @@
      "bats": "L",
      "fielding": 54,
      "potential": 50,
-     "pro_years": 10
+     "pro_years": 10,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "하병찬",
@@ -717,7 +777,9 @@
      "bats": "R",
      "fielding": 55,
      "potential": 48,
-     "pro_years": 11
+     "pro_years": 11,
+     "style": "균형형",
+     "legs": "빠름"
     },
     {
      "name": "안승현",
@@ -732,7 +794,9 @@
      "bats": "R",
      "fielding": 38,
      "potential": 48,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "방지훈",
@@ -747,7 +811,9 @@
      "bats": "L",
      "fielding": 58,
      "potential": 60,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -1084,7 +1150,8 @@
    "contract_end": 2,
    "tactics": 60,
    "hook": "길게",
-   "pinch": "적극"
+   "pinch": "적극",
+   "play": "적극"
   }
  },
  {
@@ -1199,7 +1266,9 @@
     "bats": "L",
     "fielding": 39,
     "potential": 48,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "하재민",
@@ -1214,7 +1283,9 @@
     "bats": "R",
     "fielding": 64,
     "potential": 45,
-    "pro_years": 16
+    "pro_years": 16,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "송민준",
@@ -1229,7 +1300,9 @@
     "bats": "R",
     "fielding": 56,
     "potential": 53,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "곽상우",
@@ -1244,7 +1317,9 @@
     "bats": "L",
     "fielding": 51,
     "potential": 60,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "하동혁",
@@ -1259,7 +1334,9 @@
     "bats": "L",
     "fielding": 54,
     "potential": 51,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "류유준",
@@ -1274,7 +1351,9 @@
     "bats": "L",
     "fielding": 53,
     "potential": 45,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "하서진",
@@ -1289,7 +1368,9 @@
     "bats": "R",
     "fielding": 46,
     "potential": 45,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "심시우",
@@ -1304,7 +1385,9 @@
     "bats": "R",
     "fielding": 51,
     "potential": 43,
-    "pro_years": 2
+    "pro_years": 2,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "백준우",
@@ -1319,7 +1402,9 @@
     "bats": "R",
     "fielding": 72,
     "potential": 36,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "컨택형",
+    "legs": "빠름"
    }
   ],
   "bullpen": [
@@ -1492,7 +1577,9 @@
     "bats": "R",
     "fielding": 50,
     "potential": 32,
-    "pro_years": 14
+    "pro_years": 14,
+    "style": "컨택형",
+    "legs": "느림"
    },
    {
     "name": "백승호",
@@ -1507,7 +1594,9 @@
     "bats": "R",
     "fielding": 62,
     "potential": 48,
-    "pro_years": 10
+    "pro_years": 10,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "엄준혁",
@@ -1522,7 +1611,9 @@
     "bats": "R",
     "fielding": 51,
     "potential": 43,
-    "pro_years": 15
+    "pro_years": 15,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "조민준",
@@ -1537,7 +1628,9 @@
     "bats": "R",
     "fielding": 47,
     "potential": 41,
-    "pro_years": 12
+    "pro_years": 12,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "박강민",
@@ -1552,7 +1645,9 @@
     "bats": "L",
     "fielding": 45,
     "potential": 55,
-    "pro_years": 0
+    "pro_years": 0,
+    "style": "균형형",
+    "legs": "보통"
    }
   ],
   "farm": {
@@ -1570,7 +1665,9 @@
      "bats": "R",
      "fielding": 53,
      "potential": 42,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "임연우",
@@ -1585,7 +1682,9 @@
      "bats": "R",
      "fielding": 40,
      "potential": 40,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "장주환",
@@ -1600,7 +1699,9 @@
      "bats": "S",
      "fielding": 41,
      "potential": 34,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "주지후",
@@ -1615,7 +1716,9 @@
      "bats": "R",
      "fielding": 47,
      "potential": 49,
-     "pro_years": 1
+     "pro_years": 1,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "홍태현",
@@ -1630,7 +1733,9 @@
      "bats": "R",
      "fielding": 43,
      "potential": 59,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "심도현",
@@ -1645,7 +1750,9 @@
      "bats": "R",
      "fielding": 57,
      "potential": 58,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "엄형준",
@@ -1660,7 +1767,9 @@
      "bats": "R",
      "fielding": 55,
      "potential": 52,
-     "pro_years": 1
+     "pro_years": 1,
+     "style": "파워형",
+     "legs": "빠름"
     },
     {
      "name": "서지호",
@@ -1675,7 +1784,9 @@
      "bats": "L",
      "fielding": 41,
      "potential": 48,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "진선우",
@@ -1690,7 +1801,9 @@
      "bats": "R",
      "fielding": 56,
      "potential": 43,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "류건우",
@@ -1705,7 +1818,9 @@
      "bats": "R",
      "fielding": 40,
      "potential": 52,
-     "pro_years": 3
+     "pro_years": 3,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "유태민",
@@ -1720,7 +1835,9 @@
      "bats": "R",
      "fielding": 45,
      "potential": 56,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "한지후",
@@ -1735,7 +1852,9 @@
      "bats": "R",
      "fielding": 35,
      "potential": 61,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "엄재현",
@@ -1750,7 +1869,9 @@
      "bats": "R",
      "fielding": 61,
      "potential": 43,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "권지환",
@@ -1765,7 +1886,9 @@
      "bats": "R",
      "fielding": 44,
      "potential": 53,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "강세준",
@@ -1780,7 +1903,9 @@
      "bats": "R",
      "fielding": 59,
      "potential": 47,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "조경민",
@@ -1795,7 +1920,9 @@
      "bats": "R",
      "fielding": 60,
      "potential": 54,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "차영준",
@@ -1810,7 +1937,9 @@
      "bats": "L",
      "fielding": 67,
      "potential": 39,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "고선우",
@@ -1825,7 +1954,9 @@
      "bats": "R",
      "fielding": 39,
      "potential": 43,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "민태민",
@@ -1840,7 +1971,9 @@
      "bats": "R",
      "fielding": 57,
      "potential": 59,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -2178,7 +2311,8 @@
    "contract_end": 1,
    "tactics": 27,
    "hook": "보통",
-   "pinch": "신중"
+   "pinch": "신중",
+   "play": "신중"
   }
  },
  {
@@ -2292,7 +2426,9 @@
     "bats": "L",
     "fielding": 36,
     "potential": 51,
-    "pro_years": 10
+    "pro_years": 10,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "지현우",
@@ -2307,7 +2443,9 @@
     "bats": "S",
     "fielding": 62,
     "potential": 64,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "백시윤",
@@ -2322,7 +2460,9 @@
     "bats": "R",
     "fielding": 44,
     "potential": 63,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "조시윤",
@@ -2337,7 +2477,9 @@
     "bats": "L",
     "fielding": 45,
     "potential": 60,
-    "pro_years": 12
+    "pro_years": 12,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "현서준",
@@ -2352,7 +2494,9 @@
     "bats": "R",
     "fielding": 63,
     "potential": 59,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "윤윤우",
@@ -2367,7 +2511,9 @@
     "bats": "L",
     "fielding": 37,
     "potential": 54,
-    "pro_years": 11
+    "pro_years": 11,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "곽건우",
@@ -2382,7 +2528,9 @@
     "bats": "R",
     "fielding": 42,
     "potential": 54,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "정진우",
@@ -2397,7 +2545,9 @@
     "bats": "L",
     "fielding": 46,
     "potential": 43,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "성상우",
@@ -2412,7 +2562,9 @@
     "bats": "R",
     "fielding": 37,
     "potential": 45,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "컨택형",
+    "legs": "빠름"
    }
   ],
   "bullpen": [
@@ -2585,7 +2737,9 @@
     "bats": "R",
     "fielding": 55,
     "potential": 45,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "박주원",
@@ -2600,7 +2754,9 @@
     "bats": "R",
     "fielding": 55,
     "potential": 59,
-    "pro_years": 3
+    "pro_years": 3,
+    "style": "균형형",
+    "legs": "빠름"
    },
    {
     "name": "한강민",
@@ -2615,7 +2771,9 @@
     "bats": "L",
     "fielding": 43,
     "potential": 53,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "지승우",
@@ -2630,7 +2788,9 @@
     "bats": "L",
     "fielding": 59,
     "potential": 52,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "장성민",
@@ -2645,7 +2805,9 @@
     "bats": "R",
     "fielding": 41,
     "potential": 48,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "파워형",
+    "legs": "보통"
    }
   ],
   "farm": {
@@ -2663,7 +2825,9 @@
      "bats": "R",
      "fielding": 45,
      "potential": 50,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "방재민",
@@ -2678,7 +2842,9 @@
      "bats": "L",
      "fielding": 61,
      "potential": 39,
-     "pro_years": 14
+     "pro_years": 14,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "현한결",
@@ -2693,7 +2859,9 @@
      "bats": "L",
      "fielding": 43,
      "potential": 45,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "백연우",
@@ -2708,7 +2876,9 @@
      "bats": "R",
      "fielding": 48,
      "potential": 37,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "성시현",
@@ -2723,7 +2893,9 @@
      "bats": "L",
      "fielding": 50,
      "potential": 41,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "성지호",
@@ -2738,7 +2910,9 @@
      "bats": "R",
      "fielding": 42,
      "potential": 46,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "곽재민",
@@ -2753,7 +2927,9 @@
      "bats": "R",
      "fielding": 46,
      "potential": 52,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "강예준",
@@ -2768,7 +2944,9 @@
      "bats": "R",
      "fielding": 49,
      "potential": 45,
-     "pro_years": 11
+     "pro_years": 11,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "서정민",
@@ -2783,7 +2961,9 @@
      "bats": "L",
      "fielding": 45,
      "potential": 41,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "허하준",
@@ -2798,7 +2978,9 @@
      "bats": "R",
      "fielding": 52,
      "potential": 50,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "고현준",
@@ -2813,7 +2995,9 @@
      "bats": "R",
      "fielding": 56,
      "potential": 56,
-     "pro_years": 3
+     "pro_years": 3,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "심우진",
@@ -2828,7 +3012,9 @@
      "bats": "R",
      "fielding": 48,
      "potential": 63,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "채준우",
@@ -2843,7 +3029,9 @@
      "bats": "R",
      "fielding": 56,
      "potential": 46,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "홍현준",
@@ -2858,7 +3046,9 @@
      "bats": "R",
      "fielding": 46,
      "potential": 45,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "현태윤",
@@ -2873,7 +3063,9 @@
      "bats": "L",
      "fielding": 53,
      "potential": 62,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "안유찬",
@@ -2888,7 +3080,9 @@
      "bats": "L",
      "fielding": 44,
      "potential": 39,
-     "pro_years": 9
+     "pro_years": 9,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "홍예준",
@@ -2903,7 +3097,9 @@
      "bats": "R",
      "fielding": 47,
      "potential": 46,
-     "pro_years": 15
+     "pro_years": 15,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "배시윤",
@@ -2918,7 +3114,9 @@
      "bats": "R",
      "fielding": 27,
      "potential": 54,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "채재윤",
@@ -2933,7 +3131,9 @@
      "bats": "R",
      "fielding": 60,
      "potential": 54,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "균형형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -3267,7 +3467,8 @@
    "contract_end": 3,
    "tactics": 43,
    "hook": "길게",
-   "pinch": "보통"
+   "pinch": "보통",
+   "play": "신중"
   }
  },
  {
@@ -3382,7 +3583,9 @@
     "bats": "L",
     "fielding": 62,
     "potential": 53,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "송시원",
@@ -3397,7 +3600,9 @@
     "bats": "R",
     "fielding": 55,
     "potential": 53,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "남한결",
@@ -3412,7 +3617,9 @@
     "bats": "L",
     "fielding": 47,
     "potential": 61,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "오서준",
@@ -3427,7 +3634,9 @@
     "bats": "R",
     "fielding": 48,
     "potential": 67,
-    "pro_years": 0
+    "pro_years": 0,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "성건우",
@@ -3442,7 +3651,9 @@
     "bats": "R",
     "fielding": 71,
     "potential": 53,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "신지원",
@@ -3457,7 +3668,9 @@
     "bats": "R",
     "fielding": 49,
     "potential": 52,
-    "pro_years": 15
+    "pro_years": 15,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "안주원",
@@ -3472,7 +3685,9 @@
     "bats": "R",
     "fielding": 33,
     "potential": 56,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "천은찬",
@@ -3487,7 +3702,9 @@
     "bats": "R",
     "fielding": 69,
     "potential": 44,
-    "pro_years": 12
+    "pro_years": 12,
+    "style": "컨택형",
+    "legs": "느림"
    },
    {
     "name": "정현준",
@@ -3502,7 +3719,9 @@
     "bats": "R",
     "fielding": 63,
     "potential": 45,
-    "pro_years": 11
+    "pro_years": 11,
+    "style": "컨택형",
+    "legs": "빠름"
    }
   ],
   "bullpen": [
@@ -3675,7 +3894,9 @@
     "bats": "L",
     "fielding": 53,
     "potential": 43,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "컨택형",
+    "legs": "느림"
    },
    {
     "name": "이태양",
@@ -3690,7 +3911,9 @@
     "bats": "R",
     "fielding": 51,
     "potential": 42,
-    "pro_years": 2
+    "pro_years": 2,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "공시우",
@@ -3705,7 +3928,9 @@
     "bats": "R",
     "fielding": 40,
     "potential": 45,
-    "pro_years": 13
+    "pro_years": 13,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "성승우",
@@ -3720,7 +3945,9 @@
     "bats": "R",
     "fielding": 68,
     "potential": 48,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "균형형",
+    "legs": "빠름"
    },
    {
     "name": "장우빈",
@@ -3735,7 +3962,9 @@
     "bats": "L",
     "fielding": 51,
     "potential": 50,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "균형형",
+    "legs": "보통"
    }
   ],
   "farm": {
@@ -3753,7 +3982,9 @@
      "bats": "R",
      "fielding": 44,
      "potential": 42,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "진우빈",
@@ -3768,7 +3999,9 @@
      "bats": "R",
      "fielding": 57,
      "potential": 54,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "진수호",
@@ -3783,7 +4016,9 @@
      "bats": "L",
      "fielding": 50,
      "potential": 42,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "신도현",
@@ -3798,7 +4033,9 @@
      "bats": "L",
      "fielding": 52,
      "potential": 49,
-     "pro_years": 3
+     "pro_years": 3,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "나형준",
@@ -3813,7 +4050,9 @@
      "bats": "R",
      "fielding": 40,
      "potential": 50,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "구재민",
@@ -3828,7 +4067,9 @@
      "bats": "R",
      "fielding": 59,
      "potential": 48,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "홍지훈",
@@ -3843,7 +4084,9 @@
      "bats": "R",
      "fielding": 63,
      "potential": 49,
-     "pro_years": 11
+     "pro_years": 11,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "방도훈",
@@ -3858,7 +4101,9 @@
      "bats": "L",
      "fielding": 54,
      "potential": 56,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "우인호",
@@ -3873,7 +4118,9 @@
      "bats": "R",
      "fielding": 42,
      "potential": 49,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "정석진",
@@ -3888,7 +4135,9 @@
      "bats": "L",
      "fielding": 65,
      "potential": 46,
-     "pro_years": 3
+     "pro_years": 3,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "안민혁",
@@ -3903,7 +4152,9 @@
      "bats": "L",
      "fielding": 58,
      "potential": 48,
-     "pro_years": 3
+     "pro_years": 3,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "오재윤",
@@ -3918,7 +4169,9 @@
      "bats": "R",
      "fielding": 41,
      "potential": 58,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "김준우",
@@ -3933,7 +4186,9 @@
      "bats": "L",
      "fielding": 49,
      "potential": 44,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "민준서",
@@ -3948,7 +4203,9 @@
      "bats": "R",
      "fielding": 57,
      "potential": 55,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "공민성",
@@ -3963,7 +4220,9 @@
      "bats": "R",
      "fielding": 46,
      "potential": 62,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "나준혁",
@@ -3978,7 +4237,9 @@
      "bats": "L",
      "fielding": 53,
      "potential": 50,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "고건우",
@@ -3993,7 +4254,9 @@
      "bats": "R",
      "fielding": 55,
      "potential": 40,
-     "pro_years": 9
+     "pro_years": 9,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "문정민",
@@ -4008,7 +4271,9 @@
      "bats": "R",
      "fielding": 44,
      "potential": 55,
-     "pro_years": 3
+     "pro_years": 3,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "최재원",
@@ -4023,7 +4288,9 @@
      "bats": "R",
      "fielding": 49,
      "potential": 53,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -4355,7 +4622,8 @@
    "contract_end": 3,
    "tactics": 68,
    "hook": "일찍",
-   "pinch": "적극"
+   "pinch": "적극",
+   "play": "신중"
   }
  },
  {
@@ -4470,7 +4738,9 @@
     "bats": "R",
     "fielding": 54,
     "potential": 51,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "안시윤",
@@ -4485,7 +4755,9 @@
     "bats": "R",
     "fielding": 48,
     "potential": 47,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "이현준",
@@ -4500,7 +4772,9 @@
     "bats": "R",
     "fielding": 58,
     "potential": 62,
-    "pro_years": 14
+    "pro_years": 14,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "윤연우",
@@ -4515,7 +4789,9 @@
     "bats": "L",
     "fielding": 49,
     "potential": 69,
-    "pro_years": 0
+    "pro_years": 0,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "고도현",
@@ -4530,7 +4806,9 @@
     "bats": "R",
     "fielding": 51,
     "potential": 55,
-    "pro_years": 2
+    "pro_years": 2,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "윤도윤",
@@ -4545,7 +4823,9 @@
     "bats": "R",
     "fielding": 44,
     "potential": 53,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "이지환",
@@ -4560,7 +4840,9 @@
     "bats": "R",
     "fielding": 40,
     "potential": 50,
-    "pro_years": 15
+    "pro_years": 15,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "백태민",
@@ -4575,7 +4857,9 @@
     "bats": "L",
     "fielding": 50,
     "potential": 40,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "성동현",
@@ -4590,7 +4874,9 @@
     "bats": "R",
     "fielding": 50,
     "potential": 40,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "컨택형",
+    "legs": "빠름"
    }
   ],
   "bullpen": [
@@ -4762,7 +5048,9 @@
     "bats": "R",
     "fielding": 74,
     "potential": 45,
-    "pro_years": 1
+    "pro_years": 1,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "심주원",
@@ -4777,7 +5065,9 @@
     "bats": "R",
     "fielding": 57,
     "potential": 38,
-    "pro_years": 10
+    "pro_years": 10,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "박재민",
@@ -4792,7 +5082,9 @@
     "bats": "R",
     "fielding": 37,
     "potential": 46,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "한건우",
@@ -4807,7 +5099,9 @@
     "bats": "R",
     "fielding": 57,
     "potential": 44,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "하건우",
@@ -4822,7 +5116,9 @@
     "bats": "R",
     "fielding": 36,
     "potential": 49,
-    "pro_years": 10
+    "pro_years": 10,
+    "style": "파워형",
+    "legs": "느림"
    }
   ],
   "farm": {
@@ -4840,7 +5136,9 @@
      "bats": "R",
      "fielding": 64,
      "potential": 51,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "우우진",
@@ -4855,7 +5153,9 @@
      "bats": "R",
      "fielding": 48,
      "potential": 57,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "조동혁",
@@ -4870,7 +5170,9 @@
      "bats": "L",
      "fielding": 28,
      "potential": 41,
-     "pro_years": 9
+     "pro_years": 9,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "오정민",
@@ -4885,7 +5187,9 @@
      "bats": "L",
      "fielding": 48,
      "potential": 47,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "장상현",
@@ -4900,7 +5204,9 @@
      "bats": "R",
      "fielding": 42,
      "potential": 49,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "남태양",
@@ -4915,7 +5221,9 @@
      "bats": "L",
      "fielding": 52,
      "potential": 61,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "원재민",
@@ -4930,7 +5238,9 @@
      "bats": "R",
      "fielding": 45,
      "potential": 57,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "김은우",
@@ -4945,7 +5255,9 @@
      "bats": "R",
      "fielding": 60,
      "potential": 51,
-     "pro_years": 9
+     "pro_years": 9,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "안승호",
@@ -4960,7 +5272,9 @@
      "bats": "R",
      "fielding": 60,
      "potential": 39,
-     "pro_years": 11
+     "pro_years": 11,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "김지훈",
@@ -4975,7 +5289,9 @@
      "bats": "R",
      "fielding": 48,
      "potential": 63,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "유지환",
@@ -4990,7 +5306,9 @@
      "bats": "R",
      "fielding": 44,
      "potential": 51,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "장준혁",
@@ -5005,7 +5323,9 @@
      "bats": "R",
      "fielding": 51,
      "potential": 51,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "권윤우",
@@ -5020,7 +5340,9 @@
      "bats": "R",
      "fielding": 60,
      "potential": 49,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "나주환",
@@ -5035,7 +5357,9 @@
      "bats": "R",
      "fielding": 63,
      "potential": 45,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "심성현",
@@ -5050,7 +5374,9 @@
      "bats": "R",
      "fielding": 35,
      "potential": 53,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "성한결",
@@ -5065,7 +5391,9 @@
      "bats": "L",
      "fielding": 39,
      "potential": 41,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "유지후",
@@ -5080,7 +5408,9 @@
      "bats": "R",
      "fielding": 49,
      "potential": 51,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "남민혁",
@@ -5095,7 +5425,9 @@
      "bats": "R",
      "fielding": 32,
      "potential": 53,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "곽기현",
@@ -5110,7 +5442,9 @@
      "bats": "R",
      "fielding": 37,
      "potential": 47,
-     "pro_years": 10
+     "pro_years": 10,
+     "style": "파워형",
+     "legs": "빠름"
     }
    ],
    "pitchers": [
@@ -5444,7 +5778,8 @@
    "contract_end": 1,
    "tactics": 40,
    "hook": "보통",
-   "pinch": "적극"
+   "pinch": "적극",
+   "play": "보통"
   }
  },
  {
@@ -5559,7 +5894,9 @@
     "bats": "L",
     "fielding": 50,
     "potential": 53,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "원승현",
@@ -5574,7 +5911,9 @@
     "bats": "R",
     "fielding": 53,
     "potential": 50,
-    "pro_years": 15
+    "pro_years": 15,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "서승현",
@@ -5589,7 +5928,9 @@
     "bats": "R",
     "fielding": 46,
     "potential": 63,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "엄수호",
@@ -5604,7 +5945,9 @@
     "bats": "R",
     "fielding": 29,
     "potential": 70,
-    "pro_years": 0
+    "pro_years": 0,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "김승우",
@@ -5619,7 +5962,9 @@
     "bats": "R",
     "fielding": 42,
     "potential": 55,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "진준서",
@@ -5634,7 +5979,9 @@
     "bats": "R",
     "fielding": 39,
     "potential": 54,
-    "pro_years": 2
+    "pro_years": 2,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "방주원",
@@ -5649,7 +5996,9 @@
     "bats": "L",
     "fielding": 49,
     "potential": 54,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "우연우",
@@ -5664,7 +6013,9 @@
     "bats": "R",
     "fielding": 54,
     "potential": 46,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "곽은찬",
@@ -5679,7 +6030,9 @@
     "bats": "R",
     "fielding": 67,
     "potential": 35,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "컨택형",
+    "legs": "빠름"
    }
   ],
   "bullpen": [
@@ -5850,7 +6203,9 @@
     "bats": "R",
     "fielding": 53,
     "potential": 37,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "정태민",
@@ -5865,7 +6220,9 @@
     "bats": "R",
     "fielding": 56,
     "potential": 49,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "정윤우",
@@ -5880,7 +6237,9 @@
     "bats": "R",
     "fielding": 57,
     "potential": 50,
-    "pro_years": 11
+    "pro_years": 11,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "전지훈",
@@ -5895,7 +6254,9 @@
     "bats": "R",
     "fielding": 59,
     "potential": 54,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "균형형",
+    "legs": "빠름"
    },
    {
     "name": "정주원",
@@ -5910,7 +6271,9 @@
     "bats": "R",
     "fielding": 43,
     "potential": 53,
-    "pro_years": 2
+    "pro_years": 2,
+    "style": "파워형",
+    "legs": "보통"
    }
   ],
   "farm": {
@@ -5928,7 +6291,9 @@
      "bats": "R",
      "fielding": 56,
      "potential": 46,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "공인호",
@@ -5943,7 +6308,9 @@
      "bats": "R",
      "fielding": 54,
      "potential": 43,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "진시현",
@@ -5958,7 +6325,9 @@
      "bats": "R",
      "fielding": 52,
      "potential": 45,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "안준혁",
@@ -5973,7 +6342,9 @@
      "bats": "R",
      "fielding": 62,
      "potential": 43,
-     "pro_years": 9
+     "pro_years": 9,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "서태현",
@@ -5988,7 +6359,9 @@
      "bats": "R",
      "fielding": 51,
      "potential": 47,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "임지성",
@@ -6003,7 +6376,9 @@
      "bats": "R",
      "fielding": 38,
      "potential": 54,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "차석진",
@@ -6018,7 +6393,9 @@
      "bats": "L",
      "fielding": 63,
      "potential": 47,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "나재윤",
@@ -6033,7 +6410,9 @@
      "bats": "R",
      "fielding": 53,
      "potential": 53,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "현동욱",
@@ -6048,7 +6427,9 @@
      "bats": "R",
      "fielding": 52,
      "potential": 46,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "원준서",
@@ -6063,7 +6444,9 @@
      "bats": "R",
      "fielding": 33,
      "potential": 47,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "나승우",
@@ -6078,7 +6461,9 @@
      "bats": "R",
      "fielding": 60,
      "potential": 43,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "방민준",
@@ -6093,7 +6478,9 @@
      "bats": "R",
      "fielding": 46,
      "potential": 49,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "우시윤",
@@ -6108,7 +6495,9 @@
      "bats": "R",
      "fielding": 65,
      "potential": 50,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "유경민",
@@ -6123,7 +6512,9 @@
      "bats": "L",
      "fielding": 49,
      "potential": 56,
-     "pro_years": 1
+     "pro_years": 1,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "윤창민",
@@ -6138,7 +6529,9 @@
      "bats": "L",
      "fielding": 44,
      "potential": 52,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "양인호",
@@ -6153,7 +6546,9 @@
      "bats": "R",
      "fielding": 48,
      "potential": 57,
-     "pro_years": 1
+     "pro_years": 1,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "나서진",
@@ -6168,7 +6563,9 @@
      "bats": "L",
      "fielding": 49,
      "potential": 51,
-     "pro_years": 3
+     "pro_years": 3,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "구강민",
@@ -6183,7 +6580,9 @@
      "bats": "R",
      "fielding": 39,
      "potential": 48,
-     "pro_years": 9
+     "pro_years": 9,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "천인호",
@@ -6198,7 +6597,9 @@
      "bats": "R",
      "fielding": 63,
      "potential": 45,
-     "pro_years": 10
+     "pro_years": 10,
+     "style": "균형형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -6539,7 +6940,8 @@
    "contract_end": 1,
    "tactics": 43,
    "hook": "보통",
-   "pinch": "적극"
+   "pinch": "적극",
+   "play": "적극"
   }
  },
  {
@@ -6653,7 +7055,9 @@
     "bats": "R",
     "fielding": 60,
     "potential": 46,
-    "pro_years": 15
+    "pro_years": 15,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "성준우",
@@ -6668,7 +7072,9 @@
     "bats": "R",
     "fielding": 59,
     "potential": 51,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "나동혁",
@@ -6683,7 +7089,9 @@
     "bats": "R",
     "fielding": 62,
     "potential": 69,
-    "pro_years": 3
+    "pro_years": 3,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "임재윤",
@@ -6698,7 +7106,9 @@
     "bats": "L",
     "fielding": 49,
     "potential": 62,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "천시우",
@@ -6713,7 +7123,9 @@
     "bats": "L",
     "fielding": 57,
     "potential": 57,
-    "pro_years": 1
+    "pro_years": 1,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "노지호",
@@ -6728,7 +7140,9 @@
     "bats": "R",
     "fielding": 55,
     "potential": 51,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "우승우",
@@ -6743,7 +7157,9 @@
     "bats": "R",
     "fielding": 31,
     "potential": 48,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "전서진",
@@ -6758,7 +7174,9 @@
     "bats": "R",
     "fielding": 41,
     "potential": 51,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "컨택형",
+    "legs": "느림"
    },
    {
     "name": "고유준",
@@ -6773,7 +7191,9 @@
     "bats": "R",
     "fielding": 52,
     "potential": 52,
-    "pro_years": 3
+    "pro_years": 3,
+    "style": "컨택형",
+    "legs": "빠름"
    }
   ],
   "bullpen": [
@@ -6947,7 +7367,9 @@
     "bats": "L",
     "fielding": 52,
     "potential": 49,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "조서진",
@@ -6962,7 +7384,9 @@
     "bats": "R",
     "fielding": 57,
     "potential": 47,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "노현준",
@@ -6977,7 +7401,9 @@
     "bats": "L",
     "fielding": 52,
     "potential": 48,
-    "pro_years": 11
+    "pro_years": 11,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "심승호",
@@ -6992,7 +7418,9 @@
     "bats": "R",
     "fielding": 56,
     "potential": 57,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "고수호",
@@ -7007,7 +7435,9 @@
     "bats": "L",
     "fielding": 45,
     "potential": 53,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "파워형",
+    "legs": "보통"
    }
   ],
   "farm": {
@@ -7025,7 +7455,9 @@
      "bats": "R",
      "fielding": 53,
      "potential": 45,
-     "pro_years": 1
+     "pro_years": 1,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "성현준",
@@ -7040,7 +7472,9 @@
      "bats": "R",
      "fielding": 51,
      "potential": 46,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "엄시우",
@@ -7055,7 +7489,9 @@
      "bats": "R",
      "fielding": 42,
      "potential": 45,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "손수호",
@@ -7070,7 +7506,9 @@
      "bats": "R",
      "fielding": 62,
      "potential": 34,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "유태경",
@@ -7085,7 +7523,9 @@
      "bats": "R",
      "fielding": 64,
      "potential": 57,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "채준혁",
@@ -7100,7 +7540,9 @@
      "bats": "R",
      "fielding": 48,
      "potential": 58,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "유우진",
@@ -7115,7 +7557,9 @@
      "bats": "L",
      "fielding": 39,
      "potential": 48,
-     "pro_years": 1
+     "pro_years": 1,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "오태윤",
@@ -7130,7 +7574,9 @@
      "bats": "L",
      "fielding": 35,
      "potential": 48,
-     "pro_years": 9
+     "pro_years": 9,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "채태경",
@@ -7145,7 +7591,9 @@
      "bats": "R",
      "fielding": 52,
      "potential": 47,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "곽상현",
@@ -7160,7 +7608,9 @@
      "bats": "R",
      "fielding": 63,
      "potential": 67,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "손인호",
@@ -7175,7 +7625,9 @@
      "bats": "R",
      "fielding": 55,
      "potential": 53,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "배준서",
@@ -7190,7 +7642,9 @@
      "bats": "R",
      "fielding": 54,
      "potential": 42,
-     "pro_years": 12
+     "pro_years": 12,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "허석진",
@@ -7205,7 +7659,9 @@
      "bats": "R",
      "fielding": 68,
      "potential": 54,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "원연우",
@@ -7220,7 +7676,9 @@
      "bats": "R",
      "fielding": 64,
      "potential": 37,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "전성현",
@@ -7235,7 +7693,9 @@
      "bats": "R",
      "fielding": 51,
      "potential": 45,
-     "pro_years": 14
+     "pro_years": 14,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "오시윤",
@@ -7250,7 +7710,9 @@
      "bats": "R",
      "fielding": 37,
      "potential": 52,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "채서준",
@@ -7265,7 +7727,9 @@
      "bats": "R",
      "fielding": 54,
      "potential": 43,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "송준서",
@@ -7280,7 +7744,9 @@
      "bats": "R",
      "fielding": 39,
      "potential": 43,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "방승현",
@@ -7295,7 +7761,9 @@
      "bats": "L",
      "fielding": 42,
      "potential": 64,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -7626,7 +8094,8 @@
    "contract_end": 3,
    "tactics": 50,
    "hook": "일찍",
-   "pinch": "신중"
+   "pinch": "신중",
+   "play": "적극"
   }
  },
  {
@@ -7739,7 +8208,9 @@
     "bats": "L",
     "fielding": 59,
     "potential": 61,
-    "pro_years": 2
+    "pro_years": 2,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "주지훈",
@@ -7754,7 +8225,9 @@
     "bats": "L",
     "fielding": 50,
     "potential": 51,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "백정우",
@@ -7769,7 +8242,9 @@
     "bats": "R",
     "fielding": 52,
     "potential": 55,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "진태경",
@@ -7784,7 +8259,9 @@
     "bats": "R",
     "fielding": 38,
     "potential": 61,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "고예준",
@@ -7799,7 +8276,9 @@
     "bats": "L",
     "fielding": 45,
     "potential": 53,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "안지후",
@@ -7814,7 +8293,9 @@
     "bats": "L",
     "fielding": 47,
     "potential": 55,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "심준혁",
@@ -7829,7 +8310,9 @@
     "bats": "R",
     "fielding": 33,
     "potential": 52,
-    "pro_years": 1
+    "pro_years": 1,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "윤태민",
@@ -7844,7 +8327,9 @@
     "bats": "R",
     "fielding": 61,
     "potential": 46,
-    "pro_years": 10
+    "pro_years": 10,
+    "style": "컨택형",
+    "legs": "느림"
    },
    {
     "name": "남민성",
@@ -7859,7 +8344,9 @@
     "bats": "R",
     "fielding": 55,
     "potential": 44,
-    "pro_years": 11
+    "pro_years": 11,
+    "style": "컨택형",
+    "legs": "빠름"
    }
   ],
   "bullpen": [
@@ -8032,7 +8519,9 @@
     "bats": "R",
     "fielding": 55,
     "potential": 44,
-    "pro_years": 3
+    "pro_years": 3,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "조우빈",
@@ -8047,7 +8536,9 @@
     "bats": "R",
     "fielding": 50,
     "potential": 50,
-    "pro_years": 11
+    "pro_years": 11,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "서민준",
@@ -8062,7 +8553,9 @@
     "bats": "R",
     "fielding": 40,
     "potential": 53,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "천선우",
@@ -8077,7 +8570,9 @@
     "bats": "L",
     "fielding": 54,
     "potential": 51,
-    "pro_years": 0
+    "pro_years": 0,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "하현준",
@@ -8092,7 +8587,9 @@
     "bats": "R",
     "fielding": 55,
     "potential": 51,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "균형형",
+    "legs": "보통"
    }
   ],
   "farm": {
@@ -8110,7 +8607,9 @@
      "bats": "L",
      "fielding": 42,
      "potential": 53,
-     "pro_years": 3
+     "pro_years": 3,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "남지훈",
@@ -8125,7 +8624,9 @@
      "bats": "L",
      "fielding": 51,
      "potential": 42,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "차동현",
@@ -8140,7 +8641,9 @@
      "bats": "R",
      "fielding": 52,
      "potential": 42,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "천병찬",
@@ -8155,7 +8658,9 @@
      "bats": "L",
      "fielding": 39,
      "potential": 42,
-     "pro_years": 9
+     "pro_years": 9,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "배성현",
@@ -8170,7 +8675,9 @@
      "bats": "L",
      "fielding": 45,
      "potential": 52,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "문민호",
@@ -8185,7 +8692,9 @@
      "bats": "R",
      "fielding": 45,
      "potential": 56,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "전태경",
@@ -8200,7 +8709,9 @@
      "bats": "R",
      "fielding": 46,
      "potential": 45,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "균형형",
+     "legs": "빠름"
     },
     {
      "name": "방승우",
@@ -8215,7 +8726,9 @@
      "bats": "R",
      "fielding": 51,
      "potential": 65,
-     "pro_years": 2
+     "pro_years": 2,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "나성현",
@@ -8230,7 +8743,9 @@
      "bats": "R",
      "fielding": 57,
      "potential": 55,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "손준혁",
@@ -8245,7 +8760,9 @@
      "bats": "R",
      "fielding": 49,
      "potential": 46,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "류지원",
@@ -8260,7 +8777,9 @@
      "bats": "R",
      "fielding": 49,
      "potential": 46,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "노한결",
@@ -8275,7 +8794,9 @@
      "bats": "L",
      "fielding": 33,
      "potential": 47,
-     "pro_years": 9
+     "pro_years": 9,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "천지성",
@@ -8290,7 +8811,9 @@
      "bats": "L",
      "fielding": 38,
      "potential": 38,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "노우빈",
@@ -8305,7 +8828,9 @@
      "bats": "S",
      "fielding": 63,
      "potential": 48,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "진도훈",
@@ -8320,7 +8845,9 @@
      "bats": "L",
      "fielding": 35,
      "potential": 59,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "원태민",
@@ -8335,7 +8862,9 @@
      "bats": "R",
      "fielding": 48,
      "potential": 51,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "빠름"
     },
     {
      "name": "노동혁",
@@ -8350,7 +8879,9 @@
      "bats": "R",
      "fielding": 38,
      "potential": 43,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "송동현",
@@ -8365,7 +8896,9 @@
      "bats": "L",
      "fielding": 51,
      "potential": 47,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "홍재윤",
@@ -8380,7 +8913,9 @@
      "bats": "R",
      "fielding": 37,
      "potential": 52,
-     "pro_years": 11
+     "pro_years": 11,
+     "style": "균형형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -8719,7 +9254,8 @@
    "contract_end": 2,
    "tactics": 55,
    "hook": "일찍",
-   "pinch": "신중"
+   "pinch": "신중",
+   "play": "신중"
   }
  },
  {
@@ -8834,7 +9370,9 @@
     "bats": "R",
     "fielding": 44,
     "potential": 52,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "노현수",
@@ -8849,7 +9387,9 @@
     "bats": "R",
     "fielding": 59,
     "potential": 50,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "심은찬",
@@ -8864,7 +9404,9 @@
     "bats": "R",
     "fielding": 49,
     "potential": 61,
-    "pro_years": 15
+    "pro_years": 15,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "하태경",
@@ -8879,7 +9421,9 @@
     "bats": "R",
     "fielding": 46,
     "potential": 61,
-    "pro_years": 14
+    "pro_years": 14,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "정민혁",
@@ -8894,7 +9438,9 @@
     "bats": "R",
     "fielding": 57,
     "potential": 54,
-    "pro_years": 10
+    "pro_years": 10,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "전유찬",
@@ -8909,7 +9455,9 @@
     "bats": "R",
     "fielding": 47,
     "potential": 50,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "노유준",
@@ -8924,7 +9472,9 @@
     "bats": "L",
     "fielding": 29,
     "potential": 51,
-    "pro_years": 12
+    "pro_years": 12,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "오강민",
@@ -8939,7 +9489,9 @@
     "bats": "L",
     "fielding": 45,
     "potential": 50,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "손태윤",
@@ -8954,7 +9506,9 @@
     "bats": "R",
     "fielding": 69,
     "potential": 51,
-    "pro_years": 10
+    "pro_years": 10,
+    "style": "균형형",
+    "legs": "빠름"
    }
   ],
   "bullpen": [
@@ -9120,7 +9674,9 @@
     "bats": "L",
     "fielding": 51,
     "potential": 48,
-    "pro_years": 5
+    "pro_years": 5,
+    "style": "컨택형",
+    "legs": "느림"
    },
    {
     "name": "서수호",
@@ -9135,7 +9691,9 @@
     "bats": "L",
     "fielding": 52,
     "potential": 48,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "남재민",
@@ -9150,7 +9708,9 @@
     "bats": "R",
     "fielding": 47,
     "potential": 61,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "홍현수",
@@ -9165,7 +9725,9 @@
     "bats": "L",
     "fielding": 65,
     "potential": 52,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "류승민",
@@ -9180,7 +9742,9 @@
     "bats": "R",
     "fielding": 41,
     "potential": 54,
-    "pro_years": 8
+    "pro_years": 8,
+    "style": "균형형",
+    "legs": "느림"
    }
   ],
   "farm": {
@@ -9198,7 +9762,9 @@
      "bats": "L",
      "fielding": 63,
      "potential": 52,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "진정민",
@@ -9213,7 +9779,9 @@
      "bats": "R",
      "fielding": 46,
      "potential": 55,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "주주환",
@@ -9228,7 +9796,9 @@
      "bats": "R",
      "fielding": 56,
      "potential": 34,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "송인호",
@@ -9243,7 +9813,9 @@
      "bats": "R",
      "fielding": 54,
      "potential": 36,
-     "pro_years": 1
+     "pro_years": 1,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "민승민",
@@ -9258,7 +9830,9 @@
      "bats": "L",
      "fielding": 45,
      "potential": 56,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "유승민",
@@ -9273,7 +9847,9 @@
      "bats": "L",
      "fielding": 66,
      "potential": 61,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "전은우",
@@ -9288,7 +9864,9 @@
      "bats": "R",
      "fielding": 51,
      "potential": 45,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "공준혁",
@@ -9303,7 +9881,9 @@
      "bats": "L",
      "fielding": 49,
      "potential": 47,
-     "pro_years": 14
+     "pro_years": 14,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "채인호",
@@ -9318,7 +9898,9 @@
      "bats": "R",
      "fielding": 65,
      "potential": 57,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "조기현",
@@ -9333,7 +9915,9 @@
      "bats": "L",
      "fielding": 49,
      "potential": 48,
-     "pro_years": 11
+     "pro_years": 11,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "채지호",
@@ -9348,7 +9932,9 @@
      "bats": "R",
      "fielding": 57,
      "potential": 45,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "민민혁",
@@ -9363,7 +9949,9 @@
      "bats": "R",
      "fielding": 50,
      "potential": 55,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "김민준",
@@ -9378,7 +9966,9 @@
      "bats": "R",
      "fielding": 67,
      "potential": 58,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "류지후",
@@ -9393,7 +9983,9 @@
      "bats": "L",
      "fielding": 50,
      "potential": 53,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "전기현",
@@ -9408,7 +10000,9 @@
      "bats": "R",
      "fielding": 49,
      "potential": 47,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "류동혁",
@@ -9423,7 +10017,9 @@
      "bats": "L",
      "fielding": 50,
      "potential": 52,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "문재민",
@@ -9438,7 +10034,9 @@
      "bats": "L",
      "fielding": 70,
      "potential": 47,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "허형준",
@@ -9453,7 +10051,9 @@
      "bats": "L",
      "fielding": 39,
      "potential": 54,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "파워형",
+     "legs": "빠름"
     },
     {
      "name": "엄한결",
@@ -9468,7 +10068,9 @@
      "bats": "R",
      "fielding": 50,
      "potential": 51,
-     "pro_years": 12
+     "pro_years": 12,
+     "style": "파워형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -9804,7 +10406,8 @@
    "contract_end": 1,
    "tactics": 34,
    "hook": "보통",
-   "pinch": "보통"
+   "pinch": "보통",
+   "play": "적극"
   }
  },
  {
@@ -9917,7 +10520,9 @@
     "bats": "R",
     "fielding": 59,
     "potential": 54,
-    "pro_years": 11
+    "pro_years": 11,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "박민재",
@@ -9932,7 +10537,9 @@
     "bats": "R",
     "fielding": 58,
     "potential": 50,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "성재민",
@@ -9947,7 +10554,9 @@
     "bats": "L",
     "fielding": 47,
     "potential": 61,
-    "pro_years": 6
+    "pro_years": 6,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "오동현",
@@ -9962,7 +10571,9 @@
     "bats": "R",
     "fielding": 46,
     "potential": 59,
-    "pro_years": 4
+    "pro_years": 4,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "이연우",
@@ -9977,7 +10588,9 @@
     "bats": "R",
     "fielding": 52,
     "potential": 69,
-    "pro_years": 0
+    "pro_years": 0,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "방은우",
@@ -9992,7 +10605,9 @@
     "bats": "R",
     "fielding": 34,
     "potential": 49,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "균형형",
+    "legs": "보통"
    },
    {
     "name": "김예준",
@@ -10007,7 +10622,9 @@
     "bats": "R",
     "fielding": 40,
     "potential": 51,
-    "pro_years": 12
+    "pro_years": 12,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "안정우",
@@ -10022,7 +10639,9 @@
     "bats": "R",
     "fielding": 53,
     "potential": 45,
-    "pro_years": 7
+    "pro_years": 7,
+    "style": "균형형",
+    "legs": "느림"
    },
    {
     "name": "허태민",
@@ -10037,7 +10656,9 @@
     "bats": "R",
     "fielding": 54,
     "potential": 41,
-    "pro_years": 10
+    "pro_years": 10,
+    "style": "컨택형",
+    "legs": "빠름"
    }
   ],
   "bullpen": [
@@ -10207,7 +10828,9 @@
     "bats": "R",
     "fielding": 40,
     "potential": 38,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "파워형",
+    "legs": "느림"
    },
    {
     "name": "엄태경",
@@ -10222,7 +10845,9 @@
     "bats": "R",
     "fielding": 64,
     "potential": 43,
-    "pro_years": 10
+    "pro_years": 10,
+    "style": "컨택형",
+    "legs": "보통"
    },
    {
     "name": "나은우",
@@ -10237,7 +10862,9 @@
     "bats": "R",
     "fielding": 47,
     "potential": 59,
-    "pro_years": 3
+    "pro_years": 3,
+    "style": "파워형",
+    "legs": "보통"
    },
    {
     "name": "곽민성",
@@ -10252,7 +10879,9 @@
     "bats": "L",
     "fielding": 41,
     "potential": 51,
-    "pro_years": 16
+    "pro_years": 16,
+    "style": "컨택형",
+    "legs": "빠름"
    },
    {
     "name": "심동혁",
@@ -10267,7 +10896,9 @@
     "bats": "L",
     "fielding": 54,
     "potential": 48,
-    "pro_years": 9
+    "pro_years": 9,
+    "style": "균형형",
+    "legs": "보통"
    }
   ],
   "farm": {
@@ -10285,7 +10916,9 @@
      "bats": "R",
      "fielding": 58,
      "potential": 40,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "최지후",
@@ -10300,7 +10933,9 @@
      "bats": "L",
      "fielding": 49,
      "potential": 45,
-     "pro_years": 3
+     "pro_years": 3,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "김주환",
@@ -10315,7 +10950,9 @@
      "bats": "R",
      "fielding": 62,
      "potential": 37,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "균형형",
+     "legs": "느림"
     },
     {
      "name": "서주환",
@@ -10330,7 +10967,9 @@
      "bats": "R",
      "fielding": 43,
      "potential": 40,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "문승호",
@@ -10345,7 +10984,9 @@
      "bats": "L",
      "fielding": 55,
      "potential": 41,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "권지호",
@@ -10360,7 +11001,9 @@
      "bats": "R",
      "fielding": 35,
      "potential": 46,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "엄태민",
@@ -10375,7 +11018,9 @@
      "bats": "L",
      "fielding": 59,
      "potential": 47,
-     "pro_years": 4
+     "pro_years": 4,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "방준혁",
@@ -10390,7 +11035,9 @@
      "bats": "R",
      "fielding": 53,
      "potential": 48,
-     "pro_years": 14
+     "pro_years": 14,
+     "style": "컨택형",
+     "legs": "느림"
     },
     {
      "name": "조시우",
@@ -10405,7 +11052,9 @@
      "bats": "L",
      "fielding": 54,
      "potential": 41,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "백시우",
@@ -10420,7 +11069,9 @@
      "bats": "L",
      "fielding": 58,
      "potential": 47,
-     "pro_years": 0
+     "pro_years": 0,
+     "style": "균형형",
+     "legs": "보통"
     },
     {
      "name": "류정민",
@@ -10435,7 +11086,9 @@
      "bats": "R",
      "fielding": 46,
      "potential": 50,
-     "pro_years": 6
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "박윤우",
@@ -10450,7 +11103,9 @@
      "bats": "R",
      "fielding": 37,
      "potential": 45,
-     "pro_years": 15
+     "pro_years": 15,
+     "style": "파워형",
+     "legs": "느림"
     },
     {
      "name": "최서준",
@@ -10465,7 +11120,9 @@
      "bats": "L",
      "fielding": 56,
      "potential": 43,
-     "pro_years": 12
+     "pro_years": 12,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "남지원",
@@ -10480,7 +11137,9 @@
      "bats": "R",
      "fielding": 57,
      "potential": 40,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "컨택형",
+     "legs": "빠름"
     },
     {
      "name": "송승호",
@@ -10495,7 +11154,9 @@
      "bats": "S",
      "fielding": 37,
      "potential": 47,
-     "pro_years": 5
+     "pro_years": 5,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "유성현",
@@ -10510,7 +11171,9 @@
      "bats": "R",
      "fielding": 53,
      "potential": 50,
-     "pro_years": 10
+     "pro_years": 10,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "권민성",
@@ -10525,7 +11188,9 @@
      "bats": "L",
      "fielding": 50,
      "potential": 41,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "컨택형",
+     "legs": "보통"
     },
     {
      "name": "윤재민",
@@ -10540,7 +11205,9 @@
      "bats": "L",
      "fielding": 35,
      "potential": 47,
-     "pro_years": 7
+     "pro_years": 7,
+     "style": "파워형",
+     "legs": "보통"
     },
     {
      "name": "정동혁",
@@ -10555,7 +11222,9 @@
      "bats": "L",
      "fielding": 42,
      "potential": 50,
-     "pro_years": 8
+     "pro_years": 8,
+     "style": "균형형",
+     "legs": "빠름"
     }
    ],
    "pitchers": [
@@ -10891,7 +11560,8 @@
    "contract_end": 2,
    "tactics": 68,
    "hook": "길게",
-   "pinch": "보통"
+   "pinch": "보통",
+   "play": "보통"
   }
  }
 ]

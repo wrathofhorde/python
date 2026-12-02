@@ -9,7 +9,7 @@ import random
 from dataclasses import dataclass
 
 from .newplayer import make_name
-from .team import HOOK_STYLES, MANAGER_STYLES, PINCH_STYLES, Manager, Team
+from .team import HOOK_STYLES, MANAGER_STYLES, PINCH_STYLES, PLAY_STYLES, Manager, Team
 
 CONTRACT_YEARS = 3  # 감독 계약 기간
 
@@ -62,7 +62,8 @@ def new_manager(rng: random.Random, used: set[str]) -> Manager:
     # 평판은 실제 능력(육성과 운영의 평균)을 어느 정도만 반영한다
     reputation = max(15, min(95, round((develop + tactics) / 2 + rng.gauss(0, REPUTATION_NOISE))))
     return Manager(make_name(rng, used), rng.choice(list(MANAGER_STYLES)), develop, reputation=reputation,
-                   tactics=tactics, hook=rng.choice(HOOK_STYLES), pinch=rng.choice(PINCH_STYLES))
+                   tactics=tactics, hook=rng.choice(HOOK_STYLES), pinch=rng.choice(PINCH_STYLES),
+                   play=rng.choice(PLAY_STYLES))
 
 
 def fill_pool(pool: list[Manager], rng: random.Random, used: set[str], fresh: int = 0) -> None:

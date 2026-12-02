@@ -210,13 +210,13 @@ class League:
         from .fmt import ljust
         out = [f"■ 감독 ({len(rows)}시즌)",
                "  " + ljust("팀", 10) + ljust("지금 감독", 10) + ljust("성향", 8) + "육성  운영  " + ljust("선발 교체", 10)
-               + ljust("대타", 6) + "평판  부임   계약   최근 순위 (전력 순위)"]
+               + ljust("대타", 6) + ljust("작전", 6) + "평판  부임   계약   최근 순위 (전력 순위)"]
         for t in self.teams:
             m = t["head"]
             since = f"{m['hired']}년" if m["hired"] else "처음"
             recent = "  ".join(f"{r['rank']}({r['expect']})" for r in t.get("record_log", [])[-5:])
             out.append(f"  {ljust(t['short'], 10)}{ljust(m['name'], 10)}{ljust(m['style'], 8)}{m['develop']:>4}  {m.get('tactics', 50):>4}"
-                       f"  {ljust(m.get('hook', '보통'), 10)}{ljust(m.get('pinch', '보통'), 6)}{m['reputation']:>4}"
+                       f"  {ljust(m.get('hook', '보통'), 10)}{ljust(m.get('pinch', '보통'), 6)}{ljust(m.get('play', '보통'), 6)}{m['reputation']:>4}"
                        f"  {ljust(since, 6)} {m['contract_end']:>2}년까지  {recent}")
         moves = [(h["year"], c) for h in rows for c in h["manager_changes"]]
         out.append(f"  [감독 교체 {len(moves)}건, 재계약 {sum(h.get('manager_renewals', 0) for h in rows)}건]")

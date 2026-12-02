@@ -18,6 +18,7 @@ OUT = ROOT / "data" / "teams.json"
 sys.path.insert(0, str(ROOT))
 
 # 선수 한 명을 만드는 부품(이름, 좌우, 수비력, 구종, 잠재력)은 오프시즌 신인 생성과 함께 쓰도록 엔진에 있다
+from engine.player import batter_style, leg_grade  # noqa: E402
 from engine.newplayer import (  # noqa: E402
     FARM_BATTER_TEMPLATES, FARM_PITCHERS, GIVEN, GIVEN_FARM, SURNAMES, SWITCH_HITTERS,
     batter_extras, clamp, initial_career, pitcher_extras,
@@ -241,6 +242,20 @@ def make_pool(seed: int) -> list[dict]:
             hook=rng10.choice(["길게", "보통", "일찍"]),
             pinch=rng10.choice(["적극", "보통", "신중"]),
         )
+
+    # 감독의 작전 성향(도루·번트)도 별도 난수로 (기존 값 유지)
+    rng11 = random.Random(seed + 10)
+    for team in teams:
+        team["head"]["play"] = rng11.choice(["적극", "보통", "신중"])
+    return teams
+
+
+def add_batter_types(teams: list[dict]) -> list[dict]:
+    """타자 유형과 주력 등급: 난수 없이 지금 능력치로 정한다 (기존 능력치는 그대로)."""
+    for team in teams:
+        for b in team["lineup"] + team["bench"] + team["farm"]["batters"]:
+            b["style"] = batter_style(b["contact"], b["power"])
+            b["legs"] = leg_grade(b["speed"])
     return teams
 
 
@@ -248,7 +263,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--seed", type=int, default=2026)
     args = p.parse_args()
-    OUT.write_text(json.dumps(make_pool(args.seed), ensure_ascii=False, indent=1), encoding="utf-8")
+    OUT.write_text(json.dumps(add_batter_types(make_pool(args.seed)), ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{OUT} — {len(TEAM_POOL)}개 팀 생성")
 
 

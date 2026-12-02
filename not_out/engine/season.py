@@ -226,6 +226,8 @@ class Season:
         self.starter_pitches = 0
         self.complete_games = 0
         self.pinch_hits = 0
+        self.pinch_runs = 0
+        self.bunts = 0
         # 불펜 분류별 기록: 등판 당시 소속 조 기준
         self.group_lines = {k: PitchingLine() for k in ("마무리", "승리조", "추격조")}
         self.split_lines = {"same": BattingLine(), "opp": BattingLine()}  # 좌우 상성별 리그 타격
@@ -336,6 +338,8 @@ class Season:
                 s.t += 1
                 s.results.append("무")
         self.pinch_hits += g.pinch_hits
+        self.pinch_runs += g.pinch_runs
+        self.bunts += g.bunts
         for k, line in g.split_lines.items():
             self.split_lines[k].add(line)
         for mine, line in zip(self.look_lines, g.look_lines):
@@ -483,6 +487,11 @@ class Season:
             self._group_row("추격조"),
             f"  로테이션 거르기    {sum(t.skips for t in self.teams)}회, 대체 선발 {sum(t.spot_starts for t in self.teams)}회",
             f"  대타 기용          팀당 경기당 {self.pinch_hits / team_games:.2f}회",
+            f"  대주자 기용        팀당 경기당 {self.pinch_runs / team_games:.2f}회",
+            f"  도루               팀당 경기당 {bat.sb / team_games:.2f}개, 실패 {bat.cs / team_games:.2f}개"
+            f"  (성공률 {bat.sb / max(1, bat.sb + bat.cs):.1%})   (KBO 약 0.7~1.1개, 70~75%)",
+            f"  번트               팀당 경기당 {self.bunts / team_games:.2f}회, 희생번트 성공 {bat.sh / team_games:.2f}개"
+            f"  (성공률 {bat.sh / max(1, self.bunts):.1%})",
         ])
 
     def _group_row(self, kind: str) -> str:
@@ -798,6 +807,8 @@ class Season:
                                   lambda b: f"{bl[b].avg:.3f}  ({bl[b].ab}타수 {bl[b].h}안타)")
         out += self._leader_block("홈런", all_b, lambda b: (bl[b].hr, bl[b].slg), lambda b: f"{bl[b].hr}개")
         out += self._leader_block("타점", all_b, lambda b: (bl[b].rbi, bl[b].hr), lambda b: f"{bl[b].rbi}점")
+        out += self._leader_block("도루", all_b, lambda b: (bl[b].sb, -bl[b].cs),
+                                  lambda b: f"{bl[b].sb}개  (실패 {bl[b].cs}, 주력 {b.speed} {b.legs}, {b.style})")
         out += self._leader_block("OPS (규정타석)", qb, lambda b: bl[b].ops,
                                   lambda b: f"{bl[b].ops:.3f}  ({bl[b].obp:.3f}/{bl[b].slg:.3f})")
         out += self._leader_block("평균자책 (규정이닝)", qp, lambda p: pl[p].era,

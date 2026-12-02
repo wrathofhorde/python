@@ -24,6 +24,9 @@ class BattingLine(_Addable):
     r: int = 0  # 득점
     rbi: int = 0  # 타점
     e: int = 0  # 수비 실책
+    sb: int = 0  # 도루
+    cs: int = 0  # 도루 실패
+    sh: int = 0  # 희생번트 (타수에 넣지 않는다)
 
     @property
     def avg(self) -> float:
@@ -32,7 +35,8 @@ class BattingLine(_Addable):
     @property
     def obp(self) -> float:
         on = self.h + self.bb + self.hbp
-        return on / self.pa if self.pa else 0.0
+        denom = self.pa - self.sh  # 희생번트는 출루율 분모에서 뺀다 (희생플라이는 넣는다)
+        return on / denom if denom else 0.0
 
     @property
     def slg(self) -> float:

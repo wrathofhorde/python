@@ -122,11 +122,24 @@ def _potential(r: random.Random, overall: float, kind: str) -> int:
     return min(MAX_POTENTIAL, round(overall + max(ROOKIE_MIN_ROOM, r.gauss(mean, sd))))
 
 
+# ---- 타자 유형과 주력 등급 (신인) ----
+STYLE_RATE = {"파워형": 0.35, "컨택형": 0.35, "균형형": 0.30}
+STYLE_SHIFT = {"파워형": (-3, 3), "컨택형": (3, -3), "균형형": (0, 0)}  # (컨택, 파워)에 더하는 값
+# 유형별 주력 등급 비율 (빠름, 보통, 느림): 빠른 선수는 주로 컨택형에서 나온다
+LEGS_RATE = {"파워형": (0.05, 0.45, 0.50), "컨택형": (0.40, 0.50, 0.10), "균형형": (0.15, 0.60, 0.25)}
+LEGS_SHIFT = {"빠름": 10, "보통": 0, "느림": -8}  # 포지션 기준 주력에 더하는 값
+
+
 def rookie_batter(r: random.Random, position: str, used: set[str]) -> dict:
     age, kind, body = _rookie_body(r)
     gap = ROOKIE_GAP[kind]
-    c, p, e, sp = (clamp(b - (gap if i < 3 else 0) + r.gauss(0, 6)) for i, b in enumerate(_TEMPLATE[position]))
-    d = {"name": make_name(r, used), "position": position, "contact": c, "power": p, "eye": e, "speed": sp, **body}
+    style = r.choices(list(STYLE_RATE), weights=list(STYLE_RATE.values()), k=1)[0]
+    legs = r.choices(list(LEGS_SHIFT), weights=LEGS_RATE[style], k=1)[0]
+    shift = (*STYLE_SHIFT[style], 0, LEGS_SHIFT[legs])
+    c, p, e, sp = (clamp(b + s - (gap if i < 3 else 0) + r.gauss(0, 6 if i < 3 else 5))
+                   for i, (b, s) in enumerate(zip(_TEMPLATE[position], shift)))
+    d = {"name": make_name(r, used), "position": position, "contact": c, "power": p, "eye": e, "speed": sp,
+         "style": style, "legs": legs, **body}
     d.update(batter_extras(r, position, farm=True))
     d["fielding"] = clamp(d["fielding"] - gap / 2)
     d["potential"] = _potential(r, (c + p + e) / 3, kind)

@@ -18,6 +18,21 @@ AGE_SLOPE = 0.06  # 내구력 50 기준, 27세 이후 1살마다 소모 +6%
 CONDITION_FREE = 85  # 시즌 체력이 이 이상이면 능력치 저하 없음
 CONDITION_PENALTY = 0.2  # 그 아래로 1 내려갈 때마다 능력치 -0.2 (체력 50이면 -7)
 
+# ---- 타자 유형과 주력 등급 ----
+# 처음 팀 데이터의 선수는 능력치로 정하고, 신인은 유형을 먼저 정한 뒤 그에 맞게 능력치를 만든다
+STYLE_GAP = 6  # 파워가 컨택보다 이만큼 높으면 파워형, 반대면 컨택형, 그 사이는 균형형
+FAST_SPEED = 62  # 주력이 이 이상이면 빠름
+SLOW_SPEED = 40  # 이 이하면 느림
+
+
+def batter_style(contact: int, power: int) -> str:
+    diff = power - contact
+    return "파워형" if diff >= STYLE_GAP else "컨택형" if diff <= -STYLE_GAP else "균형형"
+
+
+def leg_grade(speed: int) -> str:
+    return "빠름" if speed >= FAST_SPEED else "느림" if speed <= SLOW_SPEED else "보통"
+
 
 class _Body:
     """나이·내구력·시즌 체력 공통 로직."""
@@ -67,11 +82,20 @@ class Batter(_Body):
     pro_years: int = 5  # 프로 연차
     draft_year: int = 0  # 지명된 해 (0이면 드래프트 이전부터 있던 선수)
     draft_pick: int = 0  # 그해 전체 지명 순번
+    style: str = ""  # 타자 유형: 파워형 / 컨택형 / 균형형. 성장할 때 어느 능력치가 더 오르는지
+    legs: str = ""  # 주력 등급: 빠름 / 보통 / 느림. 주력이 오르는 폭과 떨어지기 시작하는 나이
     energy: float = field(default=100.0, repr=False)  # 시즌 체력
     # 연속 출장 피로. 쌓이면 벤치 선수에게 하루 맡기고 쉰다
     fatigue: int = field(default=0, repr=False)
     out_until: int = field(default=0, repr=False)  # 말소 후 다시 등록할 수 있는 날
     resting: bool = field(default=False, repr=False)  # 휴식 차원에서 2군에 내려가 있는지
+
+    def __post_init__(self) -> None:
+        # 유형이 없는 데이터(예전 저장 파일)는 지금 능력치로 정한다
+        if not self.style:
+            self.style = batter_style(self.contact, self.power)
+        if not self.legs:
+            self.legs = leg_grade(self.speed)
 
     @property
     def value(self) -> int:

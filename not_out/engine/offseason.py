@@ -31,7 +31,12 @@ RATING_NOISE = 1.3  # 능력치마다 해마다 생기는 작은 변동
 
 # ---- 노쇠: 이 나이를 넘으면 해마다 더 크게 떨어진다 ----
 DECLINE_AGE = 29
-SPEED_DECLINE_AGE = 27  # 주력은 더 일찍 떨어진다
+SPEED_DECLINE_AGE = {"빠름": 30, "보통": 27, "느림": 25}  # 주력은 이 나이가 지나면 떨어진다 (등급별)
+SPEED_GROWTH = {"빠름": 0.8, "보통": 0.3, "느림": 0.0}  # 어린 선수의 한 해 주력 성장
+SPEED_GROWTH_AGE = 24  # 이 나이까지 주력이 오른다
+# 타자 유형별로 성장 폭을 컨택·파워·선구안에 나누는 비율. 유형마다 평균 1이고,
+# 세 유형을 합치면 능력치마다 3으로 같아서 리그 전체로는 어느 능력치도 더 오르지 않는다
+STYLE_GROWTH = {"파워형": (0.7, 1.4, 0.9), "컨택형": (1.4, 0.7, 0.9), "균형형": (0.9, 0.9, 1.2)}
 DECLINE_PER_YEAR = 0.8  # 30세 0.8, 33세 3.2, 36세 5.6 (내구력 50 기준, 능력치마다 배율이 다르다)
 BATTER_DECLINE = {"contact": 0.8, "power": 0.9, "eye": 0.4, "speed": 1.2, "fielding": 0.7}
 PITCHER_DECLINE = {"stuff": 1.0, "control": 0.5, "stamina": 0.8}
@@ -164,10 +169,11 @@ def develop(x: Batter | Pitcher, usage: float, rng: random.Random, coaching: flo
         setattr(x, attr, _clamp(getattr(x, attr) + grow + rng.gauss(0, RATING_NOISE) - loss))
 
     if isinstance(x, Batter):
-        for attr in ("contact", "power", "eye"):
-            step(attr, gain, BATTER_DECLINE[attr])
+        for attr, share in zip(("contact", "power", "eye"), STYLE_GROWTH[x.style]):
+            step(attr, gain * share, BATTER_DECLINE[attr])
         step("fielding", gain * 0.6, BATTER_DECLINE["fielding"])
-        step("speed", 0.0, BATTER_DECLINE["speed"], max(0, x.age - SPEED_DECLINE_AGE) * aging)
+        speed_up = SPEED_GROWTH[x.legs] if x.age <= SPEED_GROWTH_AGE else 0.0
+        step("speed", speed_up, BATTER_DECLINE["speed"], max(0, x.age - SPEED_DECLINE_AGE[x.legs]) * aging)
     else:
         for attr in ("stuff", "control"):
             step(attr, gain, PITCHER_DECLINE[attr])
