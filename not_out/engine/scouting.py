@@ -25,6 +25,9 @@ MIN_TENURE = 3  # 부임 후 이만큼의 드래프트는 맡긴다
 MIN_CLASSES = 2  # 평가할 드래프트가 이만큼은 쌓여야 한다
 TOP_ROUNDS = 2  # 상위 지명으로 보는 라운드
 TOP_FAIL_MARGIN = 2.0  # 같은 해 같은 라운드 지명 선수 평균보다 기량이 이만큼 낮으면 실패한 지명
+CONTRACT_YEARS = 4  # 스카우트 계약 기간. 지명 선수의 결과가 2~4년 뒤에 보여서 감독(3년)보다 길다
+RENEW_ERROR = 1.08  # 계약이 끝날 때 평가 오차가 리그 평균의 이 배수 이하면 재계약
+EXPIRED_REPUTATION = 3  # 재계약에 실패했을 때 떨어지는 평판
 # ---- 교체 조건 ----
 BAD_ERROR = 1.25  # 평가 오차가 리그 평균의 이 배수 이상이면 해임
 TOP_FAIL_MIN, TOP_FAIL_RATE = 6, 0.75  # 상위 지명이 이만큼 쌓였고 이 비율 이상 실패하면 해임
@@ -47,12 +50,14 @@ class ScoutReview:
 class ScoutChange:
     team: Team
     old: Scout
-    new: Scout
+    new: Scout | None  # None이면 재계약
     reason: str
 
     def text(self) -> str:
-        return (f"{self.team.short}: {self.old.name}(실력 {self.old.skill}, {self.old.focus}) 해임 — {self.reason}"
-                f" → {self.new.name}(평판 {self.new.reputation}, 실력 {self.new.skill}, {self.new.focus}) 영입")
+        if self.new is None:
+            return f"{self.team.short}: {self.old.name} 스카우트 재계약 ({CONTRACT_YEARS}년) — {self.reason}"
+        return (f"{self.team.short}: {self.old.name}(실력 {self.old.skill}, {self.old.focus}) 스카우트 결별 — {self.reason}"
+                f" → {self.new.name}(평판 {self.new.reputation}, 실력 {self.new.skill}, {self.new.focus}) {CONTRACT_YEARS}년 계약")
 
 
 def new_scout(rng: random.Random, used: set[str]) -> Scout:
@@ -155,17 +160,28 @@ def manage_scouts(teams: list[Team], order: list[Team], pool: list[Scout], rng: 
     """
     fill_pool(pool, rng, used)
     changes: list[ScoutChange] = []
+    released: list[Scout] = []
     for i, team in enumerate(order):
-        reason = fire_reason(team, review(team, teams, year), year, i + 1)
+        old = team.scout
+        r = review(team, teams, year)
+        reason = fire_reason(team, r, year, i + 1)
+        drop = FIRED_REPUTATION
+        if not reason and year >= old.contract_end:  # 계약 만료: 보고서가 평균 수준이면 재계약
+            if r.classes and r.error > RENEW_ERROR:
+                reason, drop = f"계약 만료, 재계약 불발 (평가 오차가 리그 평균의 {r.error:.2f}배)", EXPIRED_REPUTATION
+            else:
+                old.contract_end = year + CONTRACT_YEARS
+                note = f"평가 오차가 리그 평균의 {r.error:.2f}배" if r.classes else "평가할 지명 선수가 아직 없음"
+                changes.append(ScoutChange(team, old, None, note))
         if not reason or not pool:
             continue
         new = max(pool, key=lambda s: s.reputation)
         pool.remove(new)
-        old = team.scout
-        new.hired = year
+        new.hired, new.contract_end = year, year + CONTRACT_YEARS
         team.scout = new
-        old.reputation = max(15, old.reputation - FIRED_REPUTATION)
-        pool.append(old)
+        old.reputation = max(15, old.reputation - drop)
+        released.append(old)  # 같은 오프시즌에 바로 다른 구단으로 가지는 않는다
         changes.append(ScoutChange(team, old, new, reason))
+    pool.extend(released)
     fill_pool(pool, rng, used, NEW_SCOUTS_PER_YEAR)
     return changes

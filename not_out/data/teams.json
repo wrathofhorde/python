@@ -1072,7 +1072,19 @@
    "skill": 64,
    "focus": "균형",
    "reputation": 69,
-   "hired": 0
+   "hired": 0,
+   "contract_end": 3
+  },
+  "head": {
+   "name": "차선우",
+   "style": "균형형",
+   "develop": 62,
+   "reputation": 66,
+   "hired": 0,
+   "contract_end": 2,
+   "tactics": 60,
+   "hook": "길게",
+   "pinch": "적극"
   }
  },
  {
@@ -2154,7 +2166,19 @@
    "skill": 46,
    "focus": "타자",
    "reputation": 42,
-   "hired": 0
+   "hired": 0,
+   "contract_end": 3
+  },
+  "head": {
+   "name": "공재민",
+   "style": "수비형",
+   "develop": 69,
+   "reputation": 71,
+   "hired": 0,
+   "contract_end": 1,
+   "tactics": 27,
+   "hook": "보통",
+   "pinch": "신중"
   }
  },
  {
@@ -3231,7 +3255,19 @@
    "skill": 43,
    "focus": "균형",
    "reputation": 42,
-   "hired": 0
+   "hired": 0,
+   "contract_end": 2
+  },
+  "head": {
+   "name": "한태현",
+   "style": "공격형",
+   "develop": 49,
+   "reputation": 55,
+   "hired": 0,
+   "contract_end": 3,
+   "tactics": 43,
+   "hook": "길게",
+   "pinch": "보통"
   }
  },
  {
@@ -4307,7 +4343,19 @@
    "skill": 47,
    "focus": "타자",
    "reputation": 42,
-   "hired": 0
+   "hired": 0,
+   "contract_end": 4
+  },
+  "head": {
+   "name": "김재원",
+   "style": "균형형",
+   "develop": 66,
+   "reputation": 53,
+   "hired": 0,
+   "contract_end": 3,
+   "tactics": 68,
+   "hook": "일찍",
+   "pinch": "적극"
   }
  },
  {
@@ -5384,7 +5432,19 @@
    "skill": 47,
    "focus": "균형",
    "reputation": 56,
-   "hired": 0
+   "hired": 0,
+   "contract_end": 2
+  },
+  "head": {
+   "name": "김현수",
+   "style": "공격형",
+   "develop": 62,
+   "reputation": 59,
+   "hired": 0,
+   "contract_end": 1,
+   "tactics": 40,
+   "hook": "보통",
+   "pinch": "적극"
   }
  },
  {
@@ -6467,7 +6527,19 @@
    "skill": 28,
    "focus": "타자",
    "reputation": 17,
-   "hired": 0
+   "hired": 0,
+   "contract_end": 4
+  },
+  "head": {
+   "name": "한민재",
+   "style": "수비형",
+   "develop": 48,
+   "reputation": 57,
+   "hired": 0,
+   "contract_end": 1,
+   "tactics": 43,
+   "hook": "보통",
+   "pinch": "적극"
   }
  },
  {
@@ -7542,7 +7614,19 @@
    "skill": 58,
    "focus": "투수",
    "reputation": 52,
-   "hired": 0
+   "hired": 0,
+   "contract_end": 3
+  },
+  "head": {
+   "name": "우민호",
+   "style": "균형형",
+   "develop": 60,
+   "reputation": 60,
+   "hired": 0,
+   "contract_end": 3,
+   "tactics": 50,
+   "hook": "일찍",
+   "pinch": "신중"
   }
  },
  {
@@ -8623,7 +8707,19 @@
    "skill": 50,
    "focus": "균형",
    "reputation": 43,
-   "hired": 0
+   "hired": 0,
+   "contract_end": 3
+  },
+  "head": {
+   "name": "고은우",
+   "style": "공격형",
+   "develop": 54,
+   "reputation": 51,
+   "hired": 0,
+   "contract_end": 2,
+   "tactics": 55,
+   "hook": "일찍",
+   "pinch": "신중"
   }
  },
  {
@@ -9696,7 +9792,19 @@
    "skill": 52,
    "focus": "타자",
    "reputation": 44,
-   "hired": 0
+   "hired": 0,
+   "contract_end": 2
+  },
+  "head": {
+   "name": "나지원",
+   "style": "수비형",
+   "develop": 51,
+   "reputation": 60,
+   "hired": 0,
+   "contract_end": 1,
+   "tactics": 34,
+   "hook": "보통",
+   "pinch": "보통"
   }
  },
  {
@@ -10771,7 +10879,19 @@
    "skill": 39,
    "focus": "타자",
    "reputation": 54,
-   "hired": 0
+   "hired": 0,
+   "contract_end": 3
+  },
+  "head": {
+   "name": "구지호",
+   "style": "균형형",
+   "develop": 42,
+   "reputation": 31,
+   "hired": 0,
+   "contract_end": 2,
+   "tactics": 68,
+   "hook": "길게",
+   "pinch": "보통"
   }
  }
 ]

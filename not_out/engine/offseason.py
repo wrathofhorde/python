@@ -12,8 +12,9 @@ from typing import TYPE_CHECKING
 from .fmt import ljust
 from .newplayer import COLLEGE_AGE, amateur_line, rookie_batter, rookie_pitcher
 from .player import Batter, Pitcher
+from .managers import ManagerChange, develop_factor, log_season, manage_managers
 from .scouting import ScoutChange, log_departure, log_pick, manage_scouts, trim_log
-from .team import Scout, Team
+from .team import Manager, Scout, Team
 
 if TYPE_CHECKING:
     from .season import Season
@@ -100,6 +101,7 @@ class OffseasonReport:
     order: list[Team] = field(default_factory=list)  # 지명 순서 (그해 순위의 역순)
     pool_size: int = 0
     scout_changes: list[ScoutChange] = field(default_factory=list)
+    manager_changes: list[ManagerChange] = field(default_factory=list)
 
     def format(self) -> str:
         def who(t: Team, x: Batter | Pitcher) -> str:
@@ -116,8 +118,10 @@ class OffseasonReport:
         out.append("  [크게 성장] " + ", ".join(f"{c.player.name}({c.team.short} {c.player.age}세 {c.before:.0f}→{c.after:.0f})" for c in up))
         down = sorted(self.changes, key=lambda c: c.after - c.before)[:5]
         out.append("  [크게 하락] " + ", ".join(f"{c.player.name}({c.team.short} {c.player.age}세 {c.before:.0f}→{c.after:.0f})" for c in down))
+        for c in self.manager_changes:
+            out.append(("  [감독 교체] " if c.new else "  [감독 재계약] ") + c.text())
         for c in self.scout_changes:
-            out.append("  [스카우트 교체] " + c.text())
+            out.append(("  [스카우트 교체] " if c.new else "  [스카우트 재계약] ") + c.text())
         if self.picks:
             out.append(f"  [신인 드래프트] 대상 {self.pool_size}명 중 {len(self.picks)}명 지명."
                        f" 지명 순서(그해 순위의 역순): {' → '.join(t.short for t in self.order)}")
@@ -145,13 +149,13 @@ def growth_rate(age: int) -> float:
     return next((rate for limit, rate in GROWTH_BY_AGE if age <= limit), 0.0)
 
 
-def develop(x: Batter | Pitcher, usage: float, rng: random.Random) -> None:
-    """한 해의 성장과 노쇠. usage: 0~1, 그 시즌에 얼마나 뛰었는지."""
+def develop(x: Batter | Pitcher, usage: float, rng: random.Random, coaching: float = 1.0) -> None:
+    """한 해의 성장과 노쇠. usage: 0~1, 그 시즌에 얼마나 뛰었는지. coaching: 감독의 육성 능력에 따른 배율."""
     if x.potential <= 0:
         x.potential = round(x.overall)
     gap = max(0.0, x.potential - x.overall)
     luck = max(0.0, min(2.2, rng.gauss(1.0, GROWTH_LUCK)))
-    gain = gap * growth_rate(x.age) * (USAGE_FLOOR + (1.2 - USAGE_FLOOR) * usage) * luck
+    gain = gap * growth_rate(x.age) * (USAGE_FLOOR + (1.2 - USAGE_FLOOR) * usage) * luck * coaching
     aging = DECLINE_PER_YEAR * (1.3 - 0.6 * x.durability / 100)  # 내구력이 낮으면 더 빨리 늙는다
     old = max(0, x.age - DECLINE_AGE) * aging
 
@@ -192,7 +196,7 @@ def rebuild_roster(team: Team) -> None:
     for i, pos in enumerate(slots):  # 자리마다 그 포지션 선수 중 감독 평가가 가장 높은 선수
         fits = [b for b in left if b.position == pos != "DH"]
         if fits:
-            picked[i] = max(fits, key=lambda b: team.lineup_value(b, pos))
+            picked[i] = max(fits, key=lambda b: team.judged_value(b, pos))
             left.remove(picked[i])
     for i in range(len(slots)):  # 지명타자와 맞는 선수가 없는 자리: 같은 그룹에서 타격이 가장 좋은 선수
         if picked[i] is None:
@@ -209,8 +213,8 @@ def rebuild_roster(team: Team) -> None:
     team.lineup, team.bench_today = list(starters), list(bench)
 
     pitchers = team.org_pitchers
-    sp = sorted((p for p in pitchers if p.is_starter), key=lambda p: -p.value)
-    rp = sorted((p for p in pitchers if not p.is_starter), key=lambda p: -p.value)
+    sp = sorted((p for p in pitchers if p.is_starter), key=lambda p: -team.judged_pitcher(p))
+    rp = sorted((p for p in pitchers if not p.is_starter), key=lambda p: -team.judged_pitcher(p))
     closer = next((p for p in rp[:3] if p.role == "CL"), rp[0])  # 기존 마무리가 아직 상위권이면 그대로
     for p in rp:
         p.role = "CL" if p is closer else "RP"
@@ -287,11 +291,17 @@ def run_draft(order: list[Team], vacancies: dict[Team, list[tuple[str, str]]], r
 
 
 def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year: int,
-                  scout_pool: list[Scout] | None = None) -> OffseasonReport:
+                  scout_pool: list[Scout] | None = None, manager_pool: list[Manager] | None = None,
+                  expect: dict[Team, int] | None = None) -> OffseasonReport:
+    """expect: 시즌 전 전력 순위 (감독 평가에 쓴다). 없으면 실제 순위와 같다고 본다."""
     report = OffseasonReport(year)
     scout_pool = scout_pool if scout_pool is not None else []
+    manager_pool = manager_pool if manager_pool is not None else []
     used = ({x.name for t in teams for x in t.org_batters + t.org_pitchers} | {t.scout.name for t in teams}
-            | {s.name for s in scout_pool})
+            | {t.head.name for t in teams} | {s.name for s in scout_pool} | {m.name for m in manager_pool})
+    ranked = season.ranked()
+    for rank, st in enumerate(ranked, 1):
+        log_season(st.team, year, rank, (expect or {}).get(st.team, rank), st.w)
     was_first: dict[Team, set] = {}
     vacancies: dict[Team, list[tuple[str, str]]] = {}
     for team in teams:
@@ -299,7 +309,7 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
         players: list[Batter | Pitcher] = team.org_batters + team.org_pitchers
         for x in players:
             before = x.overall
-            develop(x, _usage(x, season), rng)
+            develop(x, _usage(x, season), rng, develop_factor(team))
             x.age += 1
             x.pro_years += 1
             report.changes.append(Change(x, team, before, x.overall))
@@ -325,8 +335,9 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
                     group.remove(x)
         vacancies[team] = [_vacancy_key(x) for x in gone]
 
-    # 스카우트 평가·교체 후 신인 드래프트: 그해 순위가 낮은 팀부터
-    order = [s.team for s in reversed(season.ranked())]
+    # 감독·스카우트 평가와 교체 후 신인 드래프트: 그해 순위가 낮은 팀부터
+    order = [s.team for s in reversed(ranked)]
+    report.manager_changes = manage_managers(order, manager_pool, rng, used, year)
     report.scout_changes = manage_scouts(teams, order, scout_pool, rng, used, year)
     run_draft(order, vacancies, rng, used, year, report)
     for team in teams:

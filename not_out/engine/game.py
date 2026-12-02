@@ -8,7 +8,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from .at_bat import Outcome, pitches_thrown, platoon_edge, resolve_at_bat
+from .at_bat import Outcome, familiarity, pitch_style, pitches_thrown, platoon_edge, resolve_at_bat
 from .fmt import ljust, width
 from .player import Batter, Pitcher
 from .stats import BattingLine, PitchingLine
@@ -39,6 +39,16 @@ OUT_OF_POSITION = 8  # 주 포지션이 아닌 자리를 볼 때 깎이는 수�
 # 타구가 가는 수비 위치 비중
 GROUND_CHANCES = {"SS": 1.3, "3B": 1.2, "2B": 1.1, "1B": 0.3, "C": 0.25, "LF": 0.05, "CF": 0.05, "RF": 0.05}
 FLY_CHANCES = {"LF": 1.0, "CF": 1.2, "RF": 1.0, "SS": 0.3, "2B": 0.3, "3B": 0.2, "1B": 0.1, "C": 0.15}
+
+# ---- 감독의 운영 ----
+# 운영 능력이 낮은 감독은 판단에 오차가 섞인다 (Team.sloppiness가 1일 때의 표준편차)
+MISREAD_FATIGUE = 0.22  # 투수의 피로도를 이만큼 잘못 본다 (한 등판 동안 같은 쪽으로)
+MISREAD_RATING = 13.0  # 불펜·대타를 고를 때 선수 평가를 이만큼 잘못 본다 (능력치 합계 단위)
+MATCHUP_BATTERS = 3  # 구원투수를 고를 때 상대할 타자 몇 명과의 좌우 상성을 볼지
+# 운영 성향: 유불리가 아닌 감독의 색깔
+HOOK_SHIFT = {"길게": 0.025, "보통": 0.0, "일찍": -0.025}  # 선발 교체 기준 피로도에 더하는 값
+PINCH_GAP = {"적극": 8, "보통": 10, "신중": 12}  # 대타가 지금 타자보다 이만큼은 좋아야 낸다
+PINCH_COLD = 3.0  # 벤치에서 바로 나온 대타는 첫 타석에 능력치가 이만큼 깎인다
 
 WIN_GROUP_MAX_LEAD = 4  # 이보다 크게 앞서면 승리조를 아끼고 추격조를 쓴다
 
@@ -97,6 +107,8 @@ class Game:
         self.errors_by_pos: dict[str, int] = {}  # 수비 위치별 실책
         self._seen: dict[tuple[Pitcher, Batter], int] = {}  # 이 경기에서 투수가 타자를 상대한 횟수
         self.look_lines = [BattingLine(), BattingLine(), BattingLine()]  # 첫/두 번째/세 번째 이상 대결
+        self._misreads: dict[Pitcher, float] = {}  # 감독이 그 투수의 피로도를 잘못 보는 정도
+        self._cold: set[Batter] = set()  # 대타로 나와 아직 첫 타석을 마치지 않은 타자
         self.depth_lines: dict[tuple[int, int], BattingLine] = {}  # 선발투수의 (구종 수, 대결 횟수)별 피타격
         for team in (away, home):
             for b in team.lineup:
@@ -171,8 +183,10 @@ class Game:
 
         seen = self._seen.get((pitcher, batter), 0)
         self._seen[pitcher, batter] = seen + 1
+        cold = PINCH_COLD if batter in self._cold else 0.0
+        self._cold.discard(batter)
         outcome = resolve_at_bat(
-            batter, pitcher, self.rng, self._fatigue_penalty(pitcher), batter.condition_penalty, seen
+            batter, pitcher, self.rng, self._fatigue_penalty(pitcher), batter.condition_penalty + cold, seen
         )
         pl.pitches += pitches_thrown(outcome, self.rng)
         st.plate_appearances += 1
@@ -281,6 +295,39 @@ class Game:
         in_game = max(0.0, self.fatigue(p) - FATIGUE_START) * FATIGUE_PENALTY
         return min(MAX_FATIGUE_PENALTY, in_game + p.condition_penalty)
 
+    def _judged_fatigue(self, team: Team, p: Pitcher) -> float:
+        """감독이 보는 피로도. 운영 능력이 낮으면 실제와 어긋난다 (한 등판 동안은 같은 쪽으로)."""
+        if p not in self._misreads:
+            sd = MISREAD_FATIGUE * team.sloppiness
+            self._misreads[p] = self.rng.gauss(0, sd) if sd else 0.0
+        return self.fatigue(p) + self._misreads[p]
+
+    def _misjudge(self, team: Team) -> float:
+        """선수 한 명을 평가할 때 섞이는 오차 (능력치 합계 단위)."""
+        sd = MISREAD_RATING * team.sloppiness
+        return self.rng.gauss(0, sd) if sd else 0.0
+
+    def _matchup(self, p: Pitcher) -> float:
+        """이 투수가 다음 타자들을 상대할 때의 좌우·구종 상성 이득 (구위+제구 합계 단위, 양수면 투수 유리)."""
+        team = self.batting
+        total = 0.0
+        for i in range(MATCHUP_BATTERS):
+            b = team.lineup[(team.order_idx + i) % len(team.lineup)]
+            same = b.side_against(p.throws) == p.throws
+            total += pitch_style(p)["same" if same else "opp"] - platoon_edge(b, p)
+        return 2 * total / MATCHUP_BATTERS
+
+    def _third_time(self, team: Team, p: Pitcher) -> float:
+        """다음 타자가 이 투수를 세 번째 이상 만날 때 깎일 구위를 피로도로 환산한 값.
+
+        구종이 적은 투수일수록 크다. 운영 능력이 높은 감독일수록 이걸 교체 판단에 넣는다.
+        """
+        nxt = self.batting.lineup[self.batting.order_idx]
+        seen = self._seen.get((p, nxt), 0)
+        if seen < 2:
+            return 0.0
+        return team.awareness * max(0.0, familiarity(p, seen)) / FATIGUE_PENALTY
+
     def _manage_pitching(self, lines: list[str]) -> None:
         """타석 전에 수비 팀 감독(AI)이 투수 교체를 판단한다."""
         inning_start, self._inning_start = self._inning_start, False
@@ -288,7 +335,7 @@ class Game:
         fi = 1 - self.batting_idx
         p = team.pitcher
         pl = self.pitching_lines[p]
-        f = self.fatigue(p)
+        f = self._judged_fatigue(team, p)  # 감독이 보는 피로도
         lead = self.stats[fi].runs - self.stats[self.batting_idx].runs
         save_situation = self.inning >= REGULATION_INNINGS and 1 <= lead <= 3
 
@@ -296,8 +343,9 @@ class Game:
         reason = None
         if started:
             going_for_cg = self.inning >= 8 and pl.r <= 1
-            limit = COMPLETE_GAME_LIMIT if going_for_cg else STARTER_LIMIT
-            if f >= limit or (inning_start and f >= limit - 0.1):
+            limit = (COMPLETE_GAME_LIMIT if going_for_cg else STARTER_LIMIT) + HOOK_SHIFT[team.head.hook]
+            judged = f + self._third_time(team, p)
+            if judged >= limit or (inning_start and judged >= limit - 0.1):
                 reason = "투구 수"
             elif pl.r >= 7 or (pl.r >= 5 and self.inning <= 4):
                 reason = "대량 실점"
@@ -350,13 +398,15 @@ class Game:
             return
         pitcher = self.fielding.pitcher
 
-        def rating(b: Batter) -> float:  # 좌우 상성까지 본 오늘의 타격 기대치
-            return b.bat_rating + 3 * platoon_edge(b, pitcher)
+        def rating(b: Batter) -> float:  # 감독이 보는 오늘의 타격 기대치 (좌우 상성 포함, 오차 포함)
+            return b.bat_rating + 3 * platoon_edge(b, pitcher) + self._misjudge(team)
 
-        best = max(cands, key=rating)
-        if rating(best) - rating(batter) < 10:
+        seen = {b: rating(b) for b in cands}
+        best = max(cands, key=seen.__getitem__)
+        if seen[best] - rating(batter) < PINCH_GAP[team.head.pinch]:
             return
         team.lineup[idx] = best
+        self._cold.add(best)
         team.bench_today.remove(best)
         self.batting_lines[best] = BattingLine(games=1)
         self.pinch_hits += 1
@@ -381,7 +431,12 @@ class Game:
             others = [p for p in others if (p in win) == winning] or others
         if self.inning >= 7 and abs(lead) <= 2:
             # 접전 후반: 지금 컨디션 기준으로 가장 좋은 투수
-            return max(others, key=lambda p: p.stuff + p.control - 2 * p.condition_penalty)
+            # (운영 능력이 높으면 다음 타자들과의 좌우 상성까지 보고, 낮으면 평가에 오차가 섞인다)
+            def judged(p: Pitcher) -> float:
+                return (p.stuff + p.control - 2 * p.condition_penalty
+                        + team.awareness * self._matchup(p) + self._misjudge(team))
+
+            return max(others, key=judged)
         if team.reliever_key:  # 팀이 따로 정한 기용 순서 (2군)
             return max(others, key=team.reliever_key)
         # 그 외: 시즌 체력이 가장 많이 남은 투수부터 써서 부담을 나눈다

@@ -220,6 +220,27 @@ def make_pool(seed: int) -> list[dict]:
     for team in teams:  # 평판은 실력을 어느 정도만 반영한다 (engine/scouting.py의 REPUTATION_NOISE와 같은 폭)
         skill = team["scout"]["skill"]
         team["scout"].update(reputation=max(15, min(95, round(skill + rng8.gauss(0, 8)))), hired=0)
+    for team in teams:  # 계약이 한꺼번에 끝나지 않도록 남은 기간을 다르게 둔다 (스카우트 계약은 4년)
+        team["scout"]["contract_end"] = rng8.randint(2, 4)
+
+    # 감독: 성향은 TEAM_POOL에서, 육성 능력·평판·계약은 별도 난수로 (감독 계약은 3년)
+    rng9 = random.Random(seed + 8)
+    for team in teams:
+        develop = max(20, min(90, round(rng9.gauss(50, 14))))
+        team["head"] = {
+            "name": name(rng9), "style": team["manager"], "develop": develop,
+            "reputation": max(15, min(95, round(develop + rng9.gauss(0, 8)))),
+            "hired": 0, "contract_end": rng9.randint(1, 3),
+        }
+
+    # 감독의 운영 능력과 운영 성향도 별도 난수로 (기존 값 유지)
+    rng10 = random.Random(seed + 9)
+    for team in teams:
+        team["head"].update(
+            tactics=max(20, min(90, round(rng10.gauss(50, 14)))),
+            hook=rng10.choice(["길게", "보통", "일찍"]),
+            pinch=rng10.choice(["적극", "보통", "신중"]),
+        )
     return teams
 
 

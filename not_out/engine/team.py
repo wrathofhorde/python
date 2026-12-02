@@ -1,6 +1,7 @@
 """팀: 1군 28명(주전 9, 벤치 5, 선발 5, 불펜 9)과 2군, 그날의 라인업·타순 관리."""
 
 import json
+import random
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -49,6 +50,30 @@ MANAGER_STYLES = {
 DEFAULT_MANAGER = "균형형"
 
 
+@dataclass
+class Manager:
+    """감독. 성향은 센터라인 주전 평가를, 육성 능력은 선수 성장 속도를, 운영 능력은 경기 중 판단을 바꾼다."""
+
+    name: str = "감독"
+    style: str = DEFAULT_MANAGER  # 공격형 / 균형형 / 수비형
+    develop: int = 50  # 육성 능력 1~100, 50이 평균
+    tactics: int = 50  # 운영 능력 1~100, 50이 평균: 경기 중 판단의 정확도와 체력 관리
+    hook: str = "보통"  # 운영 성향 — 선발 교체: 길게 / 보통 / 일찍
+    pinch: str = "보통"  # 운영 성향 — 대타: 적극 / 보통 / 신중
+    reputation: int = 50  # 평판: 구단이 영입할 때 보는 값. 성적에 따라 오르내린다
+    hired: int = 0  # 이 구단에서 처음 맡은 시즌 (0이면 리그 시작부터)
+    contract_end: int = 3  # 계약이 끝나는 시즌
+
+
+# ---- 운영 능력 ----
+TACTICS_SHARP = 80  # 운영 능력이 이 이상이면 판단에 오차가 없다
+TACTICS_BLIND = 20  # 이 이하면 좌우 맞춤·세 바퀴째 같은 판단을 전혀 하지 않는다
+CARE_EFFECT = 0.014  # 운영 능력 1당 쉬는 선수의 회복량 변화. 80이면 +42%, 20이면 -42%
+EVAL_NOISE = 8.0  # 운영 능력이 낮은 감독이 자기 선수의 기량을 잘못 보는 정도 (능력치 합계 단위, sloppiness 1일 때)
+HOOK_STYLES = ("길게", "보통", "일찍")
+PINCH_STYLES = ("적극", "보통", "신중")
+
+
 # ---- 스카우트 ----
 SCOUT_FOCUSES = ("균형", "투수", "타자")
 
@@ -62,6 +87,7 @@ class Scout:
     focus: str = "균형"  # 전문 분야: 균형 / 투수 / 타자. 전문 분야는 더 정확히, 그 밖은 조금 덜 정확히 본다
     reputation: int = 50  # 평판: 구단이 영입할 때 보는 값. 실력을 어느 정도만 반영한다
     hired: int = 0  # 지금 구단에서 처음 맡은 드래프트의 해 (0이면 리그 시작부터)
+    contract_end: int = 4  # 계약이 끝나는 해
 
 
 # ---- 불펜 분류 ----
@@ -83,7 +109,10 @@ class Team:
     farm_pitchers: list[Pitcher] = field(default_factory=list)
     manager: str = DEFAULT_MANAGER  # 감독 성향: 공격형 / 균형형 / 수비형
     slots: list[str] | None = None  # 타순별 수비 위치. 없으면 lineup 선수들의 주 포지션
+    head: Manager | None = None  # 감독. 없으면 manager 성향의 이름 없는 감독
     scout: Scout = field(default_factory=Scout)
+    _misjudged: dict = field(default_factory=dict, init=False, repr=False)
+    record_log: list[dict] = field(default_factory=list)  # 최근 시즌 성적 [{year, rank, expect 전력 순위, wins}]
     # 드래프트 지명 기록 (해 → [{pick, round, seen 스카우트가 본 잠재력, last 떠날 때의 기량}])
     draft_log: dict[str, list[dict]] = field(default_factory=dict)
     starters: list[Batter] = field(init=False)  # 타순별 주전 9명
@@ -103,6 +132,9 @@ class Team:
     def __post_init__(self) -> None:
         self.pitcher = self.rotation[0]
         self.starters = list(self.lineup)
+        if self.head is None:
+            self.head = Manager(style=self.manager)
+        self.manager = self.head.style
         self.slot_positions = list(self.slots) if self.slots else [b.position for b in self.starters]
         self.bench_today = list(self.bench)
         self.rotation_order = list(self.rotation)
@@ -164,7 +196,7 @@ class Team:
     @property
     def win_group(self) -> list[Pitcher]:
         """승리조: 마무리를 뺀 불펜 중 기량이 좋은 투수들. 이기고 있거나 동점인 후반에 나선다."""
-        relievers = sorted((p for p in self.bullpen if p.role != "CL"), key=lambda p: -p.value)
+        relievers = sorted((p for p in self.bullpen if p.role != "CL"), key=lambda p: -self.judged_pitcher(p))
         return relievers[:WIN_GROUP_SIZE]
 
     @property
@@ -201,6 +233,38 @@ class Team:
         self.reorder_batters()
 
     @property
+    def sloppiness(self) -> float:
+        """판단 오차의 크기: 운영 능력 80 이상이면 0, 50이면 0.5, 20이면 1."""
+        return max(0.0, TACTICS_SHARP - self.head.tactics) / (TACTICS_SHARP - TACTICS_BLIND)
+
+    @property
+    def awareness(self) -> float:
+        """좌우 맞춤·세 바퀴째처럼 한 수 더 보는 판단을 얼마나 반영하는지: 20 이하면 0, 80 이상이면 1."""
+        return max(0.0, min(1.0, (self.head.tactics - TACTICS_BLIND) / (TACTICS_SHARP - TACTICS_BLIND)))
+
+    def misjudge(self, x: Batter | Pitcher) -> float:
+        """감독이 이 선수의 기량을 잘못 보는 정도. 같은 감독은 같은 선수를 한 해 동안 같은 쪽으로 잘못 본다."""
+        if not self.sloppiness:
+            return 0.0
+        key = (self.head.name, x.name, x.age)
+        if key not in self._misjudged:
+            unit = random.Random(f"{key}").gauss(0, 1)
+            self._misjudged[key] = unit * (1.0 if isinstance(x, Batter) else 2 / 3)
+        return self._misjudged[key] * EVAL_NOISE * self.sloppiness
+
+    def judged_value(self, b: Batter, pos: str) -> float:
+        """주전을 고를 때 감독이 실제로 보는 값: 성향에 따른 평가 + 감독의 평가 오차."""
+        return self.lineup_value(b, pos) + self.misjudge(b)
+
+    def judged_pitcher(self, p: Pitcher) -> float:
+        return p.value + self.misjudge(p)
+
+    @property
+    def care(self) -> float:
+        """체력 관리: 쉬는 선수의 회복량에 곱해지는 값."""
+        return 1 + (self.head.tactics - 50) * CARE_EFFECT
+
+    @property
     def style(self) -> ManagerStyle:
         return MANAGER_STYLES[self.manager]
 
@@ -232,7 +296,7 @@ class Team:
             for i in slots:
                 pos = self.slot_positions[i]
                 fits = [b for b in left if b.position == pos != "DH"]
-                fit = max(fits, key=lambda b: self.lineup_value(b, pos)) if fits else None  # 같으면 기량 순
+                fit = max(fits, key=lambda b: self.judged_value(b, pos)) if fits else None  # 같으면 기량 순
                 if fit:
                     starters[i] = fit
                     left.remove(fit)
@@ -287,7 +351,7 @@ class Team:
             p.recover(PITCHER_DAILY_RECOVERY * scale)
             if p.skip_days > 0:
                 p.skip_days -= 1
-                p.recover(SKIP_DAILY_RECOVERY * scale)
+                p.recover(SKIP_DAILY_RECOVERY * scale * self.care)
 
     def start_game(self) -> None:
         """새 경기: 하루치 회복, 타순을 1번으로, 다음 선발 투수 등판."""
@@ -340,7 +404,7 @@ class Team:
                 self.bench.append(sub)
                 rests += 1
                 starter.fatigue = 0
-                starter.recover(recovery)
+                starter.recover(recovery * self.care)
             player = sub or starter
             catching = pos == "C"
             player.fatigue += 2 if catching else 1
@@ -348,7 +412,7 @@ class Team:
             lineup.append(player)
         for b in bench:
             b.fatigue = 0
-            b.recover(recovery)
+            b.recover(recovery * self.care)
         self.lineup = lineup
         self.bench_today = bench
 
@@ -361,6 +425,8 @@ class Team:
             color=d.get("color", "#888888"),
             manager=d.get("manager", DEFAULT_MANAGER),
             slots=d.get("slots"),
+            head=Manager(**d["head"]) if d.get("head") else None,
+            record_log=[dict(r) for r in d.get("record_log", [])],
             scout=Scout(**d["scout"]) if d.get("scout") else Scout(),
             draft_log={k: [dict(r) for r in v] for k, v in d.get("draft_log", {}).items()},
             lineup=[Batter(**b) for b in d["lineup"]],  # JSON의 lineup은 주전 9명
@@ -377,6 +443,8 @@ class Team:
         return {
             "name": self.name, "short": self.short, "color": self.color, "manager": self.manager,
             "slots": list(self.slot_positions),
+            "head": asdict(self.head),
+            "record_log": [dict(r) for r in self.record_log],
             "scout": asdict(self.scout),
             "draft_log": {k: [dict(r) for r in v] for k, v in self.draft_log.items()},
             "rotation": [p.to_dict() for p in self.rotation],

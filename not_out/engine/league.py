@@ -8,19 +8,21 @@ from pathlib import Path
 from .offseason import OffseasonReport, run_offseason
 from .season import Season
 from .stats import BattingLine, PitchingLine
-from .team import Scout, Team
+from .team import Manager, Scout, Team
 
 SAVE_VERSION = 1
 
 
 class League:
     def __init__(self, teams: list[dict], year: int = 1, seed: int | None = None,
-                 history: list[dict] | None = None, scouts: list[dict] | None = None) -> None:
+                 history: list[dict] | None = None, scouts: list[dict] | None = None,
+                 managers: list[dict] | None = None) -> None:
         self.teams = teams  # 팀별 선수단 (Team.to_dict 형태). 시즌마다 여기서 Team을 새로 만든다
         self.year = year  # 다음에 치를 시즌
         self.seed = seed
         self.history = history or []
         self.scouts = scouts or []  # 구단에 속하지 않은 스카우트 풀
+        self.managers = managers or []  # 구단에 속하지 않은 감독 풀
         self.last_report = ""  # 마지막으로 치른 시즌의 리포트 (keep_report일 때)
 
     # ---------- 저장 ----------
@@ -35,12 +37,12 @@ class League:
     def load(cls, path: str | Path) -> "League":
         with open(path, encoding="utf-8") as f:
             d = json.load(f)
-        return cls(d["teams"], d["year"], d.get("seed"), d.get("history"), d.get("scouts"))
+        return cls(d["teams"], d["year"], d.get("seed"), d.get("history"), d.get("scouts"), d.get("managers"))
 
     def save(self, path: str | Path) -> None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         d = {"version": SAVE_VERSION, "year": self.year, "seed": self.seed, "history": self.history,
-             "scouts": self.scouts, "teams": self.teams}
+             "scouts": self.scouts, "managers": self.managers, "teams": self.teams}
         Path(path).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
 
     # ---------- 진행 ----------
@@ -54,13 +56,19 @@ class League:
         """한 시즌을 치르고 오프시즌까지 마친다."""
         teams = [Team.from_dict(t) for t in self.teams]
         row = self._level(teams)
+        # 시즌 전 전력 순위: 1군 타자·투수의 평균 기량. 감독 평가의 기준이 된다
+        power = {t: sum(b.overall for b in t.batters) / len(t.batters)
+                 + sum(p.overall for p in t.all_pitchers) / len(t.all_pitchers) for t in teams}
+        expect = {t: i for i, t in enumerate(sorted(teams, key=lambda t: -power[t]), 1)}
         season = Season(teams, games, seed=self._rng("season").randrange(2**31), farm_games=farm_games)
         season.play_all()
         # 오프시즌이 선수단을 바꾸기 전에 시즌 리포트를 만들어 둔다
         self.last_report = season.format_report() if keep_report else ""
         pool = [Scout(**d) for d in self.scouts]
-        report = run_offseason(teams, season, self._rng("offseason"), self.year, pool)
+        bosses = [Manager(**d) for d in self.managers]
+        report = run_offseason(teams, season, self._rng("offseason"), self.year, pool, bosses, expect)
         self.scouts = [asdict(sc) for sc in pool]
+        self.managers = [asdict(m) for m in bosses]
         row.update(self._result(season, report))
         self.history.append(row)
         self.teams = [t.to_dict() for t in teams]
@@ -102,7 +110,10 @@ class League:
             "retired": len(report.retired), "released": len(report.released), "rookies": len(report.rookies),
             "wins": {s.team.short: s.w for s in season.standings.values()},
             "draft": {t.short: League._draft_row([k for k in report.picks if k.team is t]) for t in report.order},
-            "scout_changes": [c.text() for c in report.scout_changes],
+            "scout_changes": [c.text() for c in report.scout_changes if c.new],
+            "scout_renewals": sum(1 for c in report.scout_changes if not c.new),
+            "manager_changes": [c.text() for c in report.manager_changes if c.new],
+            "manager_renewals": sum(1 for c in report.manager_changes if not c.new),
             "scouts": {t.short: [t.scout.name, t.scout.skill] for t in report.order},
         }
 
@@ -183,9 +194,35 @@ class League:
                        f"{first:>10.1f}  {error:>10.2f}  {potential:>18.1f}  {wins:>8.1f}")
         moves = [(h["year"], c) for h in rows for c in h.get("scout_changes", [])]
         if moves:
-            out.append(f"  [스카우트 교체 {len(moves)}건] (오차·잠재력·승수는 구단 기준이라 전임 스카우트의 지명도 포함)")
+            out.append(f"  [스카우트 교체 {len(moves)}건, 재계약 {sum(h.get('scout_renewals', 0) for h in rows)}건]"
+                       " (오차·잠재력·승수는 구단 기준이라 전임 스카우트의 지명도 포함)")
             out += [f"    {year:>2}년 {c}" for year, c in moves]
         free = sorted(self.scouts, key=lambda d: -d.get("reputation", 50))
         if free:
             out.append("  [스카우트 풀] " + ", ".join(f"{d['name']}(평판 {d['reputation']}, 실력 {d['skill']}, {d['focus']})" for d in free))
+        return "\n".join(out)
+
+    def format_manager_review(self) -> str:
+        """구단별 감독과 최근 성적, 감독 교체 내역, 감독 풀."""
+        rows = [h for h in self.history if "manager_changes" in h]
+        if not rows:
+            return ""
+        from .fmt import ljust
+        out = [f"■ 감독 ({len(rows)}시즌)",
+               "  " + ljust("팀", 10) + ljust("지금 감독", 10) + ljust("성향", 8) + "육성  운영  " + ljust("선발 교체", 10)
+               + ljust("대타", 6) + "평판  부임   계약   최근 순위 (전력 순위)"]
+        for t in self.teams:
+            m = t["head"]
+            since = f"{m['hired']}년" if m["hired"] else "처음"
+            recent = "  ".join(f"{r['rank']}({r['expect']})" for r in t.get("record_log", [])[-5:])
+            out.append(f"  {ljust(t['short'], 10)}{ljust(m['name'], 10)}{ljust(m['style'], 8)}{m['develop']:>4}  {m.get('tactics', 50):>4}"
+                       f"  {ljust(m.get('hook', '보통'), 10)}{ljust(m.get('pinch', '보통'), 6)}{m['reputation']:>4}"
+                       f"  {ljust(since, 6)} {m['contract_end']:>2}년까지  {recent}")
+        moves = [(h["year"], c) for h in rows for c in h["manager_changes"]]
+        out.append(f"  [감독 교체 {len(moves)}건, 재계약 {sum(h.get('manager_renewals', 0) for h in rows)}건]")
+        out += [f"    {year:>2}년 {c}" for year, c in moves]
+        free = sorted(self.managers, key=lambda d: -d["reputation"])
+        if free:
+            out.append("  [감독 풀] " + ", ".join(
+                f"{d['name']}(평판 {d['reputation']}, {d['style']}, 육성 {d['develop']}, 운영 {d.get('tactics', 50)})" for d in free))
         return "\n".join(out)
