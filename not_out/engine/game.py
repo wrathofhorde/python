@@ -112,6 +112,14 @@ class Game:
         runs_before = st.runs
         text = self._apply(outcome, batter, st)
         scored = st.runs - runs_before
+        if self._is_walk_off():
+            # 결승점이 들어오는 순간 경기 종료: 홈런이 아닌 장타는 끝내기 안타로 기록
+            if outcome == Outcome.HOME_RUN:
+                text = "끝내기 홈런!"
+            elif outcome.is_hit:
+                text = "끝내기 안타!"
+            else:
+                text = f"{text} 끝내기!"
         if scored:
             a, h = self.score
             text += f" {scored}점 득점! ({self.away.short} {a} : {h} {self.home.short})"
@@ -133,7 +141,10 @@ class Game:
 
     # ---------- 타석 결과 처리 ----------
 
-    def _score(self, st: TeamStats) -> None:
+    def _score(self, st: TeamStats, home_run: bool = False) -> None:
+        """득점 1점. 끝내기 결승점이 난 뒤에는 홈런이 아니면 더 인정하지 않는다."""
+        if self._is_walk_off() and not home_run:
+            return
         st.runs += 1
         st.line[-1] += 1
 
@@ -175,7 +186,7 @@ class Game:
             st.home_runs += 1
             for r in (r1, r2, r3, batter):
                 if r:
-                    self._score(st)
+                    self._score(st, home_run=True)
             self.bases = [None, None, None]
             return comment
 
