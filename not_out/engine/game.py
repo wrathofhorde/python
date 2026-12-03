@@ -102,6 +102,24 @@ STEAL_UNDERHAND = 0.03  # 언더핸드는 투구 동작이 느려 도루 성공�
 
 WIN_GROUP_MAX_LEAD = 4  # 이보다 크게 앞서면 승리조를 아끼고 추격조를 쓴다
 
+# ---- 대수비·스퀴즈·히트 앤드 런 ----
+DEF_SUB_INNING = 8  # 이 이닝부터 수비에 들어갈 때 판단
+DEF_SUB_MAX_LEAD = 3  # 1~3점 앞설 때만 (리드를 지키는 교체)
+DEF_SUB_GAP = {"적극": 10, "보통": 13, "신중": 16}  # 벤치 선수가 그 자리에서 이만큼은 수비를 잘해야 바꾼다
+DEF_SUB_KEY = 1.5  # 포수·2루수·유격수·중견수 자리는 수비력 차이를 이만큼 크게 본다
+DEF_SUB_MAX = 2  # 한 번에 바꾸는 최대 인원
+SQUEEZE_INNING = 7  # 7회 이후 1점 차 이내 접전
+SQUEEZE_RATE = {"적극": 0.30, "보통": 0.15, "신중": 0.05}  # 조건이 맞는 타석에서 스퀴즈를 지시하는 비율
+SQUEEZE_SUCCESS = 0.62  # 스퀴즈 성공 (3루 주자 득점, 타자 아웃). 컨택 1당 +0.005, 최대 0.8
+SQUEEZE_HIT = 0.05  # 번트 안타 (모두 산다). 주력 50 초과분 1당 +0.002
+SQUEEZE_MIN_SPEED = 40  # 3루 주자가 이보다 느리면 하지 않는다
+HIT_RUN_RATE = {"적극": 0.18, "보통": 0.10, "신중": 0.04}
+HIT_RUN_CONTACT = 55  # 컨택이 이 이상이고 파워보다 높은 타자에게만
+HIT_RUN_MIN_SPEED = 45
+HIT_RUN_THIRD = 0.35  # 단타 때 1루 주자가 3루까지 가는 확률 보너스
+HIT_RUN_HOME = 0.30  # 2루타 때 1루 주자가 홈까지 오는 확률 보너스
+HIT_RUN_DOUBLED = 0.12  # 뜬공 아웃 때 1루 주자가 돌아오지 못해 더블 아웃
+
 # ---- 이중 도루·홈 스틸 ----
 DOUBLE_STEAL_SHARE = 0.5  # 1·2루에서 2루 주자가 3루를 훔칠 때 1루 주자도 같이 뛰는 비율 (이중 도루)
 HOME_STEAL_SPEED = 70  # 이 주력 이상인 3루 주자만 홈 스틸을 노린다
@@ -220,6 +238,11 @@ class Game:
         self._misreads: dict[Pitcher, float] = {}  # 감독이 그 투수의 피로도를 잘못 보는 정도
         self._cold: set[Batter] = set()  # 대타로 나와 아직 첫 타석을 마치지 않은 타자
         self.depth_lines: dict[tuple[int, int], BattingLine] = {}  # 선발투수의 (구종 수, 대결 횟수)별 피타격
+        # 타순 자리별로 나온 선수와 역할 (선발은 수비 위치, 교체는 대타·대주자·대수비 위치). 경기 뒤 기록표용
+        self.lineage: list[list[list[tuple[Batter, str]]]] = [
+            [[(b, pos)] for b, pos in zip(t.lineup, t.slot_positions)] for t in (away, home)
+        ]
+        self._hit_run = False  # 이번 타석에 히트 앤드 런을 걸었는지
         for team in (away, home):
             for b in team.lineup:
                 self.batting_lines[b] = BattingLine(games=1)
@@ -325,10 +348,18 @@ class Game:
         self._notes = []
         self._sure_call = False
         self._infield_hit = False  # 1루 접전 끝에 세이프가 된 내야 안타
-        if self._wants_bunt(batter):
+        self._hit_run = False
+        if self._wants_squeeze(batter):
+            text = self._squeeze(batter, st, bl, pl)
+        elif self._wants_bunt(batter):
             text = self._bunt(batter, st, bl, pl)
         else:
+            self._hit_run = self._wants_hit_run(batter)
             text = self._swing(batter, pitcher, st, bl, pl, seen, cold)
+            if self._hit_run:
+                self.events["히트 앤드 런"] += 1
+                if self._play.kind not in ("walk", "hit_by_pitch"):  # 볼넷이면 주자가 그냥 걸어간다
+                    text = "히트 앤드 런! " + text
         if self._notes:
             text += " " + " ".join(self._notes)
         scored = st.runs - runs_before
@@ -635,6 +666,7 @@ class Game:
         if seen[best] - rating(batter) < PINCH_GAP[team.head.pinch]:
             return
         team.lineup[idx] = best
+        self.lineage[self.batting_idx][idx].append((best, "대타"))
         self._cold.add(best)
         team.bench_today.remove(best)
         self.batting_lines[best] = BattingLine(games=1)
@@ -668,6 +700,7 @@ class Game:
             if seen[fast] - runner.speed < gap:
                 continue
             team.lineup[idx] = fast
+            self.lineage[self.batting_idx][idx].append((fast, "대주자"))
             team.bench_today.remove(fast)
             self.bases[base] = fast
             self._resp[fast] = self._resp.get(runner, self.fielding.pitcher)
@@ -982,6 +1015,130 @@ class Game:
         self._play.label = "번트 실패"
         return "번트 실패, 뜬공으로 물러납니다."
 
+    def _bat_vs_team(self, batter: Batter) -> tuple[float, float]:
+        """(이 타자의 타격 능력치 평균, 그날 팀 주전 평균)."""
+        team = self.batting
+        bat = (batter.contact + batter.power + batter.eye) / 3
+        avg = sum(b.contact + b.power + b.eye for b in team.lineup) / (3 * len(team.lineup))
+        return bat, avg
+
+    def _wants_squeeze(self, batter: Batter) -> bool:
+        """7회 이후 1점 차 이내, 2사 전 3루 주자가 있을 때 팀 평균보다 약한 타자에게 스퀴즈를 시킨다."""
+        r3 = self.bases[2]
+        if r3 is None or self.outs >= 2 or self.inning < SQUEEZE_INNING or not -1 <= self._lead() <= 1:
+            return False
+        if r3.speed < SQUEEZE_MIN_SPEED:
+            return False
+        bat, avg = self._bat_vs_team(batter)
+        if bat >= avg:
+            return False
+        return self.rng.random() < SQUEEZE_RATE[self.batting.head.play]
+
+    def _squeeze(self, batter: Batter, st: TeamStats, bl: BattingLine, pl: PitchingLine) -> str:
+        """스퀴즈 번트: 성공(3루 주자 득점, 타자 아웃) / 번트 안타 / 실패(3루 주자 홈에서 아웃, 타자 1루)."""
+        rng = self.rng
+        self.events["스퀴즈"] += 1
+        n = rng.randint(1, 3)
+        pl.pitches += n
+        self._play.pitches = n
+        self._play.kind = "bunt"
+        if self.record_plays:
+            self._play.pos = self.view_rng.choice(("1B", "3B", "C"))
+        st.plate_appearances += 1
+        bl.pa += 1
+        r1, r2, r3 = self.bases
+        p_hit = SQUEEZE_HIT + max(0, batter.speed - 50) * 0.002
+        p_sac = min(0.8, SQUEEZE_SUCCESS + (batter.contact - 50) * 0.005)
+        roll = rng.random()
+        if roll < p_hit:
+            st.at_bats += 1
+            st.hits += 1
+            bl.ab += 1
+            bl.h += 1
+            pl.h += 1
+            self._score(st, r3)
+            self.bases = [batter, r1, r2]
+            self._play.label = "스퀴즈 번트 안타"
+            return "스퀴즈! 번트 안타까지, 주자 모두 삽니다."
+        if roll < p_hit + p_sac:
+            self.events["스퀴즈 성공"] += 1
+            bl.sh += 1
+            self._score(st, r3)
+            self.outs += 1
+            self.bases = [None, r1, r2]
+            self._play.label = "스퀴즈 성공"
+            return "스퀴즈 성공! 3루 주자가 홈을 밟습니다."
+        st.at_bats += 1
+        bl.ab += 1
+        self.outs += 1
+        self.bases = [batter, r1, r2]
+        self._play.label = "스퀴즈 실패"
+        return f"스퀴즈 실패, 3루 주자 {r3.name} 홈에서 아웃. 타자는 1루."
+
+    def _wants_hit_run(self, batter: Batter) -> bool:
+        """1루 주자(2루가 빔), 2사 전, 컨택이 좋은 타자일 때 히트 앤드 런을 건다."""
+        r1, r2, _ = self.bases
+        if not r1 or r2 or self.outs >= 2 or r1.speed < HIT_RUN_MIN_SPEED:
+            return False
+        if batter.contact < HIT_RUN_CONTACT or batter.contact < batter.power:
+            return False
+        lead = self._lead()
+        if (self.inning >= 7 and (lead >= 5 or lead <= -4)) or lead >= 7 or lead <= -6:
+            return False
+        return self.rng.random() < HIT_RUN_RATE[self.batting.head.play]
+
+    def _hit_run_steal(self) -> None:
+        """히트 앤드 런에 타자가 삼진: 뛰던 1루 주자는 도루와 같다."""
+        runner = self.bases[0]
+        safe, note = self._close_call("steal", self.rng.random() < self.steal_chance(runner, False))
+        bl = self.batting_lines[runner]
+        self.bases[0] = None
+        if safe:
+            self.bases[1] = runner
+            bl.sb += 1
+            self._notes.append(f"뛰던 {runner.name} 2루 도루 성공.{note}")
+        else:
+            bl.cs += 1
+            self.outs += 1
+            self._play.label += " · 더블 아웃"
+            self._notes.append(f"뛰던 {runner.name}도 2루에서 아웃, 삼진 더블 아웃!{note}")
+
+    def _skill_at(self, b: Batter, pos: str) -> float:
+        return b.fielding - (0 if b.position == pos else OUT_OF_POSITION)
+
+    def _maybe_defensive_sub(self) -> None:
+        """8회 이후 1~3점 앞선 팀이 수비에 들어갈 때, 수비가 약한 선수를 벤치의 수비 좋은 선수로 바꾼다."""
+        team = self.fielding
+        fi = 1 - self.batting_idx
+        lead = self.stats[fi].runs - self.stats[self.batting_idx].runs
+        if self.inning < DEF_SUB_INNING or not 1 <= lead <= DEF_SUB_MAX_LEAD:
+            return
+        gap = DEF_SUB_GAP[team.head.pinch]
+        for _ in range(DEF_SUB_MAX):
+            best = None
+            for idx, (b, pos) in enumerate(zip(team.lineup, team.slot_positions)):
+                if pos == "DH":
+                    continue
+                weight = DEF_SUB_KEY if pos in ("C", "2B", "SS", "CF") else 1.0
+                cur = self._skill_at(b, pos)
+                for x in team.bench_today:
+                    if x.group != b.group:
+                        continue
+                    # 운영 능력이 낮으면 수비력을 잘못 본다 (대주자와 같은 크기)
+                    gain = (self._skill_at(x, pos) - cur + self._misjudge(team) / 2) * weight
+                    if gain >= gap and (best is None or gain > best[0]):
+                        best = (gain, idx, x, pos)
+            if best is None:
+                return
+            _, idx, x, pos = best
+            old = team.lineup[idx]
+            team.lineup[idx] = x
+            team.bench_today.remove(x)
+            self.batting_lines[x] = BattingLine(games=1)
+            self.lineage[fi][idx].append((x, pos))
+            self.events["대수비"] += 1
+            self._pending.append(f"  ↳ 대수비({team.short}): {old.name} → {x.name} ({POSITION_NAMES.get(pos, pos)})")
+
     def _pick_reliever(self, team: Team, lead: int, save_situation: bool, want_closer: bool) -> Pitcher | None:
         used = self.pitchers_used[0 if team is self.away else 1]
         avail = [p for p in team.bullpen if p not in used and p.rested]
@@ -1048,6 +1205,8 @@ class Game:
                 play.kind, play.label = "dropped_third", "낫아웃"
                 return "삼진! 그런데 포수가 공을 놓쳤습니다 — 낫아웃, 1루 세이프!"
             self.outs += 1
+            if self._hit_run and self.outs < 3 and self.bases[0] and not self.bases[1]:
+                self._hit_run_steal()
             return comment
 
         if outcome in (Outcome.WALK, Outcome.HIT_BY_PITCH):
@@ -1076,7 +1235,8 @@ class Game:
                 if r:
                     self._score(st, r)
             if r1 and not self._is_walk_off():
-                res = self._send(r1, 0.35 + self._speed_bonus(r1, 200), "double_home", self._outfield_arm(), "홈")
+                bonus = HIT_RUN_HOME if self._hit_run else 0.0
+                res = self._send(r1, 0.35 + bonus + self._speed_bonus(r1, 200), "double_home", self._outfield_arm(), "홈")
                 if res == "safe":
                     self._score(st, r1)
                 elif res == "hold":
@@ -1104,7 +1264,8 @@ class Game:
             if r1 and self.outs < 3:
                 res = "hold"
                 if new[2] is None:
-                    res = self._send(r1, 0.25 + self._speed_bonus(r1, 300), "single_third", arm, "3루")
+                    bonus = HIT_RUN_THIRD if self._hit_run else 0.0
+                    res = self._send(r1, 0.25 + bonus + self._speed_bonus(r1, 300), "single_third", arm, "3루")
                 if res == "safe":
                     new[2] = r1
                 elif res == "hold":
@@ -1126,7 +1287,7 @@ class Game:
                 return f"{POSITION_NAMES.get(pos, '야수')} {fielder.name}의 실책! {kind}을 놓쳐 타자 주자 세이프."
 
         if outcome == Outcome.GROUND_OUT:
-            if r1 and self.outs < 2 and rng.random() < 0.45:
+            if r1 and self.outs < 2 and not self._hit_run and rng.random() < 0.45:  # 히트 앤드 런이면 주자가 먼저 뛰어 병살이 없다
                 self.outs += 2
                 self.bases[0] = None
                 self._no_rbi = True
@@ -1144,6 +1305,12 @@ class Game:
             play.label = f"{POSITION_NAMES.get(play.pos, "야수")} 플라이 아웃"
             comment = play.label + "."
             self.outs += 1
+            if self._hit_run and self.outs < 3 and self.bases[0] and rng.random() < HIT_RUN_DOUBLED:
+                runner = self.bases[0]
+                self.bases[0] = None
+                self.outs += 1
+                play.label += " · 더블 아웃"
+                return comment + f" 뛰던 1루 주자 {runner.name} 귀루하지 못해 더블 아웃!"
             if self.outs < 3 and r3:
                 arm = self._outfield_arm(play.pos) if play.pos in ("LF", "CF", "RF") else 50.0
                 res = self._send(r3, 0.55 + self._speed_bonus(r3, 200), "tag_up", arm, "홈")
@@ -1219,6 +1386,7 @@ class Game:
             f"── {self.inning_label()} {self.batting.name} 공격 "
             f"({self.away.short} {a} : {h} {self.home.short}) ──"
         )
+        self._maybe_defensive_sub()
 
     def _is_walk_off(self) -> bool:
         a, h = self.score

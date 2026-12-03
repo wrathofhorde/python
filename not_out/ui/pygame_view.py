@@ -162,7 +162,6 @@ class GameView:
     def new_game(self) -> None:
         away, home = load_teams(self.data_path, 2)
         self.game = Game(away, home, seed=self.seed, record_plays=True)
-        self.starting = [list(away.lineup), list(home.lineup)]  # 선발 타순 (경기 뒤 기록표 순서)
         self.box_tab = 0  # 경기 뒤 기록표: 0 원정, 1 홈, 2 중계
         self.box_scroll = 0  # 기록표를 내린 줄 수
         self.tab_rects: list[pygame.Rect] = []
@@ -663,29 +662,29 @@ class GameView:
             b_line = " ".join(parts)
         else:
             b_line = "오늘 첫 타석"
-        self._card_text(s, right, f"타자 · {g.order_no}번 {POS_KO.get(nb.position, nb.position)}",
+        self._card_text(s, right, f"타자 · {g.order_no}번 {self._batter_role(nb, bl)}",
                         nb.name, b_line, tag=side)
+
+    def _batter_role(self, b, bl) -> str:
+        """타자 카드의 자리: 대타로 나와 첫 타석이면 '대타', 아니면 그 타순의 수비 위치."""
+        g = self.sc
+        if not g.order_no:
+            return POS_KO.get(b.position, b.position)
+        chain = self.game.lineage[g.batting_idx][g.order_no - 1]
+        role = next((r for x, r in reversed(chain) if x is b), "")
+        if role == "대타" and not (bl and bl.pa):
+            return "대타"
+        pos = g.batting.slot_positions[g.order_no - 1]
+        return POS_KO.get(pos, pos)
 
     # ---------- 경기 뒤 선수별 기록 ----------
 
-    def _box_batters(self, idx: int) -> list[tuple[str, object, bool]]:
-        """(타순 표시, 타자, 교체 선수 여부). 선발 다음 줄에 그 타순을 이어받은 선수를 둔다."""
-        g = self.game
-        team = (g.away, g.home)[idx]
-        start = self.starting[idx]
-        others = set(self.starting[1 - idx])
-        rows, placed = [], set(start)
-        for i, b in enumerate(start):
-            rows.append((str(i + 1), b, False))
-            now = team.lineup[i] if i < len(team.lineup) else b
-            if now is not b and now in g.batting_lines and now not in placed:
-                rows.append(("", now, True))
-                placed.add(now)
-        mine = set(team.lineup) | set(team.bench) | set(getattr(team, "bench_today", []))
-        for b in g.batting_lines:  # 중간에 나왔다가 다시 바뀐 선수
-            if b not in placed and b not in others and b in mine:
-                rows.append(("", b, True))
-                placed.add(b)
+    def _box_batters(self, idx: int) -> list[tuple[str, object, str, bool]]:
+        """(타순 표시, 타자, 그날 역할, 교체 선수 여부). 타순마다 선발 다음에 들어온 차례대로 둔다."""
+        rows = []
+        for i, chain in enumerate(self.game.lineage[idx]):
+            for j, (b, role) in enumerate(chain):
+                rows.append((str(i + 1) if j == 0 else "", b, POS_SHORT.get(role, role), j > 0))
         return rows
 
     def _draw_box(self, s: pygame.Surface) -> None:
@@ -728,9 +727,9 @@ class GameView:
         name_w, col_w, row_h = 112, 33, 22
         x0 = body.x + 10
         rows: list[tuple] = [("head", "타자", ("타수", "안타", "홈런", "타점", "득점", "4사", "삼진"))]
-        for no, b, sub in self._box_batters(idx):
+        for no, b, role, sub in self._box_batters(idx):
             bl = g.batting_lines[b]
-            rows.append(("bat", no, b, sub, (bl.ab, bl.h, bl.hr, bl.rbi, bl.r, bl.bb + bl.hbp, bl.k)))
+            rows.append(("bat", no, b, role, sub, (bl.ab, bl.h, bl.hr, bl.rbi, bl.r, bl.bb + bl.hbp, bl.k)))
         rows.append(("gap",))
         rows.append(("head", "투수", ("이닝", "투구", "안타", "실점", "자책", "볼넷", "삼진")))
         for p in g.pitchers_used[idx]:
@@ -755,8 +754,7 @@ class GameView:
                     s.blit(t, (x0 + name_w + j * col_w + (col_w - t.get_width()) / 2, y + 4))
                 pygame.draw.line(s, CARD, (x0, y + row_h - 1), (body.right - 10, y + row_h - 1))
             elif kind == "bat":
-                _, no, b, sub, vals = row
-                pos = POS_SHORT.get(b.position, b.position)
+                _, no, b, pos, sub, vals = row
                 s.blit(self.f_small.render(no, True, DIM), (x0, y + 2))
                 nx = x0 + (26 if sub else 16)
                 if sub:
