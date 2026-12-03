@@ -1,7 +1,7 @@
 """시즌: 일정 생성, 경기 진행, 순위·개인 기록 집계, 리포트 출력."""
 
 import random
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
 from .fmt import ljust, rjust, width
@@ -17,6 +17,10 @@ QUALIFY_IP_PER_GAME = 1.0  # 규정이닝: 팀 경기 수 × 1.0
 FARM_GAMES_PER_TEAM = 117  # 2군 팀당 경기 수 기본값 (실제 퓨처스리그는 2026년 팀당 121경기)
 FARM_QUALIFY_PA_PER_GAME = 2.7  # 퓨처스리그 규정타석: 팀 경기 수 × 2.7
 FARM_QUALIFY_IP_PER_GAME = 0.8  # 퓨처스리그 규정이닝: 팀 경기 수 × 0.8
+# 우천 취소: 1군 경기마다 이 확률로 비가 와서 취소되고, 정규 일정이 끝난 뒤 예비일에 다시 치른다
+RAIN_RATE = 0.025
+RAIN_MONSOON = 0.09  # 장마철 (시즌 45~62% 지점)
+RAIN_MONSOON_SPAN = (0.45, 0.62)
 
 
 def farm_games_for(n_teams: int, games_per_team: int, target: int = FARM_GAMES_PER_TEAM) -> int:
@@ -176,6 +180,11 @@ class Season:
         self.games_per_team = games_per_team
         self.rng = random.Random(seed)
         self.days = make_schedule(teams, games_per_team)
+        self.regular_days = len(self.days)  # 정규 일정 일수 (뒤에 붙는 예비일 제외)
+        self.rain_rng = random.Random(None if seed is None else f"rain-{seed}")
+        self.rainouts: list[tuple[Team, Team]] = []  # 비로 취소돼 아직 다시 치르지 않은 경기
+        self.rain_log: dict[int, list[tuple[Team, Team]]] = {}  # 날짜(0부터)별 취소된 경기
+        self.events: Counter[str] = Counter()  # 폭투·견제사·주루사·판독·우천 취소 같은 횟수
         # 2군 리그: 1군과 같은 구단끼리, 1군 일정 기간에 고르게 나눠 치른다 (경기 없는 날이 섞인다)
         self.farm_games = farm_games_for(len(teams), games_per_team,
                                          FARM_GAMES_PER_TEAM if farm_games is None else farm_games)
@@ -255,22 +264,52 @@ class Season:
         for t in self.teams:
             if t not in playing:
                 t.rest_day()  # 경기가 없는 팀도 하루치 회복
+        rain = self._rain_rate()
         for away, home in self.days[self.day_idx]:
             away.travel_to(home)
             home.travel_to(home)
+            if self.rain_rng.random() < rain:
+                self.rainouts.append((away, home))
+                self.rain_log.setdefault(self.day_idx, []).append((away, home))
+                self.events["우천 취소"] += 1
+                away.rest_day()
+                home.rest_day()
+                continue
             g = Game(away, home, seed=self.rng.randrange(2**31))
             g.play_all()
             self._record(g)
             games.append(g)
         self.day_idx += 1
-        if self.day_idx == len(self.days) // 2:
+        if self.day_idx == len(self.days) and self.rainouts:
+            self._add_makeup_days()
+        if self.day_idx == self.regular_days // 2:
             self.energy_mid = {x: x.energy for x in self.player_team}
         return games
+
+    def _rain_rate(self) -> float:
+        """오늘 1군 경기가 비로 취소될 확률. 예비일에는 비가 와도 치른다(돔·일정 조정으로 본다)."""
+        if self.day_idx >= self.regular_days:
+            return 0.0
+        at = self.day_idx / self.regular_days
+        lo, hi = RAIN_MONSOON_SPAN
+        return RAIN_MONSOON if lo <= at < hi else RAIN_RATE
+
+    def _add_makeup_days(self) -> None:
+        """취소된 경기를 예비일에 몰아 편성한다. 한 팀은 하루 한 경기."""
+        while self.rainouts:
+            day, busy = [], set()
+            for pair in list(self.rainouts):
+                if busy.isdisjoint(pair):
+                    day.append(pair)
+                    busy.update(pair)
+                    self.rainouts.remove(pair)
+            self.days.append(day)
+            self.events["예비일"] += 1
 
     def _play_farm_day(self) -> None:
         """오늘 몫의 2군 경기. 2군 일정을 1군 일정 기간에 고르게 편다."""
         today: list[tuple[Team, int, Team, int]] = []
-        due = (self.day_idx + 1) * len(self.farm_days) // len(self.days)
+        due = min(len(self.farm_days), (self.day_idx + 1) * len(self.farm_days) // self.regular_days)
         while self.farm_day_idx < due:
             apps = {p: l.games for p, l in self.farm_pitching.items()}
             for away, home in self.farm_days[self.farm_day_idx]:
@@ -345,6 +384,7 @@ class Season:
         self.bunts += g.bunts
         self.one_points += sum(g.one_points)
         self.one_point_line.add(g.one_point_line)
+        self.events.update(g.events)
         for k, line in g.arm_lines.items():
             self.arm_lines[k].add(line)
         for k, line in g.split_lines.items():
@@ -359,7 +399,7 @@ class Season:
         self.errors[g.home] += g.stats[1].errors
         for pos, n in g.errors_by_pos.items():
             self.errors_by_pos[pos] = self.errors_by_pos.get(pos, 0) + n
-        half = 0 if self.day_idx < len(self.days) // 2 else 1
+        half = 0 if self.day_idx < self.regular_days // 2 else 1
         for b, line in g.batting_lines.items():
             self.batting[b].add(line)
             self.batting_half[half][b].add(line)
@@ -412,7 +452,7 @@ class Season:
 
     def format_day(self, day: int, games: list[Game]) -> str:
         w = max(width(t.short) for t in self.teams)
-        out = [f"{day}일차"]
+        out = [f"{day}일차" + (" (예비일)" if day > self.regular_days else "")]
         for g in games:
             a, h = g.score
             note = []
@@ -425,6 +465,8 @@ class Season:
             wp = f"  승 {g.winning_pitcher.name}" if g.winning_pitcher else ""
             tail = f"  ({', '.join(note)})" if note else ""
             out.append(f"  {rjust(g.away.short, w)} {a:>2} : {h:<2} {ljust(g.home.short, w)}{wp}{tail}")
+        if day - 1 in self.rain_log:
+            out.append("  우천 취소: " + ", ".join(f"{a.short}-{h.short}" for a, h in self.rain_log[day - 1]))
         if day - 1 < len(self.farm_results) and self.farm_results[day - 1]:
             out.append("  [2군] " + ", ".join(f"{a.short} {x}:{y} {h.short}" for a, x, h, y in self.farm_results[day - 1]))
         for m in self.moves:
@@ -501,7 +543,22 @@ class Season:
             f"  (성공률 {bat.sb / max(1, bat.sb + bat.cs):.1%})   (KBO 약 0.7~1.1개, 70~75%)",
             f"  번트               팀당 경기당 {self.bunts / team_games:.2f}회, 희생번트 성공 {bat.sh / team_games:.2f}개"
             f"  (성공률 {bat.sh / max(1, self.bunts):.1%})",
+            *self._event_rows(team_games, n),
         ])
+
+    def _event_rows(self, team_games: int, n: int) -> list[str]:
+        """폭투·견제사·주루사·이중 도루·홈 스틸·시프트·비디오 판독·우천 취소."""
+        e = self.events
+        tg = max(1, team_games)
+        return [
+            f"  폭투 / 포일 / 보크 팀당 경기당 {e['폭투'] / tg:.2f} / {e['포일'] / tg:.2f} / {e['보크'] / tg:.3f}",
+            f"  견제사 / 주루사    팀당 경기당 {e['견제사'] / tg:.3f} / {e['주루사'] / tg:.2f}",
+            f"  이중 도루          {e['이중 도루']}회, 홈 스틸 {e['홈 스틸']}회 (성공 {e['홈 스틸 성공']})",
+            f"  수비 시프트        팀당 경기당 {e['시프트'] / tg:.2f}타석 (안타→아웃 {e['시프트 아웃']}, 땅볼→안타 {e['시프트 안타']})",
+            f"  비디오 판독        경기당 {e['판독'] / max(1, n):.2f}회, 번복 {e['번복'] / max(1, e['판독']):.0%}"
+            f"  (판독하지 않아 그대로 간 오심 {e['오심']}회)",
+            f"  우천 취소          {e['우천 취소']}경기 → 예비일 {e['예비일']}일에 다시 편성",
+        ]
 
     def _group_row(self, kind: str) -> str:
         l = self.group_lines[kind]
