@@ -26,6 +26,10 @@ AUTO_INTERVAL_MS = 600  # 자동 진행: 한 타석 연출이 끝나고 다음 �
 PITCH_MS = 480  # 공 하나 (앞 절반은 날아가는 시간, 뒤 절반은 판정 표시)
 FLIGHT_MS = {"ground": 650, "fly": 950, "home_run": 1200, "line": 600}
 RESULT_MS = 1200  # 결과를 그라운드에 띄워 두는 시간
+BASE_MS = 420  # 주자가 한 베이스를 가는 시간
+MOVE_HOLD_MS = 900  # 타석 전 일(도루·견제사·폭투) 결과를 띄워 두는 시간
+RUN_HOLD_MS = 350  # 주자가 다 들어간 뒤 잠깐 멈춤
+OUT_REACH = 0.8  # 아웃된 주자는 다음 베이스 앞 이만큼에서 멈춘다 (베이스 하나 = 1)
 DRAG_SLOP = 8  # 이보다 적게 움직이면 끌기가 아니라 탭
 
 BG = (18, 24, 32)
@@ -183,14 +187,85 @@ class GameView:
         self.finish_anim()  # 앞 타석 연출이 남아 있으면 문장부터 붙인다
         lines = self.game.play_next()
         play = self.game.last_play
-        if not animate or play is None:
+        moves = [(m, self._move_runs(m)) for m in self.game.last_moves]
+        if not animate or (play is None and not moves):
             self._append(lines)
+            return
+        pre = [(m, runs, self._run_ms(runs) + MOVE_HOLD_MS) for m, runs in moves]
+        first = moves[0][0] if moves else play
+        self.anim = {"play": play, "moves": pre, "pre_ms": sum(d for _, _, d in pre), "t0": self.now,
+                     "lines": lines, "half": (first.inning, first.top)}
+        if play is None:
             return
         seq = play.sequence()
         kind = ("home_run" if play.kind == "home_run" else "ground" if play.grounder
                 else "line" if play.kind in ("single", "error") else "fly")
-        self.anim = {"play": play, "seq": seq, "counts": count_after(seq), "t0": self.now, "lines": lines,
-                     "flight": kind, "flight_ms": FLIGHT_MS[kind], "target": self._target(play)}
+        runs = self._play_runs(play)
+        self.anim.update(seq=seq, counts=count_after(seq), flight=kind, flight_ms=FLIGHT_MS[kind],
+                         target=self._target(play), runs=runs, run_ms=self._run_ms(runs))
+
+    # ---------- 주자 움직임 ----------
+
+    @staticmethod
+    def _find(bases: list, r) -> int | None:
+        return next((k for k, x in enumerate(bases) if x is r), None)
+
+    def _runs_between(self, before: list, after: list, scored: list, out_reach: float = OUT_REACH) -> list:
+        """(주자, 출발, 도착, 아웃 여부). 베이스 번호: 0 홈(타자), 1·2·3루, 4 홈인."""
+        runs = []
+        for i, r in enumerate(before):
+            if r is None:
+                continue
+            k = self._find(after, r)
+            if k is not None:
+                runs.append((r, i + 1, k + 1, False))
+            elif any(x is r for x in scored):
+                runs.append((r, i + 1, 4, False))
+            else:
+                runs.append((r, i + 1, i + 1 + out_reach, True))
+        return runs
+
+    def _move_runs(self, m) -> list:
+        return self._runs_between(m.before, m.after, m.scored, 0.0 if m.label == "견제사" else OUT_REACH)
+
+    def _play_runs(self, play) -> list:
+        runs = self._runs_between(play.bases, play.after, play.scored)
+        b = play.batter
+        k = self._find(play.after, b)
+        if k is not None:
+            runs.append((b, 0, k + 1, False))
+        elif any(x is b for x in play.scored):
+            runs.append((b, 0, 4, False))
+        elif play.grounder:
+            runs.append((b, 0, 0.9, True))  # 1루 앞에서 아웃
+        return runs
+
+    @staticmethod
+    def _run_ms(runs: list) -> int:
+        far = max((abs(to - frm) for _, frm, to, _ in runs), default=0)
+        return round(max(far, 0.6) * BASE_MS)
+
+    def _run_state(self, runs: list, e: float, pts: dict) -> tuple[list, list]:
+        """e밀리초 뒤의 (베이스에 선 주자 3칸, 달리는 주자 [(x, y, 이름, 아웃)])."""
+        path = [pts["home"], *pts["bases"], pts["home"]]
+        bases, movers = [None, None, None], []
+        for r, frm, to, out in runs:
+            d = to - frm
+            if not d and not out:
+                bases[frm - 1] = r
+                continue
+            done = max(0.0, e) / BASE_MS >= abs(d)
+            if done and not out and to <= 3:
+                bases[int(to) - 1] = r
+                continue
+            if done and (to >= 4 or e > abs(d) * BASE_MS + RUN_HOLD_MS + 500):
+                continue  # 홈인했거나 아웃되어 물러났다
+            x = frm + math.copysign(min(abs(d), max(0.0, e) / BASE_MS), d) if d else frm
+            k = min(3, int(x))
+            f = x - k
+            (ax, ay), (bx, by) = path[k], path[k + 1]
+            movers.append((ax + (bx - ax) * f, ay + (by - ay) * f, r.name, out and done))
+        return bases, movers
 
     def _append(self, lines: list[str]) -> None:
         self.latest_from = len(self.feed)
@@ -205,7 +280,7 @@ class GameView:
 
     def finish_inning(self) -> None:
         g = self.game
-        half = (self.anim["play"].inning, self.anim["play"].top) if self.anim else (g.inning, g.top)
+        half = self.anim["half"] if self.anim else (g.inning, g.top)
         start = len(self.feed)
         self.finish_anim()
         while not g.is_over and (g.inning, g.top) == half:
@@ -224,18 +299,28 @@ class GameView:
     def _phase(self) -> dict:
         """지금 연출 단계: pitch(공 i번째, 진행 u) / flight(진행 t) / result(진행 t) / done."""
         a = self.anim
-        n = len(a["seq"])
         el = self.now - a["t0"]
-        batted = a["play"].batted
+        for k, (_, _, dur) in enumerate(a["moves"]):  # 타석 전 일: 도루·견제사·폭투
+            if el < dur:
+                return {"name": "pre", "k": k, "e": el, "i": 0, "u": 0.0}
+            el -= dur
+        if a["play"] is None:
+            return {"name": "done", "i": 0, "u": 0.0}
+        n = len(a["seq"])
+        play = a["play"]
+        batted = play.batted
         pitch_end = (n - 0.5) * PITCH_MS if batted else n * PITCH_MS
         flight_end = pitch_end + (a["flight_ms"] if batted else 0)
+        run_start = flight_end if play.kind == "fly_out" else pitch_end  # 뜬공은 잡은 뒤 태그업
+        end = max(flight_end + RESULT_MS, run_start + a["run_ms"] + RUN_HOLD_MS)
+        e = el - run_start
         if el < pitch_end:
             i = min(n - 1, int(el // PITCH_MS))
-            return {"name": "pitch", "i": i, "u": (el - i * PITCH_MS) / PITCH_MS}
+            return {"name": "pitch", "i": i, "u": (el - i * PITCH_MS) / PITCH_MS, "e": e}
         if el < flight_end:
-            return {"name": "flight", "i": n - 1, "u": 1.0, "t": (el - pitch_end) / a["flight_ms"]}
-        if el < flight_end + RESULT_MS:
-            return {"name": "result", "i": n - 1, "u": 1.0, "t": (el - flight_end) / RESULT_MS}
+            return {"name": "flight", "i": n - 1, "u": 1.0, "t": (el - pitch_end) / a["flight_ms"], "e": e}
+        if el < end:
+            return {"name": "result", "i": n - 1, "u": 1.0, "t": (el - flight_end) / (end - flight_end), "e": e}
         return {"name": "done", "i": n - 1, "u": 1.0}
 
     def _scene(self) -> SimpleNamespace:
@@ -253,6 +338,9 @@ class GameView:
             return sc
         a, play = self.anim, self.anim["play"]
         ph = self._phase()
+        sc.movers = []
+        if ph["name"] == "pre" or play is None:
+            return self._pre_scene(sc, ph)
         bi = 0 if play.top else 1
         teams = (g.away, g.home)
         lineup = teams[bi].lineup
@@ -265,8 +353,12 @@ class GameView:
         if shown:
             sc.balls, sc.strikes = a["counts"][shown - 1]
             sc.call = CALL_KO[a["seq"][shown - 1]]
+        if ph["name"] != "pitch":
+            sc.bases, sc.movers = self._run_state(a["runs"], ph["e"], self._field_points())
         if ph["name"] in ("pitch", "flight"):
-            sc.stats, sc.outs, sc.bases = play.stats, play.outs, play.bases
+            sc.stats, sc.outs = play.stats, play.outs
+            if ph["name"] == "pitch":
+                sc.bases = play.bases
             sc.pitcher_line = replace(play.pitcher_line, pitches=play.pitcher_line.pitches + shown)
             sc.batter_line = play.batter_line
             return sc
@@ -277,9 +369,28 @@ class GameView:
             stats[1 - bi] = SimpleNamespace(line=o.line[:-1], runs=o.runs, hits=o.hits, errors=o.errors)
         sc.stats = stats
         sc.outs = 3 if changed else min(3, g.outs)
-        sc.bases = [None, None, None] if changed else g.bases
         sc.pitcher_line = g.pitching_lines.get(play.pitcher)
         sc.batter_line = g.batting_lines.get(play.batter)
+        return sc
+
+    def _pre_scene(self, sc: SimpleNamespace, ph: dict) -> SimpleNamespace:
+        """타석 전 일(도루 등)을 보여 주는 동안의 상황. 끝난 뒤(타석 없이 이닝이 끝났을 때)는 마지막 일의 결과."""
+        g = self.game
+        moves = self.anim["moves"]
+        k = ph.get("k", len(moves) - 1)
+        m, runs, _ = moves[k]
+        e = ph.get("e", 10 ** 6)
+        arrived = e >= self._run_ms(runs)
+        bi = 0 if m.top else 1
+        teams = (g.away, g.home)
+        lineup = teams[bi].lineup
+        sc.bases, sc.movers = self._run_state(runs, e, self._field_points())
+        sc.__dict__.update(is_over=False, batting_idx=bi, label=f"{m.inning}회{'초' if m.top else '말'}",
+                           batting=teams[bi], fielding=teams[1 - bi], pitcher=m.pitcher, batter=m.batter,
+                           order_no=lineup.index(m.batter) + 1 if m.batter in lineup else 0, phase=ph,
+                           stats=m.stats, outs=min(3, m.outs_after if arrived else m.outs),
+                           pitcher_line=g.pitching_lines.get(m.pitcher), batter_line=g.batting_lines.get(m.batter),
+                           move=m if arrived else None)
         return sc
 
     # ---------- 그리기 ----------
@@ -542,9 +653,26 @@ class GameView:
         side = nb.side_against(p.throws)
         # 타자는 치는 타석 쪽에 이름을 둔다 (우타 = 홈의 왼쪽)
         bx = hx - 52 if side == "R" else hx + 52
-        self._pill(s, nb.name, (bx, hy + 2), BG, BASE)
+        ran = name in ("flight", "result") and any(frm == 0 for _, frm, _, _ in self.anim["runs"])
+        if not ran:  # 뛰어나간 타자는 주자로 그린다
+            self._pill(s, nb.name, (bx, hy + 2), BG, BASE)
 
-        if ph:
+        # 달리는 주자 (다른 이름표 위에): 점과 머리 위 이름. 아웃되면 빨간색
+        for x, y, nm, out in getattr(g, "movers", []):
+            x, y = round(x), round(y)
+            color = OUT_ON if out else RUNNER
+            gfxdraw.filled_circle(s, x, y, 6, color)
+            gfxdraw.aacircle(s, x, y, 6, BG)
+            self._pill(s, f"{nm} 아웃" if out else nm, (x, y - 16), TEXT if out else BG, color, self.f_tiny)
+
+        if name == "pre" or (ph and play is None):
+            m = getattr(g, "move", None)
+            if m is not None:
+                bad = "실패" in m.label or "아웃" in m.label or m.label == "견제사"
+                good = "성공" in m.label
+                bg, fg = (OUT_ON, TEXT) if bad else (ACCENT, BG) if good else (BALL_ON, BG)
+                self._banner_text(s, area, m.label + (f"  {len(m.scored)}점!" if m.scored else ""), fg, bg)
+        elif ph:
             self._draw_ball(s, ph, pts)
             if name == "result":
                 self._draw_banner(s, area, play)
@@ -626,7 +754,9 @@ class GameView:
             bg, fg = CHANGE, BG
         else:
             bg, fg = BASE, BG
-        text = play.label + (f"  {play.runs}점!" if play.runs else "")
+        self._banner_text(s, area, play.label + (f"  {play.runs}점!" if play.runs else ""), fg, bg)
+
+    def _banner_text(self, s: pygame.Surface, area: pygame.Rect, text: str, fg, bg) -> None:
         t = self.f_big.render(text, True, fg)
         r = t.get_rect().inflate(28, 14)
         r.center = (area.centerx, area.y + 42)  # 담장 바로 아래 (주자·수비수를 덜 가린다)

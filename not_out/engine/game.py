@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 
 from .at_bat import Outcome, familiarity, pitch_style, pitches_thrown, platoon_edge, resolve_at_bat
 from .fmt import ljust, width
-from .play import Play
+from .play import Move, Play
 from .player import Batter, Pitcher
 from .stats import BattingLine, PitchingLine
 from .team import Team
@@ -212,6 +212,9 @@ class Game:
         self.last_play: Play | None = None  # 마지막 타석의 기록. 도루 실패로 끝난 차례나 기록을 끈 경기면 None
         # 기록을 끈 경기에서는 하나를 돌려쓴다 (중계 문장을 만들 때 수비 위치가 필요하다)
         self._play: Play = Play(kind="", label="", batter=None, pitcher=None, pitches=0, seed=0.0)
+        self.last_moves: list[Move] = []  # 마지막 차례에서 타석 전에 주자가 움직인 일 (도루·견제사·폭투 등)
+        self._scored_now: list[Batter] = []  # 지금 기록 중인 일에서 홈을 밟은 주자
+        self._move_label = ""
         self.stats = [TeamStats(), TeamStats()]  # 0: 원정, 1: 홈
         self.inning = 1
         self.top = True
@@ -314,12 +317,16 @@ class Game:
         lines = self._pending
         self._pending = []
         self.last_play = None
+        self.last_moves = []
 
         self._manage_pitching(lines)
         self._maybe_pinch_run(lines)
         # 타석 전(투구 사이)의 일: 견제, 도루, 폭투·포일·보크
         for event in (self._maybe_pickoff, self._maybe_steal, self._maybe_loose_ball):
+            snap = self._snap_move() if self.record_plays else None
             event(lines)
+            if snap is not None:
+                self._record_move(snap)
             if self._is_walk_off():  # 홈 스틸·폭투로 끝내기
                 return self._walk_off(lines)
             if self.outs >= 3:  # 견제사·도루 실패로 이닝 종료. 타자는 다음 이닝 선두로 나온다
@@ -348,6 +355,7 @@ class Game:
         self._cold.discard(batter)
 
         runs_before, outs_before = st.runs, self.outs
+        self._scored_now = []
         self._no_rbi = False
         self._notes = []
         self._sure_call = False
@@ -376,6 +384,8 @@ class Game:
         lines.append(f"{situation} {batter.name}: {text}")
         if self.record_plays:
             play.runs = scored
+            play.after = list(self.bases)
+            play.scored = list(self._scored_now)
             if self._is_walk_off():
                 play.label = "끝내기 " + ("홈런" if play.kind == "home_run" else "안타" if play.kind in
                                          ("single", "double", "triple") else play.label)
@@ -384,6 +394,21 @@ class Game:
         if self._is_walk_off():
             return self._walk_off(lines)
         return self._close(lines)
+
+    def _snap_move(self) -> Move:
+        """타석 전 일이 일어나기 전 상황을 찍어 둔다 (화면 연출용)."""
+        self._scored_now = []
+        self._move_label = ""
+        batting = self.batting
+        return Move(label="", before=list(self.bases), after=[], inning=self.inning, top=self.top, outs=self.outs,
+                    pitcher=self.fielding.pitcher, batter=batting.lineup[batting.order_idx],
+                    stats=[replace(t, line=list(t.line)) for t in self.stats])
+
+    def _record_move(self, m: Move) -> None:
+        if m.before == self.bases and m.outs == self.outs and not self._scored_now:
+            return  # 아무 일도 없었다
+        m.label, m.after, m.scored, m.outs_after = self._move_label, list(self.bases), list(self._scored_now), self.outs
+        self.last_moves.append(m)
 
     def _walk_off(self, lines: list[str]) -> list[str]:
         self._finish(walk_off=True)
@@ -485,6 +510,8 @@ class Game:
 
     def _score(self, st: TeamStats, runner: Batter, home_run: bool = False, earned: bool = True) -> None:
         """득점 1점. 끝내기 결승점이 난 뒤에는 홈런이 아니면 더 인정하지 않는다. earned=False: 포일 득점(비자책)."""
+        if self.record_plays:
+            self._scored_now.append(runner)
         if self._is_walk_off() and not home_run:
             return
         opp_runs = self.stats[1 - self.batting_idx].runs
@@ -779,20 +806,24 @@ class Game:
                 self.bases[2] = runner
                 bl.sb += 1
                 self.batting_lines[r1].sb += 1
+                self._move_label = "이중 도루 성공"
                 lines.append(f"{situation} {runner.name}·{r1.name}: 이중 도루 성공!{note}")
             else:
                 bl.cs += 1
                 self._out_between_pitches()
+                self._move_label = "이중 도루 · 앞 주자 아웃"
                 lines.append(f"{situation} {runner.name}·{r1.name}: 이중 도루, 앞 주자 {runner.name} 3루에서 아웃. "
                              f"{r1.name}은 2루로.{note}")
             return
         if safe:
             self.bases[base + 1] = runner
             bl.sb += 1
+            self._move_label = f"{target} 도루 성공"
             lines.append(f"{situation} {runner.name}: {target} 도루 성공!{note}")
         else:
             bl.cs += 1
             self._out_between_pitches()
+            self._move_label = f"{target} 도루 실패"
             lines.append(f"{situation} {runner.name}: {target} 도루 실패, 태그 아웃.{note}")
 
     def _maybe_steal_home(self, lines: list[str], runner: Batter, lead: int) -> bool:
@@ -815,11 +846,13 @@ class Game:
             st = self.stats[self.batting_idx]
             self._score(st, runner)
             a, h = self.score
+            self._move_label = "홈 스틸 성공"
             lines.append(f"{situation} {runner.name}: 홈 스틸 성공! 1점 득점! "
                          f"({self.away.short} {a} : {h} {self.home.short}){note}")
         else:
             bl.cs += 1
             self._out_between_pitches()
+            self._move_label = "홈 스틸 실패"
             lines.append(f"{situation} {runner.name}: 홈 스틸 시도, 홈에서 태그 아웃.{note}")
         return True
 
@@ -844,6 +877,7 @@ class Game:
         self.events["견제사"] += 1
         self.bases[base] = None
         self._out_between_pitches()
+        self._move_label = "견제사"
         lines.append(f"{situation} 견제구! {runner.name} {base + 1}루에서 견제사.{note}")
 
     def _catcher_skill(self) -> float:
@@ -874,6 +908,7 @@ class Game:
         situation = self._situation()
         st = self.stats[self.batting_idx]
         r1, r2, r3 = self.bases
+        self._move_label = f"{kind} · 주자 진루"
         text = f"{situation} {kind}! 주자 한 베이스씩 진루."
         if r3:
             self._score(st, r3, earned=kind != "포일")

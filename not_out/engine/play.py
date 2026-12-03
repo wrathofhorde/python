@@ -37,6 +37,9 @@ class Play:
     stats: list = field(default_factory=list)  # 두 팀 TeamStats 사본
     pitcher_line: object = None  # 투수 PitchingLine 사본
     batter_line: object = None  # 타자 BattingLine 사본
+    # 타석이 끝난 뒤 (이닝이 바뀌기 전) 주자. 사라진 주자 중 scored에 없는 주자는 아웃
+    after: list = field(default_factory=list)
+    scored: list = field(default_factory=list)  # 이 타석에 홈을 밟은 주자 (타자 포함)
 
     @property
     def batted(self) -> bool:
@@ -66,6 +69,22 @@ class Play:
         if self.kind == "single" and rng.random() < 0.18:
             return angle, rng.uniform(0.3, 0.42)  # 내야 안타
         return angle, rng.uniform(0.5, 0.68)
+
+
+@dataclass
+class Move:
+    """타석 전(투구 사이)에 주자가 움직인 일: 도루, 견제사, 폭투·포일·보크 (화면 연출용)."""
+    label: str  # 그라운드에 띄울 짧은 결과 (예: 2루 도루 성공)
+    before: list  # 1·2·3루 주자
+    after: list
+    inning: int
+    top: bool
+    outs: int  # 일어나기 전 아웃 수
+    pitcher: object
+    batter: object  # 타석에 들어설 타자
+    stats: list  # 일어나기 전 두 팀 TeamStats 사본
+    scored: list = field(default_factory=list)
+    outs_after: int = 0
 
 
 def _shuffle_counts(rng: random.Random, balls: int, strikes: int, fouls_after: int) -> list[str]:
