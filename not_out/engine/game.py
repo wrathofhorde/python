@@ -6,10 +6,11 @@
 
 import math
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .at_bat import Outcome, familiarity, pitch_style, pitches_thrown, platoon_edge, resolve_at_bat
 from .fmt import ljust, width
+from .play import Play
 from .player import Batter, Pitcher
 from .stats import BattingLine, PitchingLine
 from .team import Team
@@ -116,6 +117,15 @@ COMMENT = {
 }
 
 
+# 타석 결과 → (Play.kind, 그라운드에 띄울 짧은 결과)
+PLAY_KIND = {
+    Outcome.SINGLE: ("single", "안타"), Outcome.DOUBLE: ("double", "2루타"), Outcome.TRIPLE: ("triple", "3루타"),
+    Outcome.HOME_RUN: ("home_run", "홈런"), Outcome.STRIKEOUT: ("strikeout", "삼진"),
+    Outcome.WALK: ("walk", "볼넷"), Outcome.HIT_BY_PITCH: ("hit_by_pitch", "몸에 맞는 공"),
+    Outcome.GROUND_OUT: ("ground_out", "땅볼 아웃"), Outcome.FLY_OUT: ("fly_out", "플라이 아웃"),
+}
+
+
 @dataclass
 class TeamStats:
     runs: int = 0
@@ -131,10 +141,17 @@ class TeamStats:
 
 
 class Game:
-    def __init__(self, away: Team, home: Team, seed: int | None = None):
+    def __init__(self, away: Team, home: Team, seed: int | None = None, record_plays: bool = False):
+        """record_plays: 타석마다 화면 연출용 기록(last_play)을 남긴다. 시즌 시뮬레이션은 끄고 GUI만 켠다."""
         self.away = away
         self.home = home
         self.rng = random.Random(seed)
+        # 화면 연출용 난수 (투구 순서·타구 위치). 경기 난수와 따로 써서 결과에 영향을 주지 않는다
+        self.view_rng = random.Random(None if seed is None else f"view-{seed}")
+        self.record_plays = record_plays
+        self.last_play: Play | None = None  # 마지막 타석의 기록. 도루 실패로 끝난 차례나 기록을 끈 경기면 None
+        # 기록을 끈 경기에서는 하나를 돌려쓴다 (중계 문장을 만들 때 수비 위치가 필요하다)
+        self._play: Play = Play(kind="", label="", batter=None, pitcher=None, pitches=0, seed=0.0)
         self.stats = [TeamStats(), TeamStats()]  # 0: 원정, 1: 홈
         self.inning = 1
         self.top = True
@@ -225,6 +242,7 @@ class Game:
             return []
         lines = self._pending
         self._pending = []
+        self.last_play = None
 
         self._manage_pitching(lines)
         self._maybe_pinch_run(lines)
@@ -239,6 +257,14 @@ class Game:
         bl = self.batting_lines[batter]
         pl = self.pitching_lines[pitcher]
         situation = f"[{self.inning_label()} {self.outs}사 {self.base_label()}]"
+        if self.record_plays:
+            self._play = Play(
+                kind="", label="", batter=batter, pitcher=pitcher, pitches=0, seed=self.view_rng.random(),
+                side=batter.side_against(pitcher.throws), inning=self.inning, top=self.top, outs=self.outs,
+                bases=list(self.bases), stats=[replace(t, line=list(t.line)) for t in self.stats],
+                pitcher_line=replace(pl), batter_line=replace(bl),
+            )
+        play = self._play
 
         seen = self._seen.get((pitcher, batter), 0)
         self._seen[pitcher, batter] = seen + 1
@@ -260,6 +286,12 @@ class Game:
             a, h = self.score
             text += f" {scored}점 득점! ({self.away.short} {a} : {h} {self.home.short})"
         lines.append(f"{situation} {batter.name}: {text}")
+        if self.record_plays:
+            play.runs = scored
+            if self._is_walk_off():
+                play.label = "끝내기 " + ("홈런" if play.kind == "home_run" else "안타" if play.kind in
+                                         ("single", "double", "triple") else play.label)
+            self.last_play = play
 
         if self._is_walk_off():
             self._finish(walk_off=True)
@@ -284,7 +316,9 @@ class Game:
         outcome = resolve_at_bat(
             batter, pitcher, self.rng, self._fatigue_penalty(pitcher), batter.condition_penalty + cold, seen
         )
-        pl.pitches += pitches_thrown(outcome, self.rng)
+        n = pitches_thrown(outcome, self.rng)
+        pl.pitches += n
+        self._play.pitches = n
         st.plate_appearances += 1
         same = batter.side_against(pitcher.throws) == pitcher.throws
         look = min(seen, 2)
@@ -646,7 +680,12 @@ class Game:
         """번트 결과: 희생번트 성공 / 번트 안타 / 선행 주자 아웃 / 번트 실패."""
         rng = self.rng
         self.bunts += 1
-        pl.pitches += rng.randint(1, 4)
+        n = rng.randint(1, 4)
+        pl.pitches += n
+        self._play.pitches = n
+        self._play.kind = "bunt"
+        if self.record_plays:
+            self._play.pos = self.view_rng.choice(("1B", "3B", "C"))
         st.plate_appearances += 1
         bl.pa += 1
         r1, r2, _ = self.bases
@@ -660,11 +699,13 @@ class Game:
             bl.h += 1
             pl.h += 1
             self.bases = [batter, r1, r2]
+            self._play.label = "번트 안타"
             return "기습 번트 안타! 주자 모두 진루."
         if roll < p_hit + p_sac:
             bl.sh += 1
             self.outs += 1
             self.bases = [None, r1, r2]
+            self._play.label = "희생번트"
             return "희생번트 성공. 주자 한 베이스씩 진루."
         st.at_bats += 1
         bl.ab += 1
@@ -675,7 +716,9 @@ class Game:
                 self.bases = [batter, r1, None]
             else:
                 self.bases = [batter, None, None]
+            self._play.label = "선행 주자 아웃"
             return "번트가 강했습니다. 선행 주자 아웃, 타자는 1루."
+        self._play.label = "번트 실패"
         return "번트 실패, 뜬공으로 물러납니다."
 
     def _pick_reliever(self, team: Team, lead: int, save_situation: bool, want_closer: bool) -> Pitcher | None:
@@ -728,8 +771,11 @@ class Game:
         rng = self.rng
         r1, r2, r3 = self.bases
         comment = rng.choice(COMMENT[outcome])
+        play = self._play
+        play.kind, play.label = PLAY_KIND[outcome]
 
         if outcome == Outcome.STRIKEOUT:
+            play.looking = comment.startswith("루킹")
             st.strikeouts += 1
             can_run = self.bases[0] is None or self.outs == 2
             if can_run and rng.random() < DROPPED_THIRD_STRIKE_RATE:
@@ -738,6 +784,7 @@ class Game:
                 self._lost_outs += 1
                 self._unearned.add(batter)
                 self._force_advance(batter, st)
+                play.kind, play.label = "dropped_third", "낫아웃"
                 return "삼진! 그런데 포수가 공을 놓쳤습니다 — 낫아웃, 1루 세이프!"
             self.outs += 1
             return comment
@@ -802,6 +849,7 @@ class Game:
                 self._unearned.add(batter)
                 self._force_advance(batter, st)  # 밀려나는 주자만 진루
                 kind = "땅볼" if outcome == Outcome.GROUND_OUT else "뜬공"
+                play.kind, play.label = "error", f"{POSITION_NAMES.get(pos, '야수')} 실책 ({kind})"
                 return f"{POSITION_NAMES.get(pos, '야수')} {fielder.name}의 실책! {kind}을 놓쳐 타자 주자 세이프."
 
         if outcome == Outcome.GROUND_OUT:
@@ -811,18 +859,23 @@ class Game:
                 self._no_rbi = True
                 if self.outs < 3:
                     self._advance_unforced(st)
+                play.kind, play.label = "double_play", "병살타"
                 return "병살타! 더블 플레이로 투 아웃."
             self.outs += 1
             if self.outs < 3:
                 self._advance_on_ground_out(st)
-            return comment
+            play.label = f"{POSITION_NAMES.get(play.pos, "야수")} 땅볼 아웃"
+            return play.label + "."  # 타구를 처리한 수비수에 맞춘 문장
 
         if outcome == Outcome.FLY_OUT:
+            play.label = f"{POSITION_NAMES.get(play.pos, "야수")} 플라이 아웃"
+            comment = play.label + "."
             self.outs += 1
             if self.outs < 3 and r3 and rng.random() < 0.55 + self._speed_bonus(r3, 200):
                 self._score(st, r3)
                 self.bases[2] = None
                 comment += " 3루 주자 태그업, 희생플라이!"
+                play.label = f"{POSITION_NAMES.get(play.pos, "야수")} 희생플라이"
             if self.outs < 3 and self.bases[1] and not self.bases[2] and rng.random() < 0.25:
                 self.bases[2], self.bases[1] = self.bases[1], None
             return comment
@@ -837,6 +890,7 @@ class Game:
         if not slots:
             return None, ""
         fielder, pos = self.rng.choices(slots, weights=[chances[pos] for _, pos in slots], k=1)[0]
+        self._play.pos = pos  # 타구가 간 곳 (중계 문장과 화면 연출용)
         rate = GROUND_ERROR_RATE if outcome == Outcome.GROUND_OUT else FLY_ERROR_RATE
         skill = fielder.fielding - (0 if fielder.position == pos else OUT_OF_POSITION)
         if self.rng.random() < rate * math.exp((50 - skill) * FIELDING_SENSITIVITY):

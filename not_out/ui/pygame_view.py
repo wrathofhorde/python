@@ -1,35 +1,112 @@
-"""세로형(스마트폰 비율) pygame 화면.
+"""세로형(스마트폰 비율) pygame 경기 진행 화면.
 
-조작: 화면 탭/스페이스 = 다음 타석, A = 자동 진행 토글,
+위에서부터 이닝별 점수판, 그라운드(주자·투수·타자), 투수·타자 카드, 중계 피드, 버튼.
+
+조작: 화면 탭/스페이스 = 다음 타석, I = 이닝 끝까지, A = 자동 진행 토글,
       E = 경기 끝까지, R = 새 경기, ESC = 종료
+      중계 피드는 마우스 휠이나 끌어서 지난 문장을 본다.
 """
 
 from pathlib import Path
 
+import math
+import random
+from dataclasses import replace
+from types import SimpleNamespace
+
 import pygame
+from pygame import freetype, gfxdraw
 
 from engine import Game, load_teams
+from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
 
 W, H = 390, 844  # iPhone 14 정도의 논리 해상도
 FPS = 30
-AUTO_INTERVAL_MS = 700
+AUTO_INTERVAL_MS = 600  # 자동 진행: 한 타석 연출이 끝나고 다음 타석까지
+PITCH_MS = 480  # 공 하나 (앞 절반은 날아가는 시간, 뒤 절반은 판정 표시)
+FLIGHT_MS = {"ground": 650, "fly": 950, "home_run": 1200, "line": 600}
+RESULT_MS = 1200  # 결과를 그라운드에 띄워 두는 시간
+DRAG_SLOP = 8  # 이보다 적게 움직이면 끌기가 아니라 탭
 
 BG = (18, 24, 32)
 PANEL = (30, 40, 52)
+CARD = (38, 50, 64)
 TEXT = (230, 235, 240)
-DIM = (140, 150, 165)
+WHITE = (255, 255, 255)  # 중계 피드에서 강조할 문장
+DIM = (178, 188, 202)  # 보조 글씨. 어두운 패널 위에서 대비 약 7:1
+FAINT = (95, 106, 122)  # 누를 수 없는 버튼 글씨에만 쓴다
 ACCENT = (255, 196, 61)
-GREEN = (46, 125, 80)
+CHANGE = (120, 180, 255)  # 투수 교체·대타 같은 운영 문장
+GRASS_A = (52, 128, 74)  # 외야 잔디 (깎은 결 두 가지 색)
+GRASS_B = (46, 116, 67)
+FOUL_GRASS = (40, 98, 60)
+WALL = (24, 62, 84)
+WALL_TOP = (240, 214, 90)
+TRACK = (128, 96, 66)
+DIRT = (176, 132, 90)
+LINE = (240, 240, 232)
+POLE = (255, 214, 90)
+BASE = (235, 235, 230)
 RUNNER = (255, 196, 61)
-EMPTY_BASE = (70, 82, 98)
 OUT_ON = (230, 80, 70)
+OUT_OFF = (70, 82, 98)
+BALL_ON = (90, 200, 120)
+STRIKE_ON = (255, 196, 61)
+CALL_KO = {BALL: "볼", CALLED: "스트라이크", SWINGING: "헛스윙", FOUL: "파울", IN_PLAY: "타격", HIT_BY_PITCH: "몸에 맞는 공"}
 BTN = (52, 120, 220)
 BTN_ALT = (70, 82, 98)
 
+POS_KO = {"C": "포수", "1B": "1루수", "2B": "2루수", "3B": "3루수", "SS": "유격수",
+          "LF": "좌익수", "CF": "중견수", "RF": "우익수", "DH": "지명타자"}
+# 수비수 위치 (홈 기준, d 단위: 가로, 세로). 1루·2루·유격·3루·좌익·중견·우익
+INFIELD_SPOTS = [(1.12, 1.38), (0.52, 1.95), (-0.52, 1.95), (-1.12, 1.38)]
+OUTFIELD_SPOTS = [(-27, 0.74), (0, 0.78), (27, 0.74)]  # (각도, 담장까지 거리 비율)
+POS_SHORT = {"C": "포수", "1B": "1루", "2B": "2루", "3B": "3루", "SS": "유격", "LF": "좌익", "CF": "중견",
+             "RF": "우익", "DH": "지명"}
+ROLE_KO = {"SP": "선발", "RP": "중계", "CL": "마무리"}
+
 FONT_CANDIDATES = ["applesdgothicneo", "malgungothic", "nanumgothic", "notosanscjkkr"]
 
+# 화면 배치 (y, 높이)
+TOP_H = 48
+LINE_Y, LINE_H = 52, 86
+FIELD_Y, FIELD_H = 146, 250
+CARD_Y, CARD_H = 404, 80
+FEED_Y = 492
+BTN_Y, BTN_H = H - 76, 56
+FIELD_AREA = pygame.Rect(16, FIELD_Y, W - 32, FIELD_H)
 
-def _font(size: int, bold: bool = False) -> pygame.font.Font:
+
+# 글자 크기 기준: 가장 작은 글씨 13px, 읽는 글씨(중계·기록) 15px, 이름·버튼 18px
+# 애플 SD 고딕 Neo는 한 파일(.ttc)에 굵기가 여러 개 들어 있어 번호로 고른다
+SD_GOTHIC = "/System/Library/Fonts/AppleSDGothicNeo.ttc"
+SD_WEIGHTS = {"regular": 0, "medium": 2, "semibold": 4, "bold": 6}
+
+
+class _FaceFont:
+    """pygame.freetype 글꼴을 pygame.font.Font처럼 쓰게 감싼다 (render, size, get_height)."""
+
+    def __init__(self, path: str, size: int, index: int):
+        self.f = freetype.Font(path, size, font_index=index)
+        self.f.pad = True  # 글자마다 높이가 들쭉날쭉하지 않게 줄 높이로 맞춘다
+        self.f.antialiased = True
+
+    def render(self, text: str, antialias: bool, color) -> pygame.Surface:
+        if not text:
+            return pygame.Surface((1, self.get_height()), pygame.SRCALPHA)
+        return self.f.render(text, color)[0]
+
+    def size(self, text: str) -> tuple[int, int]:
+        return self.f.get_rect(text).size if text else (0, self.get_height())
+
+    def get_height(self) -> int:
+        return self.f.get_sized_height()
+
+
+def _font(size: int, weight: str = "regular"):
+    if Path(SD_GOTHIC).exists():
+        return _FaceFont(SD_GOTHIC, size, SD_WEIGHTS[weight])
+    bold = weight in ("semibold", "bold")
     for name in FONT_CANDIDATES:
         path = pygame.font.match_font(name, bold=bold)
         if path:
@@ -37,139 +114,745 @@ def _font(size: int, bold: bool = False) -> pygame.font.Font:
     return pygame.font.SysFont(None, size, bold=bold)
 
 
-def _wrap(text: str, font: pygame.font.Font, width: int) -> list[str]:
-    """한글은 띄어쓰기가 적어서 글자 단위로 줄바꿈."""
+def _wrap(text: str, font: pygame.font.Font, width: int, first_width: int | None = None) -> list[str]:
+    """한글은 띄어쓰기가 적어서 글자 단위로 줄바꿈. 첫 줄만 폭을 따로 줄 수 있다."""
     lines, cur = [], ""
+    limit = width if first_width is None else first_width
     for ch in text:
-        if font.size(cur + ch)[0] > width:
+        if font.size(cur + ch)[0] > limit:
             lines.append(cur)
             cur = ch.lstrip()
+            limit = width
         else:
             cur += ch
-    if cur:
+    if cur or not lines:
         lines.append(cur)
     return lines
+
+
+def _entry_color(entry: str) -> tuple[int, int, int]:
+    if entry.startswith("──") or entry.startswith("■"):
+        return WHITE
+    if entry.lstrip().startswith("↳"):
+        return CHANGE
+    if "득점" in entry or "홈런" in entry or "낫아웃" in entry:
+        return WHITE
+    return DIM
 
 
 class GameView:
     def __init__(self, data_path: Path, seed: int | None):
         self.data_path = data_path
         self.seed = seed
-        self.f_title = _font(26, bold=True)
-        self.f_big = _font(20, bold=True)
-        self.f_mid = _font(15)
-        self.f_small = _font(13)
-        self.btn_next = pygame.Rect(16, H - 76, 170, 56)
-        self.btn_auto = pygame.Rect(W - 186, H - 76, 170, 56)
+        freetype.init()
+        self.f_title = _font(22, "bold")
+        self.f_big = _font(18, "bold")
+        self.f_mid = _font(15, "medium")
+        self.f_mid_b = _font(15, "bold")
+        self.f_small = _font(15, "medium")  # 중계 문장, 카드 기록, 기록표
+        self.f_tiny = _font(13, "medium")  # 가장 작은 글씨: 머리글, 상황 표시, 포지션
+        gap = 8
+        self.btn_next = pygame.Rect(16, BTN_Y, 150, BTN_H)
+        self.btn_inning = pygame.Rect(self.btn_next.right + gap, BTN_Y, 96, BTN_H)
+        self.btn_auto = pygame.Rect(self.btn_inning.right + gap, BTN_Y, W - 16 - self.btn_inning.right - gap, BTN_H)
+        self.feed_rect = pygame.Rect(16, FEED_Y, W - 32, BTN_Y - 10 - FEED_Y)
+        self._field_bg = self._build_field_bg(FIELD_AREA)  # 그라운드 배경과 좌표(self._geo)
         self.new_game()
 
     def new_game(self) -> None:
         away, home = load_teams(self.data_path, 2)
-        self.game = Game(away, home, seed=self.seed)
+        self.game = Game(away, home, seed=self.seed, record_plays=True)
+        self.starting = [list(away.lineup), list(home.lineup)]  # 선발 타순 (경기 뒤 기록표 순서)
+        self.box_tab = 0  # 경기 뒤 기록표: 0 원정, 1 홈, 2 중계
+        self.box_scroll = 0  # 기록표를 내린 줄 수
+        self.tab_rects: list[pygame.Rect] = []
         self.seed = None if self.seed is None else self.seed + 1
         self.feed: list[str] = list(self.game.log)
+        self.latest_from = 0  # 마지막 진행으로 새로 들어온 문장의 시작 위치
         self.auto = False
         self.last_step = 0
+        self.scroll = 0  # 피드를 위로 올린 줄 수 (0 = 최신)
+        self.drag: tuple[int, int] | None = None  # (시작 y, 시작 scroll)
+        self.dragged = False
+        self._lines_cache: list[tuple[str, str, tuple[int, int, int], bool]] = []
+        self._cache_key = (-1, -1)
+        self.anim: dict | None = None  # 지금 보여 주는 타석 연출
+        self.now = getattr(self, "now", 0)
 
-    def step(self) -> None:
-        self.feed.extend(self.game.play_next())
+    def step(self, animate: bool = True) -> None:
+        """타석 하나를 진행한다. 결과는 엔진이 바로 정하고, 화면은 투구·타구를 차례로 보여 준 뒤 중계 문장을 붙인다."""
+        self.finish_anim()  # 앞 타석 연출이 남아 있으면 문장부터 붙인다
+        lines = self.game.play_next()
+        play = self.game.last_play
+        if not animate or play is None:
+            self._append(lines)
+            return
+        seq = play.sequence()
+        kind = ("home_run" if play.kind == "home_run" else "ground" if play.grounder
+                else "line" if play.kind in ("single", "error") else "fly")
+        self.anim = {"play": play, "seq": seq, "counts": count_after(seq), "t0": self.now, "lines": lines,
+                     "flight": kind, "flight_ms": FLIGHT_MS[kind], "target": self._target(play)}
+
+    def _append(self, lines: list[str]) -> None:
+        self.latest_from = len(self.feed)
+        self.feed.extend(lines)
+        self.scroll = 0
+
+    def finish_anim(self) -> None:
+        if self.anim is not None:
+            self._append(self.anim["lines"])
+            self.anim = None
+        self.last_step = self.now
+
+    def finish_inning(self) -> None:
+        g = self.game
+        half = (self.anim["play"].inning, self.anim["play"].top) if self.anim else (g.inning, g.top)
+        start = len(self.feed)
+        self.finish_anim()
+        while not g.is_over and (g.inning, g.top) == half:
+            self.step(animate=False)
+        self.latest_from = start
+
+    def finish_game(self) -> None:
+        start = len(self.feed)
+        self.finish_anim()
+        while not self.game.is_over:
+            self.step(animate=False)
+        self.latest_from = start
+
+    # ---------- 연출 시간표 ----------
+
+    def _phase(self) -> dict:
+        """지금 연출 단계: pitch(공 i번째, 진행 u) / flight(진행 t) / result(진행 t) / done."""
+        a = self.anim
+        n = len(a["seq"])
+        el = self.now - a["t0"]
+        batted = a["play"].batted
+        pitch_end = (n - 0.5) * PITCH_MS if batted else n * PITCH_MS
+        flight_end = pitch_end + (a["flight_ms"] if batted else 0)
+        if el < pitch_end:
+            i = min(n - 1, int(el // PITCH_MS))
+            return {"name": "pitch", "i": i, "u": (el - i * PITCH_MS) / PITCH_MS}
+        if el < flight_end:
+            return {"name": "flight", "i": n - 1, "u": 1.0, "t": (el - pitch_end) / a["flight_ms"]}
+        if el < flight_end + RESULT_MS:
+            return {"name": "result", "i": n - 1, "u": 1.0, "t": (el - flight_end) / RESULT_MS}
+        return {"name": "done", "i": n - 1, "u": 1.0}
+
+    def _scene(self) -> SimpleNamespace:
+        """화면에 그릴 상황. 연출 중에는 타석 시작 때 상황을 보여 주고, 결과가 뜰 때 실제 상황으로 바꾼다."""
+        g = self.game
+        sc = SimpleNamespace(away=g.away, home=g.home, is_over=g.is_over, balls=0, strikes=0, call="",
+                             phase=None, play=None)
+        if self.anim is None:
+            nb = g.batting.lineup[g.batting.order_idx]
+            p = g.fielding.pitcher
+            sc.__dict__.update(stats=g.stats, batting_idx=g.batting_idx, label=g.inning_label(), batting=g.batting,
+                               fielding=g.fielding, outs=g.outs, bases=g.bases, pitcher=p,
+                               pitcher_line=g.pitching_lines.get(p), batter=nb, batter_line=g.batting_lines.get(nb),
+                               order_no=g.batting.order_idx + 1)
+            return sc
+        a, play = self.anim, self.anim["play"]
+        ph = self._phase()
+        bi = 0 if play.top else 1
+        teams = (g.away, g.home)
+        lineup = teams[bi].lineup
+        sc.__dict__.update(is_over=False, batting_idx=bi, label=f"{play.inning}회{'초' if play.top else '말'}",
+                           batting=teams[bi], fielding=teams[1 - bi], pitcher=play.pitcher, batter=play.batter,
+                           order_no=lineup.index(play.batter) + 1 if play.batter in lineup else 0,
+                           phase=ph, play=play)
+        i, u = ph["i"], ph["u"]
+        shown = i + (1 if u >= 0.5 else 0)  # 판정이 나온 공 개수
+        if shown:
+            sc.balls, sc.strikes = a["counts"][shown - 1]
+            sc.call = CALL_KO[a["seq"][shown - 1]]
+        if ph["name"] in ("pitch", "flight"):
+            sc.stats, sc.outs, sc.bases = play.stats, play.outs, play.bases
+            sc.pitcher_line = replace(play.pitcher_line, pitches=play.pitcher_line.pitches + shown)
+            sc.batter_line = play.batter_line
+            return sc
+        changed = (g.inning, g.top) != (play.inning, play.top)
+        stats = list(g.stats)
+        if changed and not g.is_over:  # 다음 공격 이닝 칸은 아직 보여 주지 않는다
+            o = g.stats[1 - bi]
+            stats[1 - bi] = SimpleNamespace(line=o.line[:-1], runs=o.runs, hits=o.hits, errors=o.errors)
+        sc.stats = stats
+        sc.outs = 3 if changed else min(3, g.outs)
+        sc.bases = [None, None, None] if changed else g.bases
+        sc.pitcher_line = g.pitching_lines.get(play.pitcher)
+        sc.batter_line = g.batting_lines.get(play.batter)
+        return sc
 
     # ---------- 그리기 ----------
 
     def draw(self, s: pygame.Surface) -> None:
+        self.sc = self._scene()
         s.fill(BG)
-        title = self.f_title.render("낫아웃", True, ACCENT)
-        s.blit(title, (16, 14))
-        sub = self.f_small.render("NOT OUT · 데모", True, DIM)
-        s.blit(sub, (16 + title.get_width() + 10, 24))
-
-        self._draw_scoreboard(s, 56)
-        self._draw_situation(s, 168)
-        self._draw_feed(s, pygame.Rect(16, 316, W - 32, H - 316 - 92))
+        self._draw_top(s)
+        self._draw_linescore(s)
+        if self.sc.is_over:
+            self._draw_box(s)  # 경기가 끝나면 점수판 아래를 선수별 기록으로
+        else:
+            self._draw_field(s)
+            self._draw_cards(s)
+            self._draw_feed(s, self.feed_rect)
         self._draw_buttons(s)
 
-    def _draw_scoreboard(self, s: pygame.Surface, y: int) -> None:
-        g = self.game
-        pygame.draw.rect(s, PANEL, (16, y, W - 32, 100), border_radius=12)
-        a, h = g.score
-        for row, (team, runs, active) in enumerate(
-            ((g.away, a, g.top), (g.home, h, not g.top))
-        ):
-            ry = y + 14 + row * 42
-            color = TEXT if active and not g.is_over else DIM
-            if active and not g.is_over:
-                pygame.draw.circle(s, pygame.Color(team.color), (32, ry + 14), 5)
-            s.blit(self.f_big.render(team.name, True, color), (44, ry))
-            st = g.stats[row]
-            he = self.f_small.render(f"H {st.hits}  E {st.errors}", True, DIM)
-            s.blit(he, (W - 120 - he.get_width(), ry + 6))
-            sc = self.f_title.render(str(runs), True, color)
-            s.blit(sc, (W - 40 - sc.get_width(), ry - 2))
+    def _draw_top(self, s: pygame.Surface) -> None:
+        g = self.sc
+        title = self.f_title.render("낫아웃", True, ACCENT)
+        s.blit(title, (16, 12))
+        sub = self.f_tiny.render("NOT OUT", True, DIM)
+        s.blit(sub, (16 + title.get_width() + 8, 20))
+        label = "경기 종료" if g.is_over else f"{g.label} · {g.batting.short} 공격"
+        chip = self.f_mid_b.render(label, True, BG)
+        r = chip.get_rect()
+        r.inflate_ip(20, 8)
+        r.topright = (W - 16, 12)
+        pygame.draw.rect(s, OUT_OFF if g.is_over else ACCENT, r, border_radius=r.height // 2)
+        s.blit(chip, chip.get_rect(center=r.center))
 
-    def _draw_situation(self, s: pygame.Surface, y: int) -> None:
-        g = self.game
-        pygame.draw.rect(s, PANEL, (16, y, W - 32, 136), border_radius=12)
-
-        label = "경기 종료" if g.is_over else g.inning_label()
-        s.blit(self.f_big.render(label, True, ACCENT), (32, y + 14))
-
-        # 아웃 카운트
-        s.blit(self.f_small.render("OUT", True, DIM), (32, y + 50))
-        for i in range(2):
-            color = OUT_ON if i < g.outs and not g.is_over else EMPTY_BASE
-            pygame.draw.circle(s, color, (78 + i * 22, y + 59), 7)
-
-        # 다음 타자 vs 투수
-        if not g.is_over:
-            nb = g.batting.lineup[g.batting.order_idx]
-            s.blit(self.f_small.render(f"타자  {nb.name} ({nb.position})", True, TEXT), (32, y + 80))
-            s.blit(self.f_small.render(f"투수  {g.fielding.pitcher.name} ({g.pitching_lines[g.fielding.pitcher].pitches}구)", True, TEXT), (32, y + 102))
-        else:
-            for i, line in enumerate(_wrap(g.result_text, self.f_mid, 190)):
-                s.blit(self.f_mid.render(line, True, TEXT), (32, y + 80 + i * 22))
-
-        # 다이아몬드
-        cx, cy, d = W - 100, y + 72, 34
-        pygame.draw.polygon(s, GREEN, [(cx, cy - d - 8), (cx + d + 8, cy), (cx, cy + d + 8), (cx - d - 8, cy)])
-        spots = [(cx + d, cy), (cx, cy - d), (cx - d, cy)]  # 1, 2, 3루
-        for (bx, by), runner in zip(spots, g.bases):
-            sq = 11
-            pts = [(bx, by - sq), (bx + sq, by), (bx, by + sq), (bx - sq, by)]
-            pygame.draw.polygon(s, RUNNER if runner and not g.is_over else EMPTY_BASE, pts)
-        pygame.draw.polygon(s, TEXT, [(cx - 7, cy + d - 4), (cx + 7, cy + d - 4), (cx + 7, cy + d + 3), (cx, cy + d + 9), (cx - 7, cy + d + 3)])
-
-    def _draw_feed(self, s: pygame.Surface, area: pygame.Rect) -> None:
+    def _draw_linescore(self, s: pygame.Surface) -> None:
+        g = self.sc
+        area = pygame.Rect(16, LINE_Y, W - 32, LINE_H)
         pygame.draw.rect(s, PANEL, area, border_radius=12)
-        inner_w = area.width - 24
-        line_h = 20
-        rendered: list[tuple[str, tuple[int, int, int]]] = []
-        for entry in self.feed:
-            is_header = entry.startswith("──") or entry.startswith("■")
-            is_big = "득점" in entry or "낫아웃" in entry or "홈런" in entry
-            color = ACCENT if is_header else (TEXT if is_big else DIM)
-            for line in _wrap(entry, self.f_small, inner_w):
-                rendered.append((line, color))
-            rendered.append(("", DIM))
-        max_lines = (area.height - 20) // line_h
-        visible = rendered[-max_lines:]  # 최신 내용이 아래쪽
+        n = max(9, len(g.stats[0].line), len(g.stats[1].line))
+        name_w, rhe_w = 62, 28
+        inn_x = area.x + 10 + name_w
+        inn_w = (area.right - 10 - 3 * rhe_w - inn_x) / n
+        rhe_x = area.right - 10 - 3 * rhe_w
+        head_y = area.y + 8
+
+        def center_text(txt, font, color, x, y, w):
+            t = font.render(txt, True, color)
+            s.blit(t, (x + (w - t.get_width()) / 2, y))
+
+        for i in range(n):
+            center_text(str(i + 1), self.f_tiny, DIM, inn_x + i * inn_w, head_y, inn_w)
+        for j, lab in enumerate("RHE"):
+            center_text(lab, self.f_tiny, DIM, rhe_x + j * rhe_w, head_y, rhe_w)
+
+        cur = len(g.stats[g.batting_idx].line) - 1  # 지금 공격 중인 이닝 칸
+        for row, team in enumerate((g.away, g.home)):
+            y = area.y + 28 + row * 26
+            st = g.stats[row]
+            active = not g.is_over and row == g.batting_idx
+            if active:
+                hl = pygame.Rect(inn_x + cur * inn_w, y - 2, inn_w, 22)
+                pygame.draw.rect(s, CARD, hl, border_radius=5)
+            pygame.draw.circle(s, pygame.Color(team.color), (area.x + 16, y + 9), 5)
+            s.blit(self.f_mid_b.render(team.short, True, TEXT if active else DIM), (area.x + 26, y))
+            for i in range(n):
+                if i < len(st.line):
+                    txt, color = str(st.line[i]), (ACCENT if st.line[i] else TEXT)
+                elif row == 1 and g.is_over and i == len(st.line) and i < n:
+                    txt, color = "X", DIM  # 9회말 공격 없이 끝남
+                else:
+                    continue
+                center_text(txt, self.f_mid, color, inn_x + i * inn_w, y + 1, inn_w)
+            for j, val in enumerate((st.runs, st.hits, st.errors)):
+                font = self.f_mid_b if j == 0 else self.f_mid
+                center_text(str(val), font, TEXT, rhe_x + j * rhe_w, y + 1, rhe_w)
+
+    def _pill(self, s: pygame.Surface, text: str, center: tuple[int, int], fg, bg, font=None) -> None:
+        font = font or self.f_small
+        t = font.render(text, True, fg)
+        r = t.get_rect(center=center).inflate(12, 6)
+        r.clamp_ip(pygame.Rect(20, 0, W - 40, H))
+        pygame.draw.rect(s, bg, r, border_radius=r.height // 2)
+        s.blit(t, t.get_rect(center=r.center))
+
+    def _field_geometry(self, area: pygame.Rect) -> dict:
+        cx = area.centerx
+        hy = area.bottom - 26
+        d = 54  # 홈에서 1·3루까지 가로·세로 거리 (베이스 사이 거리 = d * 1.41)
+        return {
+            "home": (cx, hy), "mound": (cx, hy - d),
+            "bases": [(cx + d, hy - d), (cx, hy - 2 * d), (cx - d, hy - d)],  # 1, 2, 3루
+            "d": d,
+            # 외야 담장: 파울 폴 쪽은 짧고 가운데가 깊다
+            "fence": lambda t: 172 + 28 * math.cos(math.radians(t) * 2),
+        }
+
+    def _fan(self, geo: dict, extra: float = 0, scale: float = 1.0, steps: int = 48) -> list[tuple[float, float]]:
+        """홈을 꼭짓점으로 하는 페어 지역 부채꼴 (각도 -45~45도)."""
+        hx, hy = geo["home"]
+        pts = [(hx, hy)]
+        for i in range(steps + 1):
+            t = -45 + 90 * i / steps
+            r = geo["fence"](t) * scale + extra
+            a = math.radians(t)
+            pts.append((hx + r * math.sin(a), hy - r * math.cos(a)))
+        return pts
+
+    def _build_field_bg(self, area: pygame.Rect) -> pygame.Surface:
+        """선수와 상관없는 그라운드 배경. 한 번만 그려 둔다."""
+        surf = pygame.Surface(area.size)  # 불투명하게 그려야 안티앨리어싱 가장자리가 어두워지지 않는다
+        geo = self._field_geometry(pygame.Rect(0, 0, *area.size))
+        hx, hy = geo["home"]
+        d = geo["d"]
+
+        def poly(pts, color):
+            pts = [(round(x), round(y)) for x, y in pts]
+            gfxdraw.filled_polygon(surf, pts, color)
+            gfxdraw.aapolygon(surf, pts, color)
+
+        def disc(c, r, color):
+            gfxdraw.filled_circle(surf, round(c[0]), round(c[1]), r, color)
+            gfxdraw.aacircle(surf, round(c[0]), round(c[1]), r, color)
+
+        # 관중석과 파울 지역
+        surf.fill(FOUL_GRASS)  # 담장 바깥까지 배경 전체를 초록으로
+        fan_out = self._fan(geo, extra=14)
+        poly([(fan_out[1][0] - 40, hy + 40)] + fan_out[1:] + [(fan_out[-1][0] + 40, hy + 40)], FOUL_GRASS)
+        # 워닝 트랙과 외야 잔디 (부채꼴 조각마다 깎은 결 무늬)
+        poly(self._fan(geo), TRACK)
+        hxf, hyf = geo["home"]
+
+        def ring_pt(t, frac, extra=0.0):
+            r = geo["fence"](t) * frac + extra
+            ang = math.radians(t)
+            return (hxf + r * math.sin(ang), hyf - r * math.cos(ang))
+
+        wedges, rings = 10, (0.0, 0.42, 0.7, 1.0)
+        for i in range(wedges):
+            t0, t1 = -45 + 90 * i / wedges, -45 + 90 * (i + 1) / wedges
+            ts = [t0 + (t1 - t0) * k / 6 for k in range(7)]
+            for j in range(len(rings) - 1):
+                f0, f1 = rings[j], rings[j + 1]
+                ex = -7 if j == len(rings) - 2 else 0  # 바깥 고리는 트랙만큼 줄인다
+                outer = [ring_pt(t, f1, ex) for t in ts]
+                inner = [ring_pt(t, f0) for t in reversed(ts)] if f0 else [(hxf, hyf)]
+                poly(outer + inner, GRASS_A if (i + j) % 2 == 0 else GRASS_B)
+        # 외야 담장과 파울 폴
+        wall = [ring_pt(-45 + 90 * k / 60, 1.0, 2) for k in range(61)]
+        pygame.draw.lines(surf, WALL, False, [(round(x), round(y)) for x, y in wall], 5)
+        pygame.draw.aalines(surf, WALL_TOP, False, [ring_pt(-45 + 90 * k / 60, 1.0, -1) for k in range(61)])
+        # 내야 흙: 마운드를 중심으로 한 큰 호 + 홈 주변
+        mx, my = geo["mound"]
+        r_dirt = d * 1.42
+        arc = []
+        for i in range(73):
+            a = math.radians(i * 5)
+            x, y = mx + r_dirt * math.cos(a), my - r_dirt * math.sin(a)
+            if abs(x - hx) <= hy - y:  # 페어 지역 안쪽만
+                arc.append((x, y))
+        arc.sort(key=lambda p: math.atan2(-(p[1] - hy), p[0] - hx))
+        poly([(hx, hy)] + arc, DIRT)
+        disc((hx, hy), round(d * 0.36), DIRT)
+        # 내야 잔디 (베이스 길을 흙으로 남긴다)
+        b1, b2, b3 = geo["bases"]
+        inset = 7
+        poly([(hx, hy - inset * 1.6), (b1[0] - inset * 1.6, b1[1]), (b2[0], b2[1] + inset * 1.6),
+              (b3[0] + inset * 1.6, b3[1])], GRASS_A)
+        # 마운드
+        disc((mx, my), 9, DIRT)
+        pygame.draw.rect(surf, BASE, (mx - 4, my - 1, 8, 2))
+        # 파울 라인
+        for sign in (1, -1):
+            r = geo["fence"](45 * sign)
+            end = (hx + sign * r * 0.7071, hy - r * 0.7071)
+            pygame.draw.aaline(surf, LINE, (hx, hy), end)
+            pygame.draw.line(surf, POLE, end, (end[0], end[1] - 9), 2)  # 파울 폴
+        # 타석
+        for sign in (1, -1):
+            pygame.draw.rect(surf, LINE, (hx + sign * 10 - (8 if sign < 0 else 0), hy - 8, 8, 14), 1)
+        self._geo = geo
+        # 둥근 모서리: 흰 둥근 사각형과 겹쳐 바깥을 투명하게
+        out = pygame.Surface(area.size, pygame.SRCALPHA)
+        pygame.draw.rect(out, (255, 255, 255, 255), out.get_rect(), border_radius=12)
+        out.blit(surf, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+        return out
+
+    def _field_points(self) -> dict:
+        """그라운드 위 주요 지점 (화면 좌표): 홈, 마운드, 1·2·3루, 수비 위치별 자리."""
+        ox, oy = FIELD_AREA.topleft
+        geo = self._geo
+        hx, hy = geo["home"][0] + ox, geo["home"][1] + oy
+        d = geo["d"]
+        pts = {"home": (hx, hy), "mound": (geo["mound"][0] + ox, geo["mound"][1] + oy),
+               "bases": [(x + ox, y + oy) for x, y in geo["bases"]], "C": (hx, hy - 16)}
+        for pos, (fx, fy) in zip(("1B", "2B", "SS", "3B"), INFIELD_SPOTS):
+            pts[pos] = (hx + fx * d, hy - fy * d)
+        for pos, (t, frac) in zip(("LF", "CF", "RF"), OUTFIELD_SPOTS):
+            pts[pos] = self._polar(t, frac)
+        return pts
+
+    def _polar(self, angle: float, frac: float) -> tuple[float, float]:
+        """홈에서 angle도(−45 3루 선 ~ 45 1루 선), 그 방향 담장까지의 frac배 거리인 지점."""
+        ox, oy = FIELD_AREA.topleft
+        hx, hy = self._geo["home"][0] + ox, self._geo["home"][1] + oy
+        r = self._geo["fence"](max(-45, min(45, angle))) * frac
+        return (hx + r * math.sin(math.radians(angle)), hy - r * math.cos(math.radians(angle)))
+
+    def _target(self, play) -> tuple[float, float] | None:
+        """타구가 가는 곳. 아웃·실책은 처리한 수비수 자리, 안타·홈런은 엔진이 정한 방향과 거리."""
+        if not play.batted:
+            return None
+        pts = self._field_points()
+        rng = random.Random(play.seed + 0.25)
+        if play.pos in pts and play.kind not in ("single", "double", "triple", "home_run"):
+            x, y = pts[play.pos]
+            return (x + rng.uniform(-6, 6), y + rng.uniform(-5, 5))
+        return self._polar(*play.spot())
+
+    def _draw_field(self, s: pygame.Surface) -> None:
+        g = self.sc
+        area = FIELD_AREA
+        s.blit(self._field_bg, area.topleft)
+        pts = self._field_points()
+        home, mound, bases = pts["home"], pts["mound"], pts["bases"]
+        ph, play = g.phase, g.play
+        name = ph["name"] if ph else None
+
+        # 수비수 (투수·포수 제외, 수비 팀 색). 공을 처리하는 수비수는 흰 테두리를 두껍게
+        if not g.is_over:
+            color = pygame.Color(g.fielding.color)
+            for pos in ("1B", "2B", "SS", "3B", "LF", "CF", "RF"):
+                p = (round(pts[pos][0]), round(pts[pos][1]))
+                if play and play.pos == pos and name in ("flight", "result") and play.kind not in (
+                        "single", "double", "triple", "home_run"):
+                    gfxdraw.filled_circle(s, *p, 8, (255, 255, 255, 90))
+                gfxdraw.filled_circle(s, *p, 4, color)
+                gfxdraw.aacircle(s, *p, 4, BASE)
+
+        # 베이스와 주자
+        for (bx, by), runner in zip(bases, g.bases):
+            bx, by = round(bx), round(by)
+            on = runner is not None and not g.is_over
+            if on:
+                gfxdraw.filled_circle(s, bx, by, 11, (255, 196, 61, 70))
+            sq = 6
+            q = [(bx, by - sq), (bx + sq, by), (bx, by + sq), (bx - sq, by)]
+            gfxdraw.filled_polygon(s, q, RUNNER if on else BASE)
+            gfxdraw.aapolygon(s, q, RUNNER if on else BASE)
+        hx, hy = round(home[0]), round(home[1])
+        pygame.draw.polygon(s, BASE, [(hx - 5, hy - 4), (hx + 5, hy - 4), (hx + 5, hy + 1), (hx, hy + 6), (hx - 5, hy + 1)])
+
+        self._draw_count(s, area, g)
+
+        # 주자 이름 (1·3루는 베이스 바깥쪽 아래, 2루는 위)
+        offsets = ((30, 17), (0, -18), (-30, 17))
+        for (bx, by), (dx, dy), runner in zip(bases, offsets, g.bases):
+            if runner is not None:
+                self._pill(s, runner.name, (round(bx + dx), round(by + dy)), BG, RUNNER)
+
+        p = g.pitcher
+        self._pill(s, f"{p.name} {p.arm_label}", (round(mound[0]), round(mound[1] + 18)), TEXT, (16, 44, 30), self.f_tiny)
+        nb = g.batter
+        side = nb.side_against(p.throws)
+        # 타자는 치는 타석 쪽에 이름을 둔다 (우타 = 홈의 왼쪽)
+        bx = hx - 52 if side == "R" else hx + 52
+        self._pill(s, nb.name, (bx, hy + 2), BG, BASE)
+
+        if ph:
+            self._draw_ball(s, ph, pts)
+            if name == "result":
+                self._draw_banner(s, area, play)
+
+    def _draw_count(self, s: pygame.Surface, area: pygame.Rect, g) -> None:
+        """왼쪽 위 B·S·O 표시와 오른쪽 위 방금 던진 공의 판정."""
+        box = pygame.Rect(area.x + 8, area.y + 8, 74, 58)
+        pygame.draw.rect(s, (16, 40, 28), box, border_radius=8)
+        rows = (("B", min(g.balls, 3), 3, BALL_ON), ("S", min(g.strikes, 2), 2, STRIKE_ON),
+                ("O", 0 if g.is_over else min(g.outs, 2), 2, OUT_ON))
+        for k, (lab, on, slots, color) in enumerate(rows):
+            y = box.y + 11 + k * 18
+            s.blit(self.f_small.render(lab, True, TEXT), (box.x + 8, y - 9))
+            for i in range(slots):
+                pygame.draw.circle(s, color if i < on else OUT_OFF, (box.x + 28 + i * 16, y), 5)
+        if g.call and g.phase and g.phase["name"] in ("pitch", "flight", "result"):
+            shown = g.phase["i"] + (1 if g.phase["u"] >= 0.5 else 0)
+            txt = f"{shown}구 {g.call}"
+            t = self.f_mid_b.render(txt, True, BG)
+            r = t.get_rect().inflate(16, 8)
+            r.topright = (area.right - 8, area.y + 8)
+            pygame.draw.rect(s, STRIKE_ON if g.call != "볼" else BALL_ON, r, border_radius=r.height // 2)
+            s.blit(t, t.get_rect(center=r.center))
+
+    def _draw_ball(self, s: pygame.Surface, ph: dict, pts: dict) -> None:
+        a = self.anim
+        home, mound = pts["home"], pts["mound"]
+        name = ph["name"]
+        if name == "pitch" and ph["u"] < 0.5:
+            # 투수가 던진 공이 홈으로 (볼은 조금 빗나간다)
+            u = ph["u"] / 0.5
+            miss = 9 if a["seq"][ph["i"]] in (BALL, HIT_BY_PITCH) else 0
+            side = 1 if ph["i"] % 2 else -1
+            x = mound[0] + (home[0] + side * miss - mound[0]) * u
+            y = mound[1] + 6 + (home[1] - 6 - mound[1] - 6) * u
+            self._ball(s, (x, y), 2.5 + u)
+            return
+        target = a["target"]
+        if target is None or name not in ("flight", "result"):
+            return
+        play = a["play"]
+        t = ph["t"] if name == "flight" else 1.0
+        if name == "result" and play.kind == "home_run":
+            return  # 담장을 넘어갔다
+        kind = a["flight"]
+        ease = 1 - (1 - t) ** 2 if kind == "ground" else t
+        x = home[0] + (target[0] - home[0]) * ease
+        y = home[1] - 8 + (target[1] - home[1] + 8) * ease
+        peak = {"ground": 0, "line": 16, "fly": 46, "home_run": 70}[kind]
+        h = peak * 4 * t * (1 - t)
+        if kind == "ground":
+            h = abs(math.sin(t * math.pi * 3)) * 6 * (1 - t)
+        # 지나온 길 (희미하게)
+        for k in range(1, 6):
+            tt = max(0.0, t - k * 0.05)
+            e = 1 - (1 - tt) ** 2 if kind == "ground" else tt
+            px = home[0] + (target[0] - home[0]) * e
+            py = home[1] - 8 + (target[1] - home[1] + 8) * e
+            hh = abs(math.sin(tt * math.pi * 3)) * 6 * (1 - tt) if kind == "ground" else peak * 4 * tt * (1 - tt)
+            gfxdraw.filled_circle(s, round(px), round(py - hh), 2, (255, 255, 255, 120 - k * 20))
+        gfxdraw.filled_ellipse(s, round(x), round(y + 1), 4, 2, (0, 0, 0, 90))  # 그림자
+        self._ball(s, (x, y - h), 3.5 + h / 30)
+
+    def _ball(self, s: pygame.Surface, p: tuple[float, float], r: float) -> None:
+        x, y, r = round(p[0]), round(p[1]), max(2, round(r))
+        gfxdraw.filled_circle(s, x, y, r, (255, 255, 255))
+        gfxdraw.aacircle(s, x, y, r, (200, 200, 200))
+
+    def _draw_banner(self, s: pygame.Surface, area: pygame.Rect, play) -> None:
+        """타석 결과를 그라운드 위에 크게 띄운다."""
+        k = play.kind
+        if k in ("single", "double", "triple", "home_run") or play.label.startswith("끝내기") or play.label == "번트 안타":
+            bg, fg = ACCENT, BG
+        elif k in ("strikeout",):
+            bg, fg = OUT_ON, TEXT
+        elif k in ("walk", "hit_by_pitch"):
+            bg, fg = BALL_ON, BG
+        elif k in ("error", "dropped_third"):
+            bg, fg = CHANGE, BG
+        else:
+            bg, fg = BASE, BG
+        text = play.label + (f"  {play.runs}점!" if play.runs else "")
+        t = self.f_big.render(text, True, fg)
+        r = t.get_rect().inflate(28, 14)
+        r.center = (area.centerx, area.y + 42)  # 담장 바로 아래 (주자·수비수를 덜 가린다)
+        pygame.draw.rect(s, bg, r, border_radius=r.height // 2)
+        s.blit(t, t.get_rect(center=r.center))
+
+    def _draw_cards(self, s: pygame.Surface) -> None:
+        g = self.sc
+        w = (W - 32 - 8) // 2
+        left = pygame.Rect(16, CARD_Y, w, CARD_H)
+        right = pygame.Rect(left.right + 8, CARD_Y, w, CARD_H)
+        for r in (left, right):
+            pygame.draw.rect(s, PANEL, r, border_radius=12)
+
+        p = g.pitcher
+        pl = g.pitcher_line
+        role = ROLE_KO.get(p.role, p.role)
+        p_line = f"{pl.innings}이닝 {pl.r}실점 {pl.k}K · {pl.pitches}구" if pl else ""
+        self._card_text(s, left, f"투수 · {g.fielding.short} {role}", f"{p.name}", p_line,
+                        tag=f"{p.hand_label} {p.arm}")
+
+        nb = g.batter
+        bl = g.batter_line
+        side = {"R": "우타", "L": "좌타"}[nb.side_against(p.throws)]
+        if bl and bl.pa:
+            parts = [f"{bl.ab}타수 {bl.h}안타"]
+            if bl.hr:
+                parts.append(f"{bl.hr}홈런")
+            if bl.rbi:
+                parts.append(f"{bl.rbi}타점")
+            if bl.bb + bl.hbp:
+                parts.append(f"{bl.bb + bl.hbp}사구")
+            b_line = " ".join(parts)
+        else:
+            b_line = "오늘 첫 타석"
+        self._card_text(s, right, f"타자 · {g.order_no}번 {POS_KO.get(nb.position, nb.position)}",
+                        nb.name, b_line, tag=side)
+
+    # ---------- 경기 뒤 선수별 기록 ----------
+
+    def _box_batters(self, idx: int) -> list[tuple[str, object, bool]]:
+        """(타순 표시, 타자, 교체 선수 여부). 선발 다음 줄에 그 타순을 이어받은 선수를 둔다."""
+        g = self.game
+        team = (g.away, g.home)[idx]
+        start = self.starting[idx]
+        others = set(self.starting[1 - idx])
+        rows, placed = [], set(start)
+        for i, b in enumerate(start):
+            rows.append((str(i + 1), b, False))
+            now = team.lineup[i] if i < len(team.lineup) else b
+            if now is not b and now in g.batting_lines and now not in placed:
+                rows.append(("", now, True))
+                placed.add(now)
+        mine = set(team.lineup) | set(team.bench) | set(getattr(team, "bench_today", []))
+        for b in g.batting_lines:  # 중간에 나왔다가 다시 바뀐 선수
+            if b not in placed and b not in others and b in mine:
+                rows.append(("", b, True))
+                placed.add(b)
+        return rows
+
+    def _draw_box(self, s: pygame.Surface) -> None:
+        g = self.game
+        area = pygame.Rect(16, FIELD_Y, W - 32, BTN_Y - 10 - FIELD_Y)
+        self.box_rect = area
+        pygame.draw.rect(s, PANEL, area, border_radius=12)
+
+        # 결과와 승·패·세
+        t = self.f_big.render(g.result_text, True, ACCENT)
+        s.blit(t, (area.centerx - t.get_width() // 2, area.y + 12))
+        dec = "   ".join(f"{lab} {p.name}" for lab, p in (("승", g.winning_pitcher), ("패", g.losing_pitcher),
+                                                         ("세", g.save_pitcher)) if p is not None)
+        if dec:
+            d = self.f_small.render(dec, True, TEXT)
+            s.blit(d, (area.centerx - d.get_width() // 2, area.y + 40))
+
+        # 탭: 원정 / 홈 / 중계
+        labels = (g.away.short, g.home.short, "중계")
+        tw = (area.width - 24 - 16) // 3
+        self.tab_rects = []
+        for i, lab in enumerate(labels):
+            r = pygame.Rect(area.x + 12 + i * (tw + 8), area.y + 66, tw, 32)
+            self.tab_rects.append(r)
+            on = i == self.box_tab
+            pygame.draw.rect(s, BTN if on else CARD, r, border_radius=10)
+            if i < 2:
+                pygame.draw.circle(s, pygame.Color((g.away, g.home)[i].color), (r.x + 14, r.centery), 4)
+            lt = self.f_mid_b.render(lab, True, TEXT)
+            s.blit(lt, lt.get_rect(center=r.center))
+
+        body = pygame.Rect(area.x, area.y + 106, area.width, area.bottom - area.y - 112)
+        if self.box_tab == 2:
+            self._draw_feed(s, body, panel=False)
+            return
+        self._draw_box_table(s, body, self.box_tab)
+
+    def _draw_box_table(self, s: pygame.Surface, body: pygame.Rect, idx: int) -> None:
+        g = self.game
+        name_w, col_w, row_h = 112, 33, 22
+        x0 = body.x + 10
+        rows: list[tuple] = [("head", "타자", ("타수", "안타", "홈런", "타점", "득점", "4사", "삼진"))]
+        for no, b, sub in self._box_batters(idx):
+            bl = g.batting_lines[b]
+            rows.append(("bat", no, b, sub, (bl.ab, bl.h, bl.hr, bl.rbi, bl.r, bl.bb + bl.hbp, bl.k)))
+        rows.append(("gap",))
+        rows.append(("head", "투수", ("이닝", "투구", "안타", "실점", "자책", "볼넷", "삼진")))
+        for p in g.pitchers_used[idx]:
+            pl = g.pitching_lines[p]
+            mark = "승" if pl.wins else "패" if pl.losses else "세" if pl.saves else "홀" if pl.holds else ""
+            rows.append(("pit", p, mark, (pl.innings, pl.pitches, pl.h, pl.r, pl.er, pl.bb, pl.k)))
+
+        visible = (body.height) // row_h
+        self.box_scroll = max(0, min(self.box_scroll, len(rows) - visible))
+        prev = s.get_clip()
+        s.set_clip(body)
+        y = body.y
+        for row in rows[self.box_scroll:self.box_scroll + visible + 1]:
+            kind = row[0]
+            if kind == "gap":
+                y += row_h // 2
+                continue
+            if kind == "head":
+                s.blit(self.f_small.render(row[1], True, ACCENT), (x0, y + 2))
+                for j, lab in enumerate(row[2]):
+                    t = self.f_tiny.render(lab, True, TEXT)
+                    s.blit(t, (x0 + name_w + j * col_w + (col_w - t.get_width()) / 2, y + 4))
+                pygame.draw.line(s, CARD, (x0, y + row_h - 1), (body.right - 10, y + row_h - 1))
+            elif kind == "bat":
+                _, no, b, sub, vals = row
+                pos = POS_SHORT.get(b.position, b.position)
+                s.blit(self.f_small.render(no, True, DIM), (x0, y + 2))
+                nx = x0 + (26 if sub else 16)
+                if sub:
+                    s.blit(self.f_tiny.render("└", True, DIM), (x0 + 12, y + 3))
+                nt = self.f_small.render(b.name, True, TEXT)
+                s.blit(nt, (nx, y + 2))
+                s.blit(self.f_tiny.render(pos, True, DIM), (nx + nt.get_width() + 5, y + 4))
+                self._box_vals(s, vals, x0 + name_w, col_w, y, hot=(1, 2, 3))
+            else:
+                _, p, mark, vals = row
+                nt = self.f_small.render(p.name, True, TEXT)
+                s.blit(nt, (x0 + 16, y + 2))
+                tag = f"{p.arm_label}" + (f" {mark}" if mark else "")
+                s.blit(self.f_tiny.render(tag, True, ACCENT if mark else DIM), (x0 + 16 + nt.get_width() + 5, y + 4))
+                self._box_vals(s, vals, x0 + name_w, col_w, y, hot=(6,))
+            y += row_h
+        s.set_clip(prev)
+        if self.box_scroll + visible < len(rows):
+            self._pill(s, "▼ 아래로 더 있어요", (body.centerx, body.bottom - 10), BG, DIM, self.f_tiny)
+
+    def _box_vals(self, s, vals, x, col_w, y, hot=()) -> None:
+        for j, v in enumerate(vals):
+            color = ACCENT if j in hot and v not in (0, "0") else TEXT
+            t = self.f_small.render(str(v), True, color)
+            s.blit(t, (x + j * col_w + (col_w - t.get_width()) / 2, y + 2))
+
+    def _card_text(self, s, r: pygame.Rect, head: str, name: str, line: str, tag: str = "") -> None:
+        s.blit(self.f_tiny.render(head, True, TEXT), (r.x + 12, r.y + 9))
+        nt = self.f_big.render(name, True, TEXT)
+        s.blit(nt, (r.x + 12, r.y + 26))
+        if tag:
+            tt = self.f_tiny.render(tag, True, ACCENT)
+            if r.x + 12 + nt.get_width() + 6 + tt.get_width() <= r.right - 8:
+                s.blit(tt, (r.x + 12 + nt.get_width() + 6, r.y + 32))
+        lt = _wrap(line, self.f_small, r.width - 20)[0]
+        s.blit(self.f_small.render(lt, True, TEXT), (r.x + 12, r.y + 54))
+
+    def _feed_lines(self, width: int) -> list[tuple[str, str, tuple[int, int, int], bool]]:
+        """(앞머리, 본문, 색, 새 문장 여부) 줄 목록. 앞머리는 [1회초 0사 1루] 같은 상황 표시."""
+        key = (len(self.feed), self.latest_from)
+        if key == self._cache_key:
+            return self._lines_cache
+        out = []
+        for idx, entry in enumerate(self.feed):
+            color = _entry_color(entry)
+            new = idx >= self.latest_from
+            prefix, body = "", entry.strip() if entry.lstrip().startswith("↳") else entry
+            if entry.startswith("[") and "] " in entry:
+                prefix, body = entry[1:].split("] ", 1)
+                prefix = prefix.split(" ", 1)[1] if " " in prefix else prefix  # 이닝은 위에 있으니 뺀다
+            pw = self.f_tiny.size(prefix)[0] + 8 if prefix else 0
+            for i, line in enumerate(_wrap(body, self.f_small, width, width - pw)):
+                out.append((prefix if i == 0 else "", line, color, new))
+        self._lines_cache, self._cache_key = out, key
+        return out
+
+    def _draw_feed(self, s: pygame.Surface, area: pygame.Rect, panel: bool = True) -> None:
+        if panel:
+            pygame.draw.rect(s, PANEL, area, border_radius=12)
+        inner_w = area.width - 32
+        line_h = 22
+        lines = self._feed_lines(inner_w)
+        max_lines = (area.height - 16) // line_h
+        self.scroll = max(0, min(self.scroll, len(lines) - max_lines))
+        end = len(lines) - self.scroll
+        visible = lines[max(0, end - max_lines):end]
+
         prev_clip = s.get_clip()
         s.set_clip(area)
-        y = area.y + 10
-        for line, color in visible:
-            s.blit(self.f_small.render(line, True, color), (area.x + 12, y))
+        y = area.y + 8
+        for prefix, line, color, new in visible:
+            x = area.x + 18
+            if new and self.scroll == 0 and not self.game.is_over:
+                pygame.draw.rect(s, WHITE, (area.x + 8, y + 2, 3, line_h - 4))
+            if prefix:
+                t = self.f_tiny.render(prefix, True, DIM)
+                s.blit(t, (x, y + 3))
+                x += t.get_width() + 8
+            s.blit(self.f_small.render(line, True, color), (x, y))
             y += line_h
         s.set_clip(prev_clip)
 
+        if self.scroll:
+            self._pill(s, f"▼ 최신으로 ({self.scroll}줄 위)", (area.centerx, area.bottom - 16), BG, DIM, self.f_tiny)
+
     def _draw_buttons(self, s: pygame.Surface) -> None:
-        over = self.game.is_over
-        next_label = "새 경기" if over else "다음 타석"
-        auto_label = "자동 정지" if self.auto else "자동 진행"
+        over = self.sc.is_over
         for rect, label, color in (
-            (self.btn_next, next_label, BTN),
-            (self.btn_auto, auto_label, BTN_ALT if not self.auto else OUT_ON),
+            (self.btn_next, "새 경기" if over else "다음 타석", BTN),
+            (self.btn_inning, "이닝 끝", BTN_ALT),
+            (self.btn_auto, "정지" if self.auto else "자동", OUT_ON if self.auto else BTN_ALT),
         ):
+            if over and rect is not self.btn_next:
+                color = (44, 52, 64)
             pygame.draw.rect(s, color, rect, border_radius=14)
-            t = self.f_big.render(label, True, TEXT)
+            t = self.f_big.render(label, True, TEXT if not (over and rect is not self.btn_next) else FAINT)
             s.blit(t, t.get_rect(center=rect.center))
 
     # ---------- 입력 ----------
@@ -184,29 +867,70 @@ class GameView:
                 self._press_next()
             elif ev.key == pygame.K_a:
                 self.auto = not self.auto
+            elif ev.key == pygame.K_i:
+                self.finish_inning()
             elif ev.key == pygame.K_e:
-                while not self.game.is_over:
-                    self.step()
+                self.finish_game()
             elif ev.key == pygame.K_r:
                 self.new_game()
-        if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+        elif ev.type == pygame.MOUSEWHEEL:
+            if self._box_open() and self.box_tab < 2:
+                self.box_scroll -= ev.y * 2
+            else:
+                self.scroll += ev.y * 3
+        elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+            box = self._box_open()
+            region = getattr(self, "box_rect", self.feed_rect) if box else self.feed_rect
+            table = box and self.box_tab < 2
+            self.drag = (ev.pos[1], self.box_scroll if table else self.scroll, table) if region.collidepoint(ev.pos) else None
+            self.dragged = False
+        elif ev.type == pygame.MOUSEMOTION and self.drag is not None:
+            dy = ev.pos[1] - self.drag[0]
+            if abs(dy) > DRAG_SLOP:
+                self.dragged = True
+            if self.dragged:
+                if self.drag[2]:
+                    self.box_scroll = self.drag[1] - dy // 21
+                else:
+                    self.scroll = self.drag[1] + dy // 20
+        elif ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
+            dragged, self.drag = self.dragged, None
+            if dragged:
+                return True
+            if self._box_open():
+                # 경기 뒤: 탭 전환과 새 경기 버튼만 받는다 (기록을 보다가 실수로 넘어가지 않게)
+                for i, r in enumerate(self.tab_rects):
+                    if r.collidepoint(ev.pos):
+                        self.box_tab, self.box_scroll, self.scroll = i, 0, 0
+                if self.btn_next.collidepoint(ev.pos):
+                    self.new_game()
+                return True
             if self.btn_auto.collidepoint(ev.pos):
                 self.auto = not self.auto
+            elif self.btn_inning.collidepoint(ev.pos):
+                self.finish_inning()
             else:
                 self._press_next()
         return True
 
+    def _box_open(self) -> bool:
+        return self.game.is_over and self.anim is None
+
     def _press_next(self) -> None:
-        if self.game.is_over:
+        if self.anim is not None:
+            self.finish_anim()  # 연출 건너뛰기
+        elif self.game.is_over:
             self.new_game()
         else:
             self.step()
 
     def update(self, now: int) -> None:
-        if self.auto and not self.game.is_over and now - self.last_step >= AUTO_INTERVAL_MS:
+        self.now = now
+        if self.anim is not None and self._phase()["name"] == "done":
+            self.finish_anim()
+        if self.auto and self.anim is None and not self.game.is_over and now - self.last_step >= AUTO_INTERVAL_MS:
             self.step()
-            self.last_step = now
-        if self.game.is_over:
+        if self.game.is_over and self.anim is None:
             self.auto = False
 
 
