@@ -245,7 +245,8 @@ class Game:
         self._misreads: dict[Pitcher, float] = {}  # 감독이 그 투수의 피로도를 잘못 보는 정도
         self._cold: set[Batter] = set()  # 대타로 나와 아직 첫 타석을 마치지 않은 타자
         self.depth_lines: dict[tuple[int, int], BattingLine] = {}  # 선발투수의 (구종 수, 대결 횟수)별 피타격
-        # 타순 자리별로 나온 선수와 역할 (선발은 수비 위치, 교체는 대타·대주자·대수비 위치). 경기 뒤 기록표용
+        # 타순 자리별로 나온 선수와 역할 (선발은 수비 위치, 교체는 대타·대주자·대수비 위치). 경기 뒤 기록표용.
+        # 대타·대주자가 그대로 수비에 나가면 '대타 LF'처럼 수비 위치가 붙는다
         self.lineage: list[list[list[tuple[Batter, str]]]] = [
             [[(b, pos)] for b, pos in zip(t.lineup, t.slot_positions)] for t in (away, home)
         ]
@@ -1278,7 +1279,9 @@ class Game:
             for r in (r3, r2):
                 if r:
                     self._score(st, r)
-            if r1 and not self._is_walk_off():
+            if r1 and self._is_walk_off():
+                new[2] = r1  # 끝내기. 1루 주자는 3루까지 가 있다 (화면 연출용)
+            elif r1:
                 bonus = HIT_RUN_HOME if self._hit_run else 0.0
                 res = self._send(r1, 0.35 + bonus + self._speed_bonus(r1, 200), "double_home", self._outfield_arm(), "홈")
                 if res == "safe":
@@ -1295,8 +1298,8 @@ class Game:
             new = [batter, None, None]
             if r3:
                 self._score(st, r3)
-            if self._is_walk_off():
-                self.bases = new
+            if self._is_walk_off():  # 남은 주자는 한 베이스씩만 간다 (화면 연출용)
+                self.bases = [batter, r1, r2]
                 return comment
             arm = self._outfield_arm() if r1 or r2 else 50.0
             if r2:
@@ -1305,7 +1308,9 @@ class Game:
                     self._score(st, r2)
                 elif res == "hold":
                     new[2] = r2
-            if r1 and self.outs < 3:
+            if r1 and self.outs >= 3:
+                new[1] = r1  # 홈 승부로 이닝이 끝났다. 1루 주자는 2루까지 가 있다 (화면 연출용)
+            elif r1:
                 res = "hold"
                 if new[2] is None:
                     bonus = HIT_RUN_THIRD if self._hit_run else 0.0
@@ -1384,13 +1389,18 @@ class Game:
             return None, ""
         fielder, pos = self.rng.choices(slots, weights=[chances[pos] for _, pos in slots], k=1)[0]
         self._play.pos = pos  # 타구가 간 곳 (중계 문장과 화면 연출용)
-        if self._sure_call:  # 1루 접전으로 판정이 끝난 타구
-            return None, ""
-        rate = GROUND_ERROR_RATE if outcome == Outcome.GROUND_OUT else FLY_ERROR_RATE
-        skill = fielder.fielding - (0 if fielder.position == pos else OUT_OF_POSITION)
-        if self.rng.random() < rate * math.exp((50 - skill) * FIELDING_SENSITIVITY):
-            self.errors_by_pos[pos] = self.errors_by_pos.get(pos, 0) + 1
-            return fielder, pos
+        if not self._sure_call:  # 1루 접전으로 판정이 끝난 타구는 실책이 없다
+            rate = GROUND_ERROR_RATE if outcome == Outcome.GROUND_OUT else FLY_ERROR_RATE
+            skill = fielder.fielding - (0 if fielder.position == pos else OUT_OF_POSITION)
+            if self.rng.random() < rate * math.exp((50 - skill) * FIELDING_SENSITIVITY):
+                self.errors_by_pos[pos] = self.errors_by_pos.get(pos, 0) + 1
+                return fielder, pos
+        if outcome == Outcome.GROUND_OUT and pos in OUTFIELD:
+            # 외야수 몫은 내야를 빠져나간 땅볼을 더듬는 실책 비중이다. 아웃이면 내야수가 처리한 것으로 적는다.
+            # 연출용 난수로 골라 경기 결과는 그대로다
+            infield = [(b, p) for b, p in slots if p not in OUTFIELD]
+            if infield:
+                self._play.pos = self.view_rng.choices(infield, weights=[chances[p] for _, p in infield], k=1)[0][1]
         return None, ""
 
     def _advance_unforced(self, st: TeamStats) -> None:
@@ -1434,6 +1444,16 @@ class Game:
             f"({self.away.short} {a} : {h} {self.home.short}) ──"
         )
         self._maybe_defensive_sub()
+        self._mark_fielded_subs()
+
+    def _mark_fielded_subs(self) -> None:
+        """대타·대주자로 나온 선수가 그대로 수비에 나가면 기록표 역할에 그 수비 위치를 붙인다 ('대타 LF')."""
+        fi = 1 - self.batting_idx
+        for idx, (b, pos) in enumerate(zip(self.fielding.lineup, self.fielding.slot_positions)):
+            chain = self.lineage[fi][idx]
+            x, role = chain[-1]
+            if pos != "DH" and x is b and role in ("대타", "대주자"):
+                chain[-1] = (x, f"{role} {pos}")
 
     def _is_walk_off(self) -> bool:
         a, h = self.score

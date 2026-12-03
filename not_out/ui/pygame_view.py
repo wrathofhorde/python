@@ -201,9 +201,7 @@ class GameView:
         seq = play.sequence()
         kind = ("home_run" if play.kind == "home_run" else "ground" if play.grounder
                 else "line" if play.kind in ("single", "error") else "fly")
-        g = self.game
-        final = 3 if (g.inning, g.top) != (play.inning, play.top) else min(3, g.outs)
-        runs = self._play_runs(play, FLIGHT_MS[kind], final - play.outs)
+        runs = self._play_runs(play, FLIGHT_MS[kind])
         self.anim.update(seq=seq, counts=count_after(seq), flight=kind, flight_ms=FLIGHT_MS[kind],
                          target=self._target(play), runs=runs, run_ms=self._run_ms(runs))
 
@@ -244,20 +242,9 @@ class GameView:
                 run.dur = 0.6 * BASE_MS  # 견제구가 베이스에 닿는 시간
         return runs
 
-    def _play_runs(self, play, flight_ms: int, outs_made: int) -> list:
-        """outs_made: 이 타석에 실제로 늘어난 아웃 수."""
+    def _play_runs(self, play, flight_ms: int) -> list:
         out_at = {id(r): b for r, b in play.out_at}
         runs = self._runs_between(play.bases, play.after, play.scored, out_at=out_at)
-        # 이닝을 끝내는 아웃이 나오면 엔진은 남은 주자를 정리하지 않는다. 그 주자들이 아웃으로 보이지 않게
-        # 실제 아웃 수를 넘는 만큼은 (잡힌 곳 기록이 없는 뒤 주자부터) 한 베이스 간 것으로 그린다
-        extra = sum(x.out for x in runs) - (outs_made - (play.kind in ("strikeout", "fly_out")))
-        if play.kind not in ("ground_out", "double_play", "bunt"):
-            for run in runs:
-                if extra > 0 and run.out and id(run.r) not in out_at:
-                    nxt = run.frm + 1
-                    run.to = nxt if nxt <= 3 and all(x.to != nxt for x in runs) else run.frm
-                    run.out = False
-                    extra -= 1
         b = play.batter
         k = self._find(play.after, b)
         to, out = None, False
@@ -996,7 +983,9 @@ class GameView:
         rows = []
         for i, chain in enumerate(self.game.lineage[idx]):
             for j, (b, role) in enumerate(chain):
-                rows.append((str(i + 1) if j == 0 else "", b, POS_SHORT.get(role, role), j > 0))
+                sub, _, pos = role.partition(" ")  # '대타 LF': 대타로 나와 좌익수 수비 → '타·좌익'
+                label = f"{sub[1]}·{POS_SHORT.get(pos, pos)}" if pos else POS_SHORT.get(role, role)
+                rows.append((str(i + 1) if j == 0 else "", b, label, j > 0))
         return rows
 
     def _draw_box(self, s: pygame.Surface) -> None:
