@@ -146,9 +146,15 @@ def _entry_color(entry: str) -> tuple[int, int, int]:
 
 
 class GameView:
-    def __init__(self, data_path: Path, seed: int | None):
+    def __init__(self, data_path: Path, seed: int | None, star=None):
+        """star: 올스타전(engine.allstar.AllStar). 있으면 선발 결과 화면부터 보여 주고, 경기 시작을 누르면 올스타전을 치른다."""
         self.data_path = data_path
         self.seed = seed
+        self.star = star
+        self.picking = star is not None  # 올스타 선발 결과 화면
+        self.star_tab = 0  # 선발 결과 화면: 0 원정 군, 1 홈 군
+        self.star_scroll = 0
+        self.star_rows: list[pygame.Rect] = []
         freetype.init()
         self.f_title = _font(22, "bold")
         self.f_big = _font(18, "bold")
@@ -162,11 +168,18 @@ class GameView:
         self.btn_auto = pygame.Rect(self.btn_inning.right + gap, BTN_Y, W - 16 - self.btn_inning.right - gap, BTN_H)
         self.feed_rect = pygame.Rect(16, FEED_Y, W - 32, BTN_Y - 10 - FEED_Y)
         self._field_bg = self._build_field_bg(FIELD_AREA)  # 그라운드 배경과 좌표(self._geo)
-        self.new_game()
+        self.drag, self.dragged, self.now = None, False, 0
+        if star is None:
+            self.new_game()  # 올스타전은 경기 시작을 누를 때 만든다
 
     def new_game(self) -> None:
-        away, home = load_teams(self.data_path, 2)
-        self.game = Game(away, home, seed=self.seed, record_plays=True)
+        if self.star is not None:
+            if self.star.game is not None:
+                return  # 올스타전은 한 번만
+            self.game = self.star.new_game(record_plays=True)
+        else:
+            away, home = load_teams(self.data_path, 2)
+            self.game = Game(away, home, seed=self.seed, record_plays=True)
         self.box_tab = 0  # 경기 뒤 기록표: 0 원정, 1 홈, 2 중계
         self.box_scroll = 0  # 기록표를 내린 줄 수
         self.tab_rects: list[pygame.Rect] = []
@@ -488,6 +501,9 @@ class GameView:
     # ---------- 그리기 ----------
 
     def draw(self, s: pygame.Surface) -> None:
+        if self.picking:
+            self._draw_star(s)
+            return
         self.sc = self._scene()
         s.fill(BG)
         self._draw_top(s)
@@ -999,6 +1015,9 @@ class GameView:
         s.blit(t, (area.centerx - t.get_width() // 2, area.y + 12))
         dec = "   ".join(f"{lab} {p.name}" for lab, p in (("승", g.winning_pitcher), ("패", g.losing_pitcher),
                                                          ("세", g.save_pitcher)) if p is not None)
+        if self.star is not None and self.star.mvp is not None:
+            k = self.star.mvp
+            dec = f"MVP {k.player.name} ({k.team.short}) · {self.star.mvp_line}"
         if dec:
             d = self.f_small.render(dec, True, TEXT)
             s.blit(d, (area.centerx - d.get_width() // 2, area.y + 40))
@@ -1144,7 +1163,7 @@ class GameView:
     def _draw_buttons(self, s: pygame.Surface) -> None:
         over = self.sc.is_over
         for rect, label, color in (
-            (self.btn_next, "새 경기" if over else "다음 타석", BTN),
+            (self.btn_next, ("명단 보기" if self.star else "새 경기") if over else "다음 타석", BTN),
             (self.btn_inning, "이닝 끝", BTN_ALT),
             (self.btn_auto, "정지" if self.auto else "자동", OUT_ON if self.auto else BTN_ALT),
         ):
@@ -1154,11 +1173,149 @@ class GameView:
             t = self.f_big.render(label, True, TEXT if not (over and rect is not self.btn_next) else FAINT)
             s.blit(t, t.get_rect(center=rect.center))
 
+    # ---------- 올스타 선발 결과 ----------
+
+    def _star_sides(self) -> tuple[str, str]:
+        return self.star.away, self.star.home
+
+    def _draw_star(self, s: pygame.Surface) -> None:
+        star = self.star
+        s.fill(BG)
+        title = self.f_title.render("올스타전", True, ACCENT)
+        s.blit(title, (16, 12))
+        d = star.date
+        sub = self.f_tiny.render(f"{star.year}년 {d.month}월 {d.day}일(토)", True, DIM)
+        s.blit(sub, (16 + title.get_width() + 8, 20))
+        played = star.game is not None and star.game.is_over
+        chip = self.f_mid_b.render("경기 종료" if played else "선발 결과", True, BG)
+        r = chip.get_rect().inflate(20, 8)
+        r.topright = (W - 16, 12)
+        pygame.draw.rect(s, OUT_OFF if played else ACCENT, r, border_radius=r.height // 2)
+        s.blit(chip, chip.get_rect(center=r.center))
+
+        area = pygame.Rect(16, LINE_Y, W - 32, BTN_Y - 10 - LINE_Y)
+        self.box_rect = area
+        pygame.draw.rect(s, PANEL, area, border_radius=12)
+        y = area.y + 12
+        if played:  # 결과와 MVP
+            t = self.f_big.render(star.result_text, True, ACCENT)
+            s.blit(t, (area.centerx - t.get_width() // 2, y))
+            y += 28
+            if star.mvp:
+                k = star.mvp
+                line = f"MVP {k.player.name} ({k.side} · {k.team.short})"
+                t = self.f_mid_b.render(line, True, TEXT)
+                s.blit(t, (area.centerx - t.get_width() // 2, y))
+                y += 22
+                t = self.f_small.render(star.mvp_line, True, DIM)
+                s.blit(t, (area.centerx - t.get_width() // 2, y))
+                y += 26
+        else:
+            t = self.f_small.render("팬 투표 베스트 12와 감독 추천 12명. 성적은 전반기 기록", True, DIM)
+            s.blit(t, (area.centerx - t.get_width() // 2, y))
+            y += 26
+
+        # 탭: 원정 군 / 홈 군
+        sides = self._star_sides()
+        tw = (area.width - 24 - 8) // 2
+        self.tab_rects = []
+        for i, side in enumerate(sides):
+            tr = pygame.Rect(area.x + 12 + i * (tw + 8), y, tw, 32)
+            self.tab_rects.append(tr)
+            pygame.draw.rect(s, BTN if i == self.star_tab else CARD, tr, border_radius=10)
+            pygame.draw.circle(s, pygame.Color(star.squads[side].color), (tr.x + 14, tr.centery), 4)
+            home = " (홈)" if side == star.home else ""
+            lt = self.f_mid_b.render(f"{side} 올스타{home}", True, TEXT)
+            s.blit(lt, lt.get_rect(center=tr.center))
+        y += 40
+        side = sides[self.star_tab]
+        boss, club = star.managers[side]
+        t = self.f_small.render(f"감독 {boss} ({club})", True, DIM)
+        s.blit(t, (area.x + 14, y))
+        y += 26
+
+        # 명단 (스크롤)
+        body = pygame.Rect(area.x, y, area.width, area.bottom - 8 - y)
+        rows: list[tuple] = []
+        for kind, label in (("베스트", "팬 투표 베스트 12"), ("추천", "감독 추천")):
+            rows.append(("head", label))
+            rows += [("pick", k) for k in star.side_picks(side) if k.kind == kind]
+        row_h = 24
+        visible = body.height // row_h
+        self.star_scroll = max(0, min(self.star_scroll, len(rows) - visible))
+        prev = s.get_clip()
+        s.set_clip(body)
+        ry = body.y
+        x0 = body.x + 14
+        for row in rows[self.star_scroll:self.star_scroll + visible + 1]:
+            if row[0] == "head":
+                s.blit(self.f_small.render(row[1], True, ACCENT), (x0, ry + 3))
+                pygame.draw.line(s, CARD, (x0, ry + row_h - 1), (body.right - 14, ry + row_h - 1))
+            else:
+                k = row[1]
+                mvp = star.mvp is k
+                s.blit(self.f_tiny.render(_star_pos(k.pos), True, DIM), (x0, ry + 5))
+                nt = self.f_small.render(k.player.name, True, ACCENT if mvp else TEXT)
+                s.blit(nt, (x0 + 44, ry + 3))
+                tag = k.team.short + (" MVP" if mvp else "")
+                s.blit(self.f_tiny.render(tag, True, ACCENT if mvp else DIM), (x0 + 48 + nt.get_width(), ry + 5))
+                st = self.f_tiny.render(k.short, True, TEXT)
+                s.blit(st, (body.right - 14 - st.get_width(), ry + 5))
+            ry += row_h
+        s.set_clip(prev)
+        if self.star_scroll + visible < len(rows):
+            self._pill(s, "▼ 아래로 더 있어요", (body.centerx, body.bottom - 10), BG, DIM, self.f_tiny)
+
+        # 버튼: 경기 시작 (끝났으면 기록 보기)
+        label = "기록 보기" if star.game is not None else "경기 시작"
+        wide = pygame.Rect(16, BTN_Y, W - 32, BTN_H)
+        pygame.draw.rect(s, BTN, wide, border_radius=14)
+        t = self.f_big.render(label, True, TEXT)
+        s.blit(t, t.get_rect(center=wide.center))
+        self.star_btn = wide
+
+    def _handle_star(self, ev: pygame.event.Event) -> bool:
+        if ev.type == pygame.KEYDOWN:
+            if ev.key == pygame.K_ESCAPE:
+                return False
+            if ev.key in (pygame.K_SPACE, pygame.K_RETURN):
+                self._start_star()
+        elif ev.type == pygame.MOUSEWHEEL:
+            self.star_scroll -= ev.y * 2
+        elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+            self.drag = (ev.pos[1], self.star_scroll, True)
+            self.dragged = False
+        elif ev.type == pygame.MOUSEMOTION and self.drag is not None:
+            dy = ev.pos[1] - self.drag[0]
+            if abs(dy) > DRAG_SLOP:
+                self.dragged = True
+            if self.dragged:
+                self.star_scroll = self.drag[1] - dy // 24
+        elif ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
+            dragged, self.drag = self.dragged, None
+            if dragged:
+                return True
+            for i, r in enumerate(self.tab_rects):
+                if r.collidepoint(ev.pos):
+                    self.star_tab, self.star_scroll = i, 0
+            if getattr(self, "star_btn", None) is not None and self.star_btn.collidepoint(ev.pos):
+                self._start_star()
+        return True
+
+    def _start_star(self) -> None:
+        """경기 시작 (이미 치렀으면 경기 기록으로 돌아간다)."""
+        if self.star.game is None:
+            self.new_game()
+        self.picking = False
+        self.drag = None
+
     # ---------- 입력 ----------
 
     def handle(self, ev: pygame.event.Event) -> bool:
         if ev.type == pygame.QUIT:
             return False
+        if self.picking:
+            return self._handle_star(ev)
         if ev.type == pygame.KEYDOWN:
             if ev.key == pygame.K_ESCAPE:
                 return False
@@ -1170,7 +1327,7 @@ class GameView:
                 self.finish_inning()
             elif ev.key == pygame.K_e:
                 self.finish_game()
-            elif ev.key == pygame.K_r:
+            elif ev.key == pygame.K_r and self.star is None:
                 self.new_game()
         elif ev.type == pygame.MOUSEWHEEL:
             if self._box_open() and self.box_tab < 2:
@@ -1202,7 +1359,7 @@ class GameView:
                     if r.collidepoint(ev.pos):
                         self.box_tab, self.box_scroll, self.scroll = i, 0, 0
                 if self.btn_next.collidepoint(ev.pos):
-                    self.new_game()
+                    self._after_game()
                 return True
             if self.btn_auto.collidepoint(ev.pos):
                 self.auto = not self.auto
@@ -1219,12 +1376,23 @@ class GameView:
         if self.anim is not None:
             self.finish_anim()  # 연출 건너뛰기
         elif self.game.is_over:
-            self.new_game()
+            self._after_game()
         else:
             self.step()
 
+    def _after_game(self) -> None:
+        """경기 뒤 다음 버튼: 보통은 새 경기, 올스타전이면 선발 결과 화면(결과·MVP)으로."""
+        if self.star is None:
+            self.new_game()
+        else:
+            self.picking, self.star_scroll = True, 0
+
     def update(self, now: int) -> None:
         self.now = now
+        if self.picking:
+            return
+        if self.star is not None and self.game.is_over and self.star.mvp is None:
+            self.star.finish()  # MVP는 경기가 끝나자마자 뽑아 둔다 (연출이 남아 있어도)
         if self.anim is not None and self._phase()["name"] == "done":
             self.finish_anim()
         if self.auto and self.anim is None and not self.game.is_over and now - self.last_step >= AUTO_INTERVAL_MS:
@@ -1233,12 +1401,17 @@ class GameView:
             self.auto = False
 
 
-def run_gui(data_path: Path, seed: int | None = None) -> None:
+def _star_pos(pos: str) -> str:
+    return {"SP": "선발", "RP": "중간", "CL": "마무리"}.get(pos, POS_SHORT.get(pos, pos))
+
+
+def run_gui(data_path: Path, seed: int | None = None, star=None) -> None:
+    """star: 올스타전(engine.allstar.AllStar)을 주면 선발 결과 화면부터 시작한다."""
     pygame.init()
     pygame.display.set_caption("낫아웃")
     screen = pygame.display.set_mode((W, H))
     clock = pygame.time.Clock()
-    view = GameView(data_path, seed)
+    view = GameView(data_path, seed, star)
     running = True
     while running:
         for ev in pygame.event.get():

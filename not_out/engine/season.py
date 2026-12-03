@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 
 from .fmt import ljust, rjust, width
 from . import roster
+from .allstar import AllStar, all_star_break, all_star_date
+from . import allstar
 from .farm import build_squad
 from .game import POSTSEASON_INNINGS, Game
 from .postseason import Postseason, date_label, play_postseason
@@ -20,7 +22,6 @@ FARM_GAMES_PER_TEAM = 117  # 2군 팀당 경기 수 기본값 (실제 퓨처스�
 FARM_QUALIFY_PA_PER_GAME = 2.7  # 퓨처스리그 규정타석: 팀 경기 수 × 2.7
 FARM_QUALIFY_IP_PER_GAME = 0.8  # 퓨처스리그 규정이닝: 팀 경기 수 × 0.8
 FIRST_SEASON = 2027  # 1년째 시즌의 연도. 시즌은 그해 3월 마지막 토요일에 개막한다
-ALL_STAR_AFTER = (7, 14)  # 이 날짜 뒤 첫 화요일부터 한 주(화~일)는 올스타 휴식
 # 우천 취소: 구장마다 하루 한 번, 그달의 확률로 비가 와서 그 구장의 경기가 모두 취소된다
 RAIN_BY_MONTH = {3: 0.03, 4: 0.04, 5: 0.04, 6: 0.06, 7: 0.11, 8: 0.07, 9: 0.05, 10: 0.03, 11: 0.03}
 
@@ -113,7 +114,7 @@ def make_calendar(teams: list[Team], games_per_team: int, year: int) -> tuple[li
 
     3월 마지막 토요일에 2연전으로 개막하고, 월요일은 쉰다. 3연전은 화~목·금~일, 2연전은 화·수, 목·금, 토·일.
     시리즈는 월요일을 넘기지 않는다. 2연전은 개막 한 번과 시즌 막바지에 몰아 둔다 (KBO처럼).
-    7월 중순에 한 주 올스타 휴식이 있다.
+    7월 중순 토요일에 올스타전이 있고, 그 앞뒤 금~월은 올스타 휴식이다 (engine/allstar.py).
     """
     plan = _series_plan(teams, games_per_team)
     if plan is None:
@@ -122,16 +123,19 @@ def make_calendar(teams: list[Team], games_per_team: int, year: int) -> tuple[li
         twos = [r for r in plan if r[0] == 2]
         plan = twos[:1] + [r for r in plan if r[0] != 2] + twos[1:]
     day = opening_day(year)
-    all_star = dt.date(year, *ALL_STAR_AFTER)
+    break_start, break_end = all_star_break(year)
     rested = False
     dates: list[dt.date] = []
     days: list[list[tuple[Team, Team]]] = []
     for length, pairs in plan:
         day = next_game_date(day)
+        if dates and length == 2 and day.weekday() == 4:
+            day += dt.timedelta(days=1)  # 2연전은 화·수, 목·금, 토·일. 금요일에 시작하면 일요일이 비므로 토요일부터
         if dates and day.weekday() + length - 1 > 6:  # 월요일을 넘기면 다음 화요일부터
             day += dt.timedelta(days=(8 - day.weekday()) % 7)
-        if not rested and day > all_star and day.weekday() == 1:
-            day += dt.timedelta(days=7)
+        if not rested and day + dt.timedelta(days=length - 1) >= break_start:
+            if day <= break_end:  # 휴식 기간에 걸리는 시리즈는 휴식 다음 화요일부터
+                day = break_end + dt.timedelta(days=1)
             rested = True
         for _ in range(length):
             dates.append(day)
@@ -229,8 +233,13 @@ class GameResult:
 
 class Season:
     def __init__(self, teams: list[Team], games_per_team: int, seed: int | None = None,
-                 farm_games: int | None = None, year: int = FIRST_SEASON):
+                 farm_games: int | None = None, year: int = FIRST_SEASON, auto_all_star: bool = True):
+        """auto_all_star: 올스타 휴식에 올스타전을 자동으로 치른다. False면 선수만 뽑아 두고 경기는 부르는 쪽(GUI)이 치른다."""
         self.teams = teams
+        self.auto_all_star = auto_all_star
+        self.all_star_date = all_star_date(year)
+        self.all_star: AllStar | None = None
+        self.all_star_rng = random.Random(None if seed is None else f"allstar-{seed}")  # 시즌 난수를 건드리지 않게
         self.games_per_team = games_per_team
         self.rng = random.Random(seed)
         self.year = year
@@ -317,9 +326,12 @@ class Season:
         """경기일 하루치 경기를 모두 진행하고 그 경기들을 돌려준다. 앞 경기일과의 사이(월요일·올스타 휴식)는 쉰다."""
         games = []
         if self.day_idx:
-            for _ in range((self.dates[self.day_idx] - self.dates[self.day_idx - 1]).days - 1):
+            prev = self.dates[self.day_idx - 1]
+            for k in range(1, (self.dates[self.day_idx] - prev).days):
                 for t in self.teams:
                     t.off_day()
+                if prev + dt.timedelta(days=k) == self.all_star_date:
+                    self._all_star_day()
         for t in self.teams:
             t.farm_day()
             self.moves.extend(roster.manage(t, self.day_idx, self))
@@ -356,6 +368,23 @@ class Season:
             self.energy_mid = {x: x.energy for x in self.player_team}
         return games
 
+    def select_all_stars(self) -> AllStar:
+        """올스타를 뽑는다 (한 시즌에 한 번). 그때까지의 성적으로 뽑는다."""
+        if self.all_star is None:
+            self.all_star = allstar.select(self, self.all_star_date, self.all_star_rng)
+        return self.all_star
+
+    def play_until_all_star(self) -> AllStar:
+        """올스타전 전날까지 진행하고 올스타를 뽑는다 (GUI용)."""
+        while not self.is_over and self.dates[self.day_idx] < self.all_star_date:
+            self.play_day()
+        return self.select_all_stars()
+
+    def _all_star_day(self) -> None:
+        star = self.select_all_stars()
+        if self.auto_all_star and star.game is None:
+            star.play()
+
     def _postpone(self, away: Team, home: Team, double: bool) -> None:
         """비로 취소된 경기: 다음날 같은 대진이 있으면 더블헤더로 붙이고, 아니면(다음날도 취소된 더블헤더 포함) 잔여 경기로."""
         i = self.day_idx + 1
@@ -389,7 +418,7 @@ class Season:
         if self.postseason is None:
             self._tiebreakers()
             rng = random.Random(self.rng.randrange(2**31))
-            start = self.dates[-1] + dt.timedelta(days=3 if self.tiebreaks else 2)
+            start = self._tiebreak_day() + dt.timedelta(days=2) if self.tiebreaks else self.dates[-1] + dt.timedelta(days=2)
             self.postseason = play_postseason(self.final_order, start, rng)
         return self.postseason
 
@@ -402,7 +431,7 @@ class Season:
             if i + 1 >= len(order) or st[order[i]].pct != st[order[i + 1]].pct:
                 continue
             home, away = order[i], order[i + 1]
-            day = self.dates[-1] + dt.timedelta(days=1)
+            day = self._tiebreak_day()
             for t in (away, home):
                 t.rest_day()
             away.travel_to(home)
@@ -416,6 +445,10 @@ class Season:
             self.tiebreaks.append(f"{date_label(day)} {what} 타이브레이커: {away.short} {a} : {h} {home.short}"
                                   f" → {(g.winner or home).name} {what}")
         self.final_order = order
+
+    def _tiebreak_day(self) -> dt.date:
+        """타이브레이커 날짜: 정규 일정 다음 날 (월요일이면 화요일)."""
+        return next_game_date(self.dates[-1] + dt.timedelta(days=1))
 
     def play_all(self) -> None:
         while not self.is_over:
@@ -1054,6 +1087,9 @@ class Season:
             "■ 최종 순위",
             self.format_standings(),
             *self.tiebreaks,
+            "",
+            "■ 올스타전",
+            self.all_star.format() if self.all_star else "  치르지 않음",
             "",
             f"■ {self.year} 포스트시즌",
             self.postseason.format() if self.postseason else "  아직 치르지 않음",

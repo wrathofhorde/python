@@ -109,6 +109,11 @@ DEF_SUB_MAX_LEAD = 3  # 1~3점 앞설 때만 (리드를 지키는 교체)
 DEF_SUB_GAP = {"적극": 10, "보통": 13, "신중": 16}  # 벤치 선수가 그 자리에서 이만큼은 수비를 잘해야 바꾼다
 DEF_SUB_KEY = 1.5  # 포수·2루수·유격수·중견수 자리는 수비력 차이를 이만큼 크게 본다
 DEF_SUB_MAX = 2  # 한 번에 바꾸는 최대 인원
+
+# ---- 올스타전 (exhibition) ----
+EXHIBITION_INNINGS = 9  # 연장 없이 9회까지, 동점이면 무승부
+EXHIBITION_PITCH_LIMIT = 35  # 투수는 1이닝씩. 한 이닝에 이만큼 던지면 이닝 중에도 바꾼다
+EXHIBITION_SUB_INNING = 5  # 이 이닝부터 수비에 나갈 때 벤치 선수를 모두 내보낸다
 SQUEEZE_INNING = 7  # 7회 이후 1점 차 이내 접전
 SQUEEZE_RATE = {"적극": 0.30, "보통": 0.15, "신중": 0.05}  # 조건이 맞는 타석에서 스퀴즈를 지시하는 비율
 SQUEEZE_SUCCESS = 0.62  # 스퀴즈 성공 (3루 주자 득점, 타자 아웃). 컨택 1당 +0.005, 최대 0.8
@@ -199,9 +204,11 @@ class TeamStats:
 
 class Game:
     def __init__(self, away: Team, home: Team, seed: int | None = None, record_plays: bool = False,
-                 max_innings: int = MAX_INNINGS, doubleheader: bool = False):
+                 max_innings: int = MAX_INNINGS, doubleheader: bool = False, exhibition: bool = False):
         """record_plays: 타석마다 화면 연출용 기록(last_play)을 남긴다. 시즌 시뮬레이션은 끄고 GUI만 켠다.
-        max_innings: 연장 상한 (포스트시즌 15). doubleheader: 같은 날 둘째 경기라 하루치 회복을 하지 않는다."""
+        max_innings: 연장 상한 (포스트시즌 15). doubleheader: 같은 날 둘째 경기라 하루치 회복을 하지 않는다.
+        exhibition: 올스타전. 투수는 1이닝씩 던지고, 중반에 벤치 선수가 모두 나온다."""
+        self.exhibition = exhibition
         self.away = away
         self.max_innings = max_innings
         self.home = home
@@ -583,6 +590,9 @@ class Game:
         fi = 1 - self.batting_idx
         p = team.pitcher
         pl = self.pitching_lines[p]
+        if self.exhibition:
+            self._exhibition_pitching(lines, inning_start)
+            return
         f = self._judged_fatigue(team, p)  # 감독이 보는 피로도
         lead = self.stats[fi].runs - self.stats[self.batting_idx].runs
         save_situation = self.inning >= REGULATION_INNINGS and 1 <= lead <= 3
@@ -626,6 +636,15 @@ class Game:
                 new = min(unused, key=lambda x: x.tired / x.max_pitches)
         if new is None:
             return  # 남은 투수가 없으면 지쳐도 계속 던진다
+        self._bring_in(new, lead, reason, lines)
+
+    def _bring_in(self, new: Pitcher, lead: int, reason: str, lines: list[str]) -> None:
+        """수비 팀 투수를 new로 바꾼다."""
+        team = self.fielding
+        fi = 1 - self.batting_idx
+        p = team.pitcher
+        pl = self.pitching_lines[p]
+        started = p is self.pitchers_used[fi][0]
         if not started and 1 <= self._entry_lead[p] <= 3 and pl.outs >= 1 and lead > 0:
             self._hold_cands.append(p)
         team.pitcher = new
@@ -637,6 +656,17 @@ class Game:
             f"  ↳ 투수 교체({team.short}): {p.name} → {new.name} ({new.arm_label}){tag}"
             f"  [{p.name} {pl.innings}이닝 {pl.r}실점 {pl.pitches}구]"
         )
+
+    def _exhibition_pitching(self, lines: list[str], inning_start: bool) -> None:
+        """올스타전: 투수는 1이닝씩 던진다. 명단 순서대로 아직 안 던진 투수가 나온다."""
+        team = self.fielding
+        fi = 1 - self.batting_idx
+        pl = self.pitching_lines[team.pitcher]
+        if not ((inning_start and pl.outs >= 3) or pl.pitches >= EXHIBITION_PITCH_LIMIT):
+            return
+        new = next((x for x in team.bullpen if x not in self.pitchers_used[fi]), None)
+        if new is not None:
+            self._bring_in(new, self.stats[fi].runs - self.stats[self.batting_idx].runs, "올스타", lines)
 
     def _edge_vs(self, p: Pitcher, b: Batter) -> float:
         """투수가 이 타자를 상대할 때의 좌우·폼·구종 상성 이득 (구위+제구 합계 단위, 양수면 투수 유리)."""
@@ -1443,8 +1473,32 @@ class Game:
             f"── {self.inning_label()} {self.batting.name} 공격 "
             f"({self.away.short} {a} : {h} {self.home.short}) ──"
         )
-        self._maybe_defensive_sub()
+        if self.exhibition:
+            self._exhibition_subs()
+        else:
+            self._maybe_defensive_sub()
         self._mark_fielded_subs()
+
+    def _exhibition_subs(self) -> None:
+        """올스타전: 중반부터 수비에 나갈 때, 아직 안 나온 벤치 선수를 같은 포지션(없으면 같은 그룹) 자리에 모두 내보낸다."""
+        team = self.fielding
+        if self.inning < EXHIBITION_SUB_INNING or not team.bench_today:
+            return
+        fi = 1 - self.batting_idx
+        for idx, pos in enumerate(team.slot_positions):
+            old = team.lineup[idx]
+            if len(self.lineage[fi][idx]) > 1:  # 이미 바뀐 자리
+                continue
+            cands = ([x for x in team.bench_today if x.position == pos]
+                     or [x for x in team.bench_today if pos == "DH" or x.group == old.group])
+            if not cands:
+                continue
+            x = cands[0]
+            team.lineup[idx] = x
+            team.bench_today.remove(x)
+            self.batting_lines[x] = BattingLine(games=1)
+            self.lineage[fi][idx].append((x, pos))
+            self._pending.append(f"  ↳ 선수 교체({team.short}): {old.name} → {x.name} ({POSITION_NAMES.get(pos, '지명타자')})")
 
     def _mark_fielded_subs(self) -> None:
         """대타·대주자로 나온 선수가 그대로 수비에 나가면 기록표 역할에 그 수비 위치를 붙인다 ('대타 LF')."""

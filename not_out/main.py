@@ -8,6 +8,7 @@
     uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
     uv run main.py --sim 1000    # 1000경기 돌려서 밸런스 통계
     uv run main.py --gui         # 세로형 pygame 화면
+    uv run main.py --gui --allstar   # 전반기를 진행한 뒤 올스타전 (선발 결과 → 경기 → MVP)
 """
 
 import argparse
@@ -132,6 +133,7 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=None)
     p.add_argument("--sim", type=int, metavar="N", help="N경기 일괄 시뮬레이션")
     p.add_argument("--gui", action="store_true", help="세로형 pygame 화면으로 실행")
+    p.add_argument("--allstar", action="store_true", help="--gui에서 전반기를 진행하고 올스타전을 본다")
     p.add_argument("--season", action="store_true", help="시즌 진행")
     p.add_argument("--teams", type=int, default=config.NUM_TEAMS, help=f"시즌 팀 수 (기본 {config.NUM_TEAMS})")
     p.add_argument("--games", type=int, default=config.GAMES_PER_TEAM, help=f"팀당 경기 수 (기본 {config.GAMES_PER_TEAM})")
@@ -151,7 +153,13 @@ def main() -> None:
     elif args.gui:
         from ui.pygame_view import run_gui
 
-        run_gui(DATA, args.seed)
+        star = None
+        if args.allstar:  # 전반기를 진행하고 올스타를 뽑는다. 경기는 화면에서 치른다
+            season = Season(load_teams(DATA, args.teams), args.games, seed=args.seed,
+                            farm_games=config.FARM_GAMES_PER_TEAM, auto_all_star=False)
+            print("전반기를 진행하는 중...")
+            star = season.play_until_all_star()
+        run_gui(DATA, args.seed, star)
     else:
         run_text(args.seed)
 
