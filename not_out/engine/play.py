@@ -40,6 +40,8 @@ class Play:
     # 타석이 끝난 뒤 (이닝이 바뀌기 전) 주자. 사라진 주자 중 scored에 없는 주자는 아웃
     after: list = field(default_factory=list)
     scored: list = field(default_factory=list)  # 이 타석에 홈을 밟은 주자 (타자 포함)
+    out_at: list = field(default_factory=list)  # 한 베이스 더 가다 잡힌 주자: (주자, 아웃된 베이스 1~4). 4는 홈
+    hit_run: bool = False  # 히트 앤드 런: 1루 주자가 투구와 함께 뛰었다
 
     @property
     def batted(self) -> bool:
@@ -85,6 +87,8 @@ class Move:
     stats: list  # 일어나기 전 두 팀 TeamStats 사본
     scored: list = field(default_factory=list)
     outs_after: int = 0
+    pitcher_line: object = None  # 일어나기 전 투수 PitchingLine 사본
+    batter_line: object = None  # 일어나기 전 타자 BattingLine 사본
 
 
 def _shuffle_counts(rng: random.Random, balls: int, strikes: int, fouls_after: int) -> list[str]:

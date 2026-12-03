@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 
 from .at_bat import Outcome, familiarity, pitch_style, pitches_thrown, platoon_edge, resolve_at_bat
 from .fmt import ljust, width
-from .play import Move, Play
+from .play import OUTFIELD, Move, Play
 from .player import Batter, Pitcher
 from .stats import BattingLine, PitchingLine
 from .team import Team
@@ -384,6 +384,7 @@ class Game:
         lines.append(f"{situation} {batter.name}: {text}")
         if self.record_plays:
             play.runs = scored
+            play.hit_run = self._hit_run and play.kind not in ("walk", "hit_by_pitch")
             play.after = list(self.bases)
             play.scored = list(self._scored_now)
             if self._is_walk_off():
@@ -402,7 +403,9 @@ class Game:
         batting = self.batting
         return Move(label="", before=list(self.bases), after=[], inning=self.inning, top=self.top, outs=self.outs,
                     pitcher=self.fielding.pitcher, batter=batting.lineup[batting.order_idx],
-                    stats=[replace(t, line=list(t.line)) for t in self.stats])
+                    stats=[replace(t, line=list(t.line)) for t in self.stats],
+                    pitcher_line=replace(self.pitching_lines[self.fielding.pitcher]),
+                    batter_line=replace(self.batting_lines[batting.lineup[batting.order_idx]]))
 
     def _record_move(self, m: Move) -> None:
         if m.before == self.bases and m.outs == self.outs and not self._scored_now:
@@ -991,6 +994,8 @@ class Game:
         self.outs += 1
         self.events["주루사"] += 1
         self._play.label += " · 주루사"
+        if self.record_plays:
+            self._play.out_at.append((runner, 4 if target == "홈" else 3))
         self._notes.append(f"{runner.name} {target}까지 뛰다 아웃!{note}")
         return "out"
 
@@ -1349,9 +1354,12 @@ class Game:
                 self.bases[0] = None
                 self.outs += 1
                 play.label += " · 더블 아웃"
+                if self.record_plays:
+                    play.out_at.append((runner, 1))  # 1루로 돌아오다 아웃
                 return comment + f" 뛰던 1루 주자 {runner.name} 귀루하지 못해 더블 아웃!"
-            if self.outs < 3 and r3:
-                arm = self._outfield_arm(play.pos) if play.pos in ("LF", "CF", "RF") else 50.0
+            deep = play.pos in OUTFIELD  # 내야 뜬공에는 주자가 태그업하지 않는다
+            if self.outs < 3 and r3 and deep:
+                arm = self._outfield_arm(play.pos)
                 res = self._send(r3, 0.55 + self._speed_bonus(r3, 200), "tag_up", arm, "홈")
                 if res != "hold":
                     self.bases[2] = None
@@ -1361,7 +1369,7 @@ class Game:
                     play.label = f"{POSITION_NAMES.get(play.pos, "야수")} 희생플라이"
                 elif res == "out":
                     self._no_rbi = True
-            if self.outs < 3 and self.bases[1] and not self.bases[2] and rng.random() < 0.25:
+            if self.outs < 3 and deep and self.bases[1] and not self.bases[2] and rng.random() < 0.25:
                 self.bases[2], self.bases[1] = self.bases[1], None
             return comment
 
