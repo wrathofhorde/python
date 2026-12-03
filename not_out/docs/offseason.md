@@ -101,7 +101,7 @@ uv run main.py --league --years 3 --save   # 해마다 시즌 리포트를 resul
 | 균형형 | 30% | 0 / 0 | 15% / 60% / 25% |
 
   주력은 포지션 기준값에 빠름 +10, 느림 −8을 더한다.
-- 좌우, 수비력, 구종은 처음 팀 데이터와 같은 방식으로 만든다.
+- 좌우, 수비력은 처음 팀 데이터와 같은 방식으로 만든다. 투수는 손과 투구 폼을 먼저 정하고, 폼에 맞는 구종이 더 잘 나오게 뽑는다 ([투수](pitcher.md#투구-폼)).
 - 아마추어 성적(고교 타율, ERA 등)은 능력치에서 바로 만든 표시용 기록이다.
 
 ### 스카우트
@@ -184,7 +184,7 @@ uv run main.py --league --years 3 --save   # 해마다 시즌 리포트를 resul
 
 `make_pool`, `run_draft`, `scout_view`, `POOL_FACTOR`, `SHARED_POTENTIAL_NOISE`, `SCOUT_POTENTIAL_NOISE`, `SCOUT_OVERALL_NOISE`, `SCOUT_SKILL_EFFECT`, `FOCUS_ON`, `FOCUS_OFF`, `GRADE_POTENTIAL_WEIGHT` — `engine/offseason.py`
 `Scout`, `Team.scout` — `engine/team.py`, 팀별 배정 — `tools/make_teams.py`
-`rookie_batter`, `rookie_pitcher`, `amateur_line`, `ROOKIE_GAP`, `ROOKIE_ROOM`, `STYLE_RATE`, `STYLE_SHIFT`, `LEGS_RATE`, `LEGS_SHIFT` — `engine/newplayer.py`
+`rookie_batter`, `rookie_pitcher`, `rookie_pitcher_extras`, `amateur_line`, `ROOKIE_GAP`, `ROOKIE_ROOM`, `STYLE_RATE`, `STYLE_SHIFT`, `LEGS_RATE`, `LEGS_SHIFT` — `engine/newplayer.py`
 `League.format_draft_review`, `League.format_scout_review` — `engine/league.py`
 
 ## 1군·2군 재편
@@ -222,6 +222,8 @@ uv run main.py --league --years 3 --save   # 해마다 시즌 리포트를 resul
 | ERA | 3.86~4.41 | 3.75~4.34 |
 
 - 넣기 전과 같은 범위에서 오르내린다. 시드 2의 16~20년째처럼 득점·타율·ERA가 목표보다 낮아지는 시기는 넣기 전에도 있었다 (넣기 전 4.39 / .252 / 3.86, 넣은 뒤 4.24 / .251 / 3.75).
+투구 폼과 원포인트 릴리프를 넣은 뒤 (시드 2개, 20년): 경기당 득점 4.42~4.95, 타율 .256~.268, ERA 3.97~4.50. 넣기 전(4.24~4.85, .251~.265, 3.75~4.34)과 같은 범위다.
+
 - 조정 과정: 유형별 성장 비율을 처음에는 선구안 몫이 적게 잡아서 득점이 5.1~5.25까지 올랐다. 선구안 몫을 맞추고 신인의 유형별 능력치 차이를 ±5에서 ±3으로 줄이자 득점은 돌아왔지만 타율이 .270까지 올랐고, 컨택형의 컨택 쪽 비율을 1.4에서 1.25로 낮춰 위 수치가 됐다.
 
 ## 아직 없는 것

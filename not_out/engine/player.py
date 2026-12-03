@@ -142,6 +142,7 @@ class Pitcher(_Body):
     durability: int = 50
     throws: str = "R"  # 던지는 손: R 우완 / L 좌완
     repertoire: list[str] = field(default_factory=lambda: ["직구"])  # 구종 (선발 4종, 불펜 3종 안팎)
+    arm: str = "스리쿼터"  # 투구 폼: 오버핸드 / 스리쿼터 / 사이드암 / 언더핸드 (예전 저장 파일은 스리쿼터)
     potential: int = 0  # 잠재력: 구위·제구 평균이 오를 수 있는 한계 (0이면 지금 기량)
     pro_years: int = 5  # 프로 연차
     draft_year: int = 0  # 지명된 해 (0이면 드래프트 이전부터 있던 선수)
@@ -167,6 +168,11 @@ class Pitcher(_Body):
     @property
     def hand_label(self) -> str:
         return "우완" if self.throws == "R" else "좌완"
+
+    @property
+    def arm_label(self) -> str:
+        """예: 우완 사이드암 → 우사, 좌완 오버핸드 → 좌오."""
+        return ("우" if self.throws == "R" else "좌") + self.arm[0]
 
     @property
     def is_starter(self) -> bool:

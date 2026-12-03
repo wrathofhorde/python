@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 from engine.player import batter_style, leg_grade  # noqa: E402
 from engine.newplayer import (  # noqa: E402
     FARM_BATTER_TEMPLATES, FARM_PITCHERS, GIVEN, GIVEN_FARM, SURNAMES, SWITCH_HITTERS,
-    batter_extras, clamp, initial_career, pitcher_extras,
+    arm_for, batter_extras, clamp, initial_career, pitcher_extras,
 )
 
 # (연고지 팀명, 약칭, 내부용 팀 컬러, 감독 성향: 공격형 / 균형형 / 수비형 — engine/team.py의 MANAGER_STYLES)
@@ -247,6 +247,12 @@ def make_pool(seed: int) -> list[dict]:
     rng11 = random.Random(seed + 10)
     for team in teams:
         team["head"]["play"] = rng11.choice(["적극", "보통", "신중"])
+
+    # 투수의 투구 폼도 별도 난수로 (기존 값 유지). 이미 가진 구종에 맞게 비율을 기울인다
+    rng12 = random.Random(seed + 11)
+    for team in teams:
+        for p in team["rotation"] + team["bullpen"] + team["farm"]["pitchers"]:
+            p["arm"] = arm_for(rng12, p["throws"], p["repertoire"])
     return teams
 
 

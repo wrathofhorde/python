@@ -228,6 +228,9 @@ class Season:
         self.pinch_hits = 0
         self.pinch_runs = 0
         self.bunts = 0
+        self.one_points = 0
+        self.one_point_line = BattingLine()  # 원포인트 투수가 노린 타자의 결과
+        self.arm_lines: dict[tuple[str, str], BattingLine] = defaultdict(BattingLine)  # (폼, 같은 손/반대 손)별 피타격
         # 불펜 분류별 기록: 등판 당시 소속 조 기준
         self.group_lines = {k: PitchingLine() for k in ("마무리", "승리조", "추격조")}
         self.split_lines = {"same": BattingLine(), "opp": BattingLine()}  # 좌우 상성별 리그 타격
@@ -340,6 +343,10 @@ class Season:
         self.pinch_hits += g.pinch_hits
         self.pinch_runs += g.pinch_runs
         self.bunts += g.bunts
+        self.one_points += sum(g.one_points)
+        self.one_point_line.add(g.one_point_line)
+        for k, line in g.arm_lines.items():
+            self.arm_lines[k].add(line)
         for k, line in g.split_lines.items():
             self.split_lines[k].add(line)
         for mine, line in zip(self.look_lines, g.look_lines):
@@ -488,6 +495,8 @@ class Season:
             f"  로테이션 거르기    {sum(t.skips for t in self.teams)}회, 대체 선발 {sum(t.spot_starts for t in self.teams)}회",
             f"  대타 기용          팀당 경기당 {self.pinch_hits / team_games:.2f}회",
             f"  대주자 기용        팀당 경기당 {self.pinch_runs / team_games:.2f}회",
+            f"  원포인트 교체      팀당 경기당 {self.one_points / team_games:.2f}회"
+            f"  (노린 타자 {self.one_point_line.pa}타석 OPS {self.one_point_line.ops:.3f})",
             f"  도루               팀당 경기당 {bat.sb / team_games:.2f}개, 실패 {bat.cs / team_games:.2f}개"
             f"  (성공률 {bat.sb / max(1, bat.sb + bat.cs):.1%})   (KBO 약 0.7~1.1개, 70~75%)",
             f"  번트               팀당 경기당 {self.bunts / team_games:.2f}회, 희생번트 성공 {bat.sh / team_games:.2f}개"
@@ -521,6 +530,19 @@ class Season:
             l1, l2 = self.batting[b], self.farm_batting[b]
             out.append(f"    {ljust(b.name, 8)}{ljust(self.player_team[b].short, 10)}{b.age}세 {ljust(b.position, 3)}"
                        f" 1군 {l1.pa:>3}타석 OPS {l1.ops:.3f}   2군 {l2.pa:>3}타석 OPS {l2.ops:.3f}")
+        out.append("  [투구 폼]  인원 / 같은 손 타자 피OPS / 반대 손 타자 피OPS (차이) / 1군 성적")
+        for arm in ("오버핸드", "스리쿼터", "사이드암", "언더핸드"):
+            pool = [p for p in pitchers if p.arm == arm]
+            r_n, l_n = sum(1 for p in pool if p.throws == "R"), sum(1 for p in pool if p.throws == "L")
+            s_l, o_l = self.arm_lines[arm, "same"], self.arm_lines[arm, "opp"]
+            tot = PitchingLine()
+            for p in pool:
+                if p in self.pitching:
+                    tot.add(self.pitching[p])
+            n = max(1, tot.outs)
+            out.append(f"    {ljust(arm, 10)}우 {r_n:>3} 좌 {l_n:>3}   {s_l.ops:.3f} ({s_l.pa:>5}타석) / {o_l.ops:.3f} ({o_l.pa:>5}타석)"
+                       f" ({o_l.ops - s_l.ops:+.3f})   {tot.innings:>7}이닝 ERA {tot.era:.2f}"
+                       f" 9이닝당 삼진 {tot.k * 27 / n:.2f} 땅볼 비율 {tot.ground_rate:.1%}")
         out.append("  [구종 수]")
         for title, pool in (("선발", [p for p in pitchers if p.is_starter]), ("불펜", [p for p in pitchers if not p.is_starter])):
             counts: dict[int, int] = {}

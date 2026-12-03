@@ -89,6 +89,15 @@ BUNT_LEAD_OUT = 0.12  # 선행 주자가 다음 베이스에서 잡힌다 (타�
 PINCH_RUN_INNING = 8  # 대주자를 쓰는 이닝
 PINCH_RUN_GAP = {"적극": 12, "보통": 15, "신중": 18}  # 대주자가 주자보다 주력이 이만큼은 빨라야 낸다
 
+# 원포인트 릴리프: 접전 후반에 다음 타자 한 명과의 상성을 보고 투수를 바꾼다
+ONE_POINT_INNING = 7
+ONE_POINT_MAX_LEAD = 2  # 점수 차가 이 이내일 때
+ONE_POINT_GAP = {"적극": 9, "보통": 11, "신중": 13}  # 새 투수가 그 타자 상대로 이만큼(구위+제구 합계 단위) 나아야 바꾼다
+ONE_POINT_PER_GAME = 2  # 팀당 한 경기 최대
+ONE_POINT_CORE = 4  # 상대 타선에서 타격 평가 상위 이만큼의 타자에게만 쓴다
+ONE_POINT_RESERVE = 3  # 바꾼 뒤에도 쉰 불펜(마무리 포함)이 이만큼 남아야 한다
+STEAL_UNDERHAND = 0.03  # 언더핸드는 투구 동작이 느려 도루 성공률이 오른다
+
 WIN_GROUP_MAX_LEAD = 4  # 이보다 크게 앞서면 승리조를 아끼고 추격조를 쓴다
 
 POSITION_NAMES = {"C": "포수", "1B": "1루수", "2B": "2루수", "3B": "3루수", "SS": "유격수",
@@ -141,6 +150,11 @@ class Game:
         self.pinch_hits = 0
         self.pinch_runs = 0
         self.bunts = 0  # 번트 시도
+        self.one_points = [0, 0]  # 팀별 원포인트 교체 횟수
+        self.one_point_line = BattingLine()  # 원포인트로 올라온 투수가 노린 타자의 결과
+        self._one_point: dict[Pitcher, Batter] = {}  # 원포인트로 올라온 투수 → 노린 타자
+        self._faced: dict[Pitcher, int] = {}  # 이 경기에서 투수가 상대한 타자 수
+        self.arm_lines: dict[tuple[str, str], BattingLine] = {}  # (투구 폼, 같은 손/반대 손)별 피타격
         # 좌우 상성별 타격 기록: 투수와 같은 손 타석 / 반대 손 타석
         self.split_lines = {"same": BattingLine(), "opp": BattingLine()}
         self._unearned: set[Batter] = set()  # 실책·낫아웃으로 나간 주자 (들어와도 비자책)
@@ -228,6 +242,7 @@ class Game:
 
         seen = self._seen.get((pitcher, batter), 0)
         self._seen[pitcher, batter] = seen + 1
+        self._faced[pitcher] = self._faced.get(pitcher, 0) + 1
         cold = PINCH_COLD if batter in self._cold else 0.0
         self._cold.discard(batter)
 
@@ -274,6 +289,9 @@ class Game:
         same = batter.side_against(pitcher.throws) == pitcher.throws
         look = min(seen, 2)
         tracked = [bl, self.split_lines["same" if same else "opp"], self.look_lines[look]]
+        tracked.append(self.arm_lines.setdefault((pitcher.arm, "same" if same else "opp"), BattingLine()))
+        if self._one_point.get(pitcher) is batter and self._faced[pitcher] == 1:
+            tracked.append(self.one_point_line)
         if pitcher.is_starter and pl.gs:
             tracked.append(self.depth_lines.setdefault((len(pitcher.repertoire), look), BattingLine()))
         for line in tracked:
@@ -421,10 +439,19 @@ class Game:
                 reason = "실점"
             elif inning_start and save_situation and p.role != "CL":
                 reason = "마무리"
+            elif p in self._one_point and self._faced.get(p, 0) >= 1 and self._bad_matchup(p):
+                reason = "원포인트 임무 끝"
+        new = None
         if reason is None:
-            return
+            new = self._one_point_pick(team, p, lead, save_situation)
+            if new is None:
+                return
+            reason = "원포인트"
+            self.one_points[fi] += 1
+            self._one_point[new] = self.batting.lineup[self.batting.order_idx]
 
-        new = self._pick_reliever(team, lead, save_situation, want_closer=reason == "마무리")
+        if new is None:
+            new = self._pick_reliever(team, lead, save_situation, want_closer=reason == "마무리")
         if new is None and f >= EMERGENCY_FATIGUE:
             unused = [x for x in team.bullpen if x not in self.pitchers_used[fi]]
             if unused:  # 쉰 투수가 없으면 그나마 덜 지친 투수
@@ -437,10 +464,48 @@ class Game:
         self.pitchers_used[fi].append(new)
         self.pitching_lines[new] = PitchingLine(games=1)
         self._entry_lead[new] = lead
+        tag = f" 원포인트 — {self._one_point[new].name} 상대" if reason == "원포인트" else ""
         lines.append(
-            f"  ↳ 투수 교체({team.short}): {p.name} → {new.name}"
+            f"  ↳ 투수 교체({team.short}): {p.name} → {new.name} ({new.arm_label}){tag}"
             f"  [{p.name} {pl.innings}이닝 {pl.r}실점 {pl.pitches}구]"
         )
+
+    def _edge_vs(self, p: Pitcher, b: Batter) -> float:
+        """투수가 이 타자를 상대할 때의 좌우·폼·구종 상성 이득 (구위+제구 합계 단위, 양수면 투수 유리)."""
+        same = b.side_against(p.throws) == p.throws
+        return 2 * (pitch_style(p)["same" if same else "opp"] - platoon_edge(b, p))
+
+    def _bad_matchup(self, p: Pitcher) -> bool:
+        """원포인트로 올라온 투수에게 다음 타자가 불리한 상대인지 (상성이 투수에게 손해)."""
+        b = self.batting.lineup[self.batting.order_idx]
+        return self._edge_vs(p, b) < 0
+
+    def _one_point_pick(self, team: Team, p: Pitcher, lead: int, save_situation: bool) -> Pitcher | None:
+        """접전 후반, 다음 타자 한 명을 잡을 투수로 바꿀지 판단한다. 바꿀 투수를 돌려준다."""
+        fi = 0 if team is self.away else 1
+        if (team.reliever_key is not None or self.inning < ONE_POINT_INNING or abs(lead) > ONE_POINT_MAX_LEAD
+                or self.one_points[fi] >= ONE_POINT_PER_GAME or p.role == "CL" or save_situation
+                or self._faced.get(p, 0) < 1 or self.rng.random() >= team.awareness):
+            return None
+        used = self.pitchers_used[fi]
+        rested = [x for x in team.bullpen if x not in used and x.rested]
+        cands = [x for x in rested if x.role != "CL"]
+        if len(rested) - 1 < ONE_POINT_RESERVE or not cands:
+            return None
+        b = self.batting.lineup[self.batting.order_idx]
+        core = sorted((x.bat_rating for x in self.batting.lineup), reverse=True)[ONE_POINT_CORE - 1]
+        if b.bat_rating < core or not (any(self.bases) or self.inning >= 8):
+            return None  # 상대 중심 타자(타격 상위 4명)에게만. 7회에는 주자가 있을 때만
+
+        def judged(x: Pitcher, penalty: float) -> float:
+            return x.stuff + x.control - 2 * penalty + self._edge_vs(x, b) + self._misjudge(team)
+
+        now = judged(p, max(0.0, self._judged_fatigue(team, p) - FATIGUE_START) * FATIGUE_PENALTY + p.condition_penalty)
+        scores = {x: judged(x, x.condition_penalty) for x in cands}
+        best = max(cands, key=scores.__getitem__)
+        if scores[best] - now < ONE_POINT_GAP[team.head.pinch]:
+            return None
+        return best
 
     def _maybe_pinch_hit(self, lines: list[str]) -> None:
         """7회 이후 지고 있거나 동점인 승부처에서 약한 타자 대신 벤치의 더 좋은 타자를 낸다."""
@@ -524,6 +589,8 @@ class Game:
             p -= STEAL_THIRD
         elif team.pitcher.throws == "L":
             p -= STEAL_LEFTY
+        if team.pitcher.arm == "언더핸드":
+            p += STEAL_UNDERHAND
         return max(STEAL_MIN, min(STEAL_MAX, p))
 
     def _maybe_steal(self, lines: list[str]) -> None:

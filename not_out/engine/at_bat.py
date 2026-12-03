@@ -75,6 +75,19 @@ PITCH_TRAITS: dict[str, dict[str, float]] = {
     "싱커": {"gb": 0.18, "k": -3, "hr": 4},
 }
 _TRAIT_KEYS = ("same", "opp", "k", "bb", "hr", "gb")
+
+# ---- 투구 폼 ----
+# 구종 특성에 그대로 더한다. same/opp는 투수 기준 (+면 그 손 타자의 능력치를 깎는다).
+# 사이드암·언더핸드는 같은 손 타자에게 강하고 반대 손 타자에게 약하다. 우완이 만나는 타자의 약 68%가
+# 같은 손이라, 반대 손 쪽을 더 크게 잡아 리그 평균이 거의 변하지 않게 했다
+ARM_TRAITS: dict[str, dict[str, float]] = {
+    "오버핸드": {"k": 1, "gb": -0.03, "hr": -1},  # 높은 타점에서 내리꽂는다: 삼진·뜬공형
+    "스리쿼터": {},
+    "사이드암": {"same": 2, "opp": -4, "gb": 0.06},
+    "언더핸드": {"same": 2, "opp": -3.5, "gb": 0.10},
+}
+UNDER_FIRST_LOOK = 2.0  # 언더핸드는 낯설다: 처음 만나는 타자에게 구위 +2 더
+UNDER_FAMILIAR = 0.5  # 대신 다시 만날 때마다 0.5 더 깎인다
 # 타순이 돌아 같은 타자를 다시 만날 때마다 구위가 깎인다. 구종이 많을수록 덜 깎인다
 FIRST_LOOK = 1.0  # 처음 만나는 타자에게는 구위 +1
 FAMILIAR_BASE = 4.0  # 3종 투수가 같은 타자를 한 번 더 만날 때마다 깎이는 구위
@@ -85,17 +98,21 @@ _style_cache: dict[tuple[str, ...], dict[str, float]] = {}
 
 
 def pitch_style(p: Pitcher) -> dict[str, float]:
-    """직구를 뺀 구종 특성의 평균."""
-    key = tuple(p.repertoire)
+    """직구를 뺀 구종 특성의 평균에 투구 폼 특성을 더한 값."""
+    key = (p.arm, *p.repertoire)
     if key not in _style_cache:
-        extra = [PITCH_TRAITS.get(name, {}) for name in key[1:]]
-        _style_cache[key] = {k: sum(t.get(k, 0.0) for t in extra) / max(1, len(extra)) for k in _TRAIT_KEYS}
+        extra = [PITCH_TRAITS.get(name, {}) for name in p.repertoire[1:]]
+        arm = ARM_TRAITS.get(p.arm, {})
+        _style_cache[key] = {k: sum(t.get(k, 0.0) for t in extra) / max(1, len(extra)) + arm.get(k, 0.0)
+                             for k in _TRAIT_KEYS}
     return _style_cache[key]
 
 
 def familiarity(p: Pitcher, seen: int) -> float:
     """이 경기에서 seen번 상대해 본 타자에게 깎이는 구위 (처음이면 음수 = 투수 유리)."""
     step = max(FAMILIAR_MIN, FAMILIAR_BASE - FAMILIAR_PER_PITCH * (len(p.repertoire) - 3))
+    if p.arm == "언더핸드":
+        return (step + UNDER_FAMILIAR) * seen - FIRST_LOOK - UNDER_FIRST_LOOK
     return step * seen - FIRST_LOOK
 
 

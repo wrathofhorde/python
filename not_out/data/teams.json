@@ -21,7 +21,8 @@
      "커브"
     ],
     "potential": 60,
-    "pro_years": 10
+    "pro_years": 10,
+    "arm": "오버핸드"
    },
    {
     "name": "심민성",
@@ -38,7 +39,8 @@
      "투심"
     ],
     "potential": 60,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "스리쿼터"
    },
    {
     "name": "권동혁",
@@ -56,7 +58,8 @@
      "커터"
     ],
     "potential": 56,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "스리쿼터"
    },
    {
     "name": "조성민",
@@ -74,7 +77,8 @@
      "투심"
     ],
     "potential": 50,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "오버핸드"
    },
    {
     "name": "문태경",
@@ -92,7 +96,8 @@
      "포크볼"
     ],
     "potential": 50,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "스리쿼터"
    }
   ],
   "lineup": [
@@ -267,7 +272,8 @@
      "싱커"
     ],
     "potential": 55,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "오버핸드"
    },
    {
     "name": "오준혁",
@@ -284,7 +290,8 @@
      "투심"
     ],
     "potential": 56,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    },
    {
     "name": "송현준",
@@ -300,7 +307,8 @@
      "슬라이더"
     ],
     "potential": 50,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "사이드암"
    },
    {
     "name": "안강민",
@@ -316,7 +324,8 @@
      "투심"
     ],
     "potential": 53,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "스리쿼터"
    },
    {
     "name": "안지환",
@@ -333,7 +342,8 @@
      "싱커"
     ],
     "potential": 57,
-    "pro_years": 3
+    "pro_years": 3,
+    "arm": "스리쿼터"
    },
    {
     "name": "권준혁",
@@ -350,7 +360,8 @@
      "싱커"
     ],
     "potential": 52,
-    "pro_years": 1
+    "pro_years": 1,
+    "arm": "사이드암"
    },
    {
     "name": "남승현",
@@ -367,7 +378,8 @@
      "투심"
     ],
     "potential": 61,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "오버핸드"
    },
    {
     "name": "지민준",
@@ -383,7 +395,8 @@
      "체인지업"
     ],
     "potential": 56,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "오버핸드"
    },
    {
     "name": "문준영",
@@ -400,7 +413,8 @@
      "투심"
     ],
     "potential": 58,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "오버핸드"
    }
   ],
   "bench": [
@@ -834,7 +848,8 @@
       "스플리터"
      ],
      "potential": 40,
-     "pro_years": 9
+     "pro_years": 9,
+     "arm": "오버핸드"
     },
     {
      "name": "오동혁",
@@ -852,7 +867,8 @@
       "투심"
      ],
      "potential": 50,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "스리쿼터"
     },
     {
      "name": "손정민",
@@ -870,7 +886,8 @@
       "커브"
      ],
      "potential": 47,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "스리쿼터"
     },
     {
      "name": "노주원",
@@ -888,7 +905,8 @@
       "싱커"
      ],
      "potential": 49,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "사이드암"
     },
     {
      "name": "민민준",
@@ -905,7 +923,8 @@
       "체인지업"
      ],
      "potential": 46,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "오버핸드"
     },
     {
      "name": "구동현",
@@ -923,7 +942,8 @@
       "커터"
      ],
      "potential": 48,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "오버핸드"
     },
     {
      "name": "허준혁",
@@ -942,7 +962,8 @@
       "싱커"
      ],
      "potential": 42,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "차병찬",
@@ -959,7 +980,8 @@
       "싱커"
      ],
      "potential": 44,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "스리쿼터"
     },
     {
      "name": "송재원",
@@ -976,7 +998,8 @@
       "커터"
      ],
      "potential": 56,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "스리쿼터"
     },
     {
      "name": "송창민",
@@ -994,7 +1017,8 @@
       "스플리터"
      ],
      "potential": 61,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "스리쿼터"
     },
     {
      "name": "황주원",
@@ -1012,7 +1036,8 @@
       "투심"
      ],
      "potential": 46,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "스리쿼터"
     },
     {
      "name": "차진우",
@@ -1029,7 +1054,8 @@
       "스플리터"
      ],
      "potential": 50,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "사이드암"
     },
     {
      "name": "조형준",
@@ -1047,7 +1073,8 @@
       "투심"
      ],
      "potential": 59,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "스리쿼터"
     },
     {
      "name": "황도윤",
@@ -1063,7 +1090,8 @@
       "슬라이더"
      ],
      "potential": 48,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "스리쿼터"
     },
     {
      "name": "현지후",
@@ -1079,7 +1107,8 @@
       "포크볼"
      ],
      "potential": 50,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "스리쿼터"
     },
     {
      "name": "노성현",
@@ -1095,7 +1124,8 @@
       "슬라이더"
      ],
      "potential": 46,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "스리쿼터"
     },
     {
      "name": "박형준",
@@ -1112,7 +1142,8 @@
       "커터"
      ],
      "potential": 50,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "스리쿼터"
     },
     {
      "name": "김민호",
@@ -1129,7 +1160,8 @@
       "체인지업"
      ],
      "potential": 41,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "언더핸드"
     }
    ]
   },
@@ -1176,7 +1208,8 @@
      "스플리터"
     ],
     "potential": 58,
-    "pro_years": 12
+    "pro_years": 12,
+    "arm": "스리쿼터"
    },
    {
     "name": "강시현",
@@ -1195,7 +1228,8 @@
      "커터"
     ],
     "potential": 53,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "오버핸드"
    },
    {
     "name": "민도윤",
@@ -1213,7 +1247,8 @@
      "커터"
     ],
     "potential": 46,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    },
    {
     "name": "임민준",
@@ -1231,7 +1266,8 @@
      "투심"
     ],
     "potential": 46,
-    "pro_years": 13
+    "pro_years": 13,
+    "arm": "오버핸드"
    },
    {
     "name": "우재현",
@@ -1249,7 +1285,8 @@
      "싱커"
     ],
     "potential": 52,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "사이드암"
    }
   ],
   "lineup": [
@@ -1424,7 +1461,8 @@
      "스플리터"
     ],
     "potential": 49,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "스리쿼터"
    },
    {
     "name": "안준영",
@@ -1442,7 +1480,8 @@
      "커브"
     ],
     "potential": 60,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    },
    {
     "name": "강강민",
@@ -1459,7 +1498,8 @@
      "포크볼"
     ],
     "potential": 48,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "오버핸드"
    },
    {
     "name": "강은찬",
@@ -1476,7 +1516,8 @@
      "투심"
     ],
     "potential": 44,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    },
    {
     "name": "노우진",
@@ -1494,7 +1535,8 @@
      "커터"
     ],
     "potential": 47,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "오버핸드"
    },
    {
     "name": "우태윤",
@@ -1510,7 +1552,8 @@
      "슬라이더"
     ],
     "potential": 57,
-    "pro_years": 5
+    "pro_years": 5,
+    "arm": "오버핸드"
    },
    {
     "name": "윤시현",
@@ -1527,7 +1570,8 @@
      "커터"
     ],
     "potential": 58,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "스리쿼터"
    },
    {
     "name": "권민혁",
@@ -1543,7 +1587,8 @@
      "커터"
     ],
     "potential": 62,
-    "pro_years": 2
+    "pro_years": 2,
+    "arm": "스리쿼터"
    },
    {
     "name": "우건우",
@@ -1560,7 +1605,8 @@
      "투심"
     ],
     "potential": 44,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "오버핸드"
    }
   ],
   "bench": [
@@ -1994,7 +2040,8 @@
       "스플리터"
      ],
      "potential": 50,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "스리쿼터"
     },
     {
      "name": "황연우",
@@ -2012,7 +2059,8 @@
       "싱커"
      ],
      "potential": 44,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "스리쿼터"
     },
     {
      "name": "주승민",
@@ -2030,7 +2078,8 @@
       "싱커"
      ],
      "potential": 43,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "오버핸드"
     },
     {
      "name": "유승현",
@@ -2047,7 +2096,8 @@
       "커브"
      ],
      "potential": 56,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "성윤우",
@@ -2065,7 +2115,8 @@
       "커브"
      ],
      "potential": 50,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "사이드암"
     },
     {
      "name": "양지환",
@@ -2084,7 +2135,8 @@
       "커터"
      ],
      "potential": 52,
-     "pro_years": 9
+     "pro_years": 9,
+     "arm": "오버핸드"
     },
     {
      "name": "임동욱",
@@ -2103,7 +2155,8 @@
       "싱커"
      ],
      "potential": 62,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "사이드암"
     },
     {
      "name": "류승우",
@@ -2120,7 +2173,8 @@
       "스플리터"
      ],
      "potential": 44,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "오버핸드"
     },
     {
      "name": "방정우",
@@ -2137,7 +2191,8 @@
       "스플리터"
      ],
      "potential": 52,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "스리쿼터"
     },
     {
      "name": "송동욱",
@@ -2153,7 +2208,8 @@
       "커브"
      ],
      "potential": 51,
-     "pro_years": 11
+     "pro_years": 11,
+     "arm": "오버핸드"
     },
     {
      "name": "양지원",
@@ -2169,7 +2225,8 @@
       "포크볼"
      ],
      "potential": 48,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "오버핸드"
     },
     {
      "name": "안동혁",
@@ -2186,7 +2243,8 @@
       "체인지업"
      ],
      "potential": 55,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "스리쿼터"
     },
     {
      "name": "손한결",
@@ -2203,7 +2261,8 @@
       "포크볼"
      ],
      "potential": 52,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "오버핸드"
     },
     {
      "name": "김승호",
@@ -2221,7 +2280,8 @@
       "스플리터"
      ],
      "potential": 51,
-     "pro_years": 9
+     "pro_years": 9,
+     "arm": "오버핸드"
     },
     {
      "name": "안시원",
@@ -2238,7 +2298,8 @@
       "스플리터"
      ],
      "potential": 45,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "스리쿼터"
     },
     {
      "name": "하태현",
@@ -2255,7 +2316,8 @@
       "투심"
      ],
      "potential": 52,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "오버핸드"
     },
     {
      "name": "방동현",
@@ -2273,7 +2335,8 @@
       "싱커"
      ],
      "potential": 50,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "오버핸드"
     },
     {
      "name": "현현우",
@@ -2290,7 +2353,8 @@
       "커브"
      ],
      "potential": 58,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -2337,7 +2401,8 @@
      "포크볼"
     ],
     "potential": 50,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "스리쿼터"
    },
    {
     "name": "이지후",
@@ -2355,7 +2420,8 @@
      "포크볼"
     ],
     "potential": 58,
-    "pro_years": 0
+    "pro_years": 0,
+    "arm": "오버핸드"
    },
    {
     "name": "곽우빈",
@@ -2373,7 +2439,8 @@
      "커터"
     ],
     "potential": 46,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "스리쿼터"
    },
    {
     "name": "허시후",
@@ -2390,7 +2457,8 @@
      "커브"
     ],
     "potential": 48,
-    "pro_years": 3
+    "pro_years": 3,
+    "arm": "스리쿼터"
    },
    {
     "name": "천민준",
@@ -2409,7 +2477,8 @@
      "포크볼"
     ],
     "potential": 49,
-    "pro_years": 3
+    "pro_years": 3,
+    "arm": "스리쿼터"
    }
   ],
   "lineup": [
@@ -2583,7 +2652,8 @@
      "커브"
     ],
     "potential": 44,
-    "pro_years": 13
+    "pro_years": 13,
+    "arm": "스리쿼터"
    },
    {
     "name": "손시원",
@@ -2601,7 +2671,8 @@
      "스플리터"
     ],
     "potential": 51,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "스리쿼터"
    },
    {
     "name": "손지훈",
@@ -2617,7 +2688,8 @@
      "싱커"
     ],
     "potential": 46,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "스리쿼터"
    },
    {
     "name": "채재현",
@@ -2634,7 +2706,8 @@
      "스플리터"
     ],
     "potential": 42,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "스리쿼터"
    },
    {
     "name": "임건우",
@@ -2651,7 +2724,8 @@
      "커브"
     ],
     "potential": 47,
-    "pro_years": 5
+    "pro_years": 5,
+    "arm": "스리쿼터"
    },
    {
     "name": "전윤우",
@@ -2668,7 +2742,8 @@
      "포크볼"
     ],
     "potential": 42,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    },
    {
     "name": "유태양",
@@ -2685,7 +2760,8 @@
      "싱커"
     ],
     "potential": 56,
-    "pro_years": 10
+    "pro_years": 10,
+    "arm": "스리쿼터"
    },
    {
     "name": "고시원",
@@ -2703,7 +2779,8 @@
      "포크볼"
     ],
     "potential": 40,
-    "pro_years": 5
+    "pro_years": 5,
+    "arm": "스리쿼터"
    },
    {
     "name": "고민혁",
@@ -2720,7 +2797,8 @@
      "커터"
     ],
     "potential": 38,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "오버핸드"
    }
   ],
   "bench": [
@@ -3152,7 +3230,8 @@
       "투심"
      ],
      "potential": 40,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "스리쿼터"
     },
     {
      "name": "박도윤",
@@ -3169,7 +3248,8 @@
       "커터"
      ],
      "potential": 41,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "스리쿼터"
     },
     {
      "name": "박하준",
@@ -3187,7 +3267,8 @@
       "싱커"
      ],
      "potential": 49,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "스리쿼터"
     },
     {
      "name": "방재현",
@@ -3206,7 +3287,8 @@
       "투심"
      ],
      "potential": 45,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "스리쿼터"
     },
     {
      "name": "진서준",
@@ -3225,7 +3307,8 @@
       "투심"
      ],
      "potential": 59,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "고민재",
@@ -3243,7 +3326,8 @@
       "투심"
      ],
      "potential": 40,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "스리쿼터"
     },
     {
      "name": "강성민",
@@ -3260,7 +3344,8 @@
       "체인지업"
      ],
      "potential": 51,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "스리쿼터"
     },
     {
      "name": "공선우",
@@ -3276,7 +3361,8 @@
       "포크볼"
      ],
      "potential": 48,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "스리쿼터"
     },
     {
      "name": "류태양",
@@ -3294,7 +3380,8 @@
       "커브"
      ],
      "potential": 39,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "오버핸드"
     },
     {
      "name": "정창민",
@@ -3311,7 +3398,8 @@
       "싱커"
      ],
      "potential": 36,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "스리쿼터"
     },
     {
      "name": "현태민",
@@ -3329,7 +3417,8 @@
       "투심"
      ],
      "potential": 41,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "오버핸드"
     },
     {
      "name": "나건우",
@@ -3345,7 +3434,8 @@
       "슬라이더"
      ],
      "potential": 31,
-     "pro_years": 13
+     "pro_years": 13,
+     "arm": "스리쿼터"
     },
     {
      "name": "전시현",
@@ -3362,7 +3452,8 @@
       "포크볼"
      ],
      "potential": 38,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "오버핸드"
     },
     {
      "name": "곽성현",
@@ -3378,7 +3469,8 @@
       "커터"
      ],
      "potential": 56,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "오버핸드"
     },
     {
      "name": "강민준",
@@ -3395,7 +3487,8 @@
       "커터"
      ],
      "potential": 49,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "스리쿼터"
     },
     {
      "name": "원세준",
@@ -3412,7 +3505,8 @@
       "포크볼"
      ],
      "potential": 47,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "오버핸드"
     },
     {
      "name": "곽재현",
@@ -3429,7 +3523,8 @@
       "커터"
      ],
      "potential": 51,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "오버핸드"
     },
     {
      "name": "허효준",
@@ -3446,7 +3541,8 @@
       "투심"
      ],
      "potential": 42,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -3494,7 +3590,8 @@
      "스플리터"
     ],
     "potential": 61,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "오버핸드"
    },
    {
     "name": "현서진",
@@ -3512,7 +3609,8 @@
      "커터"
     ],
     "potential": 60,
-    "pro_years": 16
+    "pro_years": 16,
+    "arm": "스리쿼터"
    },
    {
     "name": "조선우",
@@ -3530,7 +3628,8 @@
      "투심"
     ],
     "potential": 56,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "오버핸드"
    },
    {
     "name": "문유준",
@@ -3548,7 +3647,8 @@
      "투심"
     ],
     "potential": 50,
-    "pro_years": 12
+    "pro_years": 12,
+    "arm": "스리쿼터"
    },
    {
     "name": "공승현",
@@ -3566,7 +3666,8 @@
      "포크볼"
     ],
     "potential": 57,
-    "pro_years": 0
+    "pro_years": 0,
+    "arm": "스리쿼터"
    }
   ],
   "lineup": [
@@ -3740,7 +3841,8 @@
      "투심"
     ],
     "potential": 52,
-    "pro_years": 5
+    "pro_years": 5,
+    "arm": "오버핸드"
    },
    {
     "name": "나준영",
@@ -3757,7 +3859,8 @@
      "커브"
     ],
     "potential": 51,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "오버핸드"
    },
    {
     "name": "류승호",
@@ -3775,7 +3878,8 @@
      "커터"
     ],
     "potential": 64,
-    "pro_years": 0
+    "pro_years": 0,
+    "arm": "오버핸드"
    },
    {
     "name": "전건우",
@@ -3792,7 +3896,8 @@
      "투심"
     ],
     "potential": 56,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "스리쿼터"
    },
    {
     "name": "엄현준",
@@ -3809,7 +3914,8 @@
      "커터"
     ],
     "potential": 54,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "스리쿼터"
    },
    {
     "name": "조주원",
@@ -3827,7 +3933,8 @@
      "싱커"
     ],
     "potential": 54,
-    "pro_years": 10
+    "pro_years": 10,
+    "arm": "오버핸드"
    },
    {
     "name": "방지후",
@@ -3843,7 +3950,8 @@
      "커브"
     ],
     "potential": 64,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "오버핸드"
    },
    {
     "name": "채민성",
@@ -3860,7 +3968,8 @@
      "커브"
     ],
     "potential": 52,
-    "pro_years": 15
+    "pro_years": 15,
+    "arm": "스리쿼터"
    },
    {
     "name": "류우빈",
@@ -3877,7 +3986,8 @@
      "체인지업"
     ],
     "potential": 56,
-    "pro_years": 3
+    "pro_years": 3,
+    "arm": "스리쿼터"
    }
   ],
   "bench": [
@@ -4311,7 +4421,8 @@
       "투심"
      ],
      "potential": 52,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "언더핸드"
     },
     {
      "name": "하지성",
@@ -4328,7 +4439,8 @@
       "커브"
      ],
      "potential": 59,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "사이드암"
     },
     {
      "name": "성민재",
@@ -4346,7 +4458,8 @@
       "투심"
      ],
      "potential": 63,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "고세준",
@@ -4364,7 +4477,8 @@
       "싱커"
      ],
      "potential": 56,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "조병찬",
@@ -4382,7 +4496,8 @@
       "포크볼"
      ],
      "potential": 56,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "오버핸드"
     },
     {
      "name": "나하준",
@@ -4399,7 +4514,8 @@
       "스플리터"
      ],
      "potential": 46,
-     "pro_years": 11
+     "pro_years": 11,
+     "arm": "오버핸드"
     },
     {
      "name": "조연우",
@@ -4418,7 +4534,8 @@
       "포크볼"
      ],
      "potential": 50,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "오버핸드"
     },
     {
      "name": "신현우",
@@ -4435,7 +4552,8 @@
       "싱커"
      ],
      "potential": 45,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "언더핸드"
     },
     {
      "name": "지수호",
@@ -4451,7 +4569,8 @@
       "포크볼"
      ],
      "potential": 53,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "오버핸드"
     },
     {
      "name": "방선우",
@@ -4467,7 +4586,8 @@
       "슬라이더"
      ],
      "potential": 53,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "스리쿼터"
     },
     {
      "name": "이재원",
@@ -4484,7 +4604,8 @@
       "커브"
      ],
      "potential": 43,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "오버핸드"
     },
     {
      "name": "배준혁",
@@ -4500,7 +4621,8 @@
       "포크볼"
      ],
      "potential": 54,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "스리쿼터"
     },
     {
      "name": "우상현",
@@ -4518,7 +4640,8 @@
       "싱커"
      ],
      "potential": 42,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "오버핸드"
     },
     {
      "name": "엄지호",
@@ -4534,7 +4657,8 @@
       "투심"
      ],
      "potential": 52,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "오버핸드"
     },
     {
      "name": "배상현",
@@ -4551,7 +4675,8 @@
       "커브"
      ],
      "potential": 47,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "언더핸드"
     },
     {
      "name": "진동욱",
@@ -4568,7 +4693,8 @@
       "커브"
      ],
      "potential": 56,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "스리쿼터"
     },
     {
      "name": "임민혁",
@@ -4584,7 +4710,8 @@
       "스플리터"
      ],
      "potential": 52,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "오버핸드"
     },
     {
      "name": "조재민",
@@ -4601,7 +4728,8 @@
       "포크볼"
      ],
      "potential": 54,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "오버핸드"
     }
    ]
   },
@@ -4648,7 +4776,8 @@
      "포크볼"
     ],
     "potential": 59,
-    "pro_years": 0
+    "pro_years": 0,
+    "arm": "스리쿼터"
    },
    {
     "name": "성유찬",
@@ -4665,7 +4794,8 @@
      "커브"
     ],
     "potential": 46,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    },
    {
     "name": "장태윤",
@@ -4684,7 +4814,8 @@
      "투심"
     ],
     "potential": 42,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "스리쿼터"
    },
    {
     "name": "하시원",
@@ -4702,7 +4833,8 @@
      "스플리터"
     ],
     "potential": 45,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "스리쿼터"
    },
    {
     "name": "백지훈",
@@ -4721,7 +4853,8 @@
      "투심"
     ],
     "potential": 38,
-    "pro_years": 14
+    "pro_years": 14,
+    "arm": "오버핸드"
    }
   ],
   "lineup": [
@@ -4895,7 +5028,8 @@
      "투심"
     ],
     "potential": 43,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "사이드암"
    },
    {
     "name": "성은우",
@@ -4911,7 +5045,8 @@
      "커브"
     ],
     "potential": 48,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "오버핸드"
    },
    {
     "name": "서도훈",
@@ -4928,7 +5063,8 @@
      "체인지업"
     ],
     "potential": 46,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "스리쿼터"
    },
    {
     "name": "민현우",
@@ -4945,7 +5081,8 @@
      "포크볼"
     ],
     "potential": 54,
-    "pro_years": 0
+    "pro_years": 0,
+    "arm": "스리쿼터"
    },
    {
     "name": "원승호",
@@ -4962,7 +5099,8 @@
      "체인지업"
     ],
     "potential": 47,
-    "pro_years": 10
+    "pro_years": 10,
+    "arm": "스리쿼터"
    },
    {
     "name": "원민성",
@@ -4979,7 +5117,8 @@
      "투심"
     ],
     "potential": 45,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "오버핸드"
    },
    {
     "name": "류주원",
@@ -4996,7 +5135,8 @@
      "커터"
     ],
     "potential": 56,
-    "pro_years": 14
+    "pro_years": 14,
+    "arm": "스리쿼터"
    },
    {
     "name": "지예준",
@@ -5013,7 +5153,8 @@
      "커브"
     ],
     "potential": 44,
-    "pro_years": 5
+    "pro_years": 5,
+    "arm": "스리쿼터"
    },
    {
     "name": "최동현",
@@ -5031,7 +5172,8 @@
      "스플리터"
     ],
     "potential": 52,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "스리쿼터"
    }
   ],
   "bench": [
@@ -5463,7 +5605,8 @@
       "싱커"
      ],
      "potential": 42,
-     "pro_years": 12
+     "pro_years": 12,
+     "arm": "스리쿼터"
     },
     {
      "name": "배성민",
@@ -5481,7 +5624,8 @@
       "포크볼"
      ],
      "potential": 52,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "오버핸드"
     },
     {
      "name": "황시후",
@@ -5499,7 +5643,8 @@
       "투심"
      ],
      "potential": 47,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "신태윤",
@@ -5517,7 +5662,8 @@
       "포크볼"
      ],
      "potential": 51,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "오버핸드"
     },
     {
      "name": "노지원",
@@ -5534,7 +5680,8 @@
       "커브"
      ],
      "potential": 40,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "오버핸드"
     },
     {
      "name": "임성민",
@@ -5552,7 +5699,8 @@
       "커브"
      ],
      "potential": 38,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "스리쿼터"
     },
     {
      "name": "송도훈",
@@ -5570,7 +5718,8 @@
       "스플리터"
      ],
      "potential": 42,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "스리쿼터"
     },
     {
      "name": "우승민",
@@ -5588,7 +5737,8 @@
       "커터"
      ],
      "potential": 48,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "스리쿼터"
     },
     {
      "name": "권동욱",
@@ -5605,7 +5755,8 @@
       "싱커"
      ],
      "potential": 48,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "스리쿼터"
     },
     {
      "name": "정한결",
@@ -5621,7 +5772,8 @@
       "커브"
      ],
      "potential": 40,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "오버핸드"
     },
     {
      "name": "나민성",
@@ -5638,7 +5790,8 @@
       "체인지업"
      ],
      "potential": 55,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "오버핸드"
     },
     {
      "name": "우성현",
@@ -5655,7 +5808,8 @@
       "스플리터"
      ],
      "potential": 44,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "류석진",
@@ -5672,7 +5826,8 @@
       "스플리터"
      ],
      "potential": 47,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "스리쿼터"
     },
     {
      "name": "남태경",
@@ -5689,7 +5844,8 @@
       "커터"
      ],
      "potential": 49,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "배창민",
@@ -5706,7 +5862,8 @@
       "싱커"
      ],
      "potential": 41,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "스리쿼터"
     },
     {
      "name": "양태윤",
@@ -5723,7 +5880,8 @@
       "체인지업"
      ],
      "potential": 38,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "스리쿼터"
     },
     {
      "name": "강동혁",
@@ -5740,7 +5898,8 @@
       "스플리터"
      ],
      "potential": 42,
-     "pro_years": 11
+     "pro_years": 11,
+     "arm": "스리쿼터"
     },
     {
      "name": "남도윤",
@@ -5757,7 +5916,8 @@
       "커터"
      ],
      "potential": 49,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "오버핸드"
     }
    ]
   },
@@ -5804,7 +5964,8 @@
      "스플리터"
     ],
     "potential": 60,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "스리쿼터"
    },
    {
     "name": "고진우",
@@ -5823,7 +5984,8 @@
      "스플리터"
     ],
     "potential": 54,
-    "pro_years": 18
+    "pro_years": 18,
+    "arm": "스리쿼터"
    },
    {
     "name": "우태민",
@@ -5841,7 +6003,8 @@
      "커브"
     ],
     "potential": 49,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "스리쿼터"
    },
    {
     "name": "문지후",
@@ -5859,7 +6022,8 @@
      "싱커"
     ],
     "potential": 52,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "스리쿼터"
    },
    {
     "name": "장민준",
@@ -5877,7 +6041,8 @@
      "포크볼"
     ],
     "potential": 47,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "오버핸드"
    }
   ],
   "lineup": [
@@ -6050,7 +6215,8 @@
      "슬라이더"
     ],
     "potential": 48,
-    "pro_years": 5
+    "pro_years": 5,
+    "arm": "사이드암"
    },
    {
     "name": "장윤우",
@@ -6067,7 +6233,8 @@
      "포크볼"
     ],
     "potential": 49,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "오버핸드"
    },
    {
     "name": "최승호",
@@ -6084,7 +6251,8 @@
      "커브"
     ],
     "potential": 46,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    },
    {
     "name": "한지훈",
@@ -6101,7 +6269,8 @@
      "포크볼"
     ],
     "potential": 43,
-    "pro_years": 10
+    "pro_years": 10,
+    "arm": "오버핸드"
    },
    {
     "name": "주한결",
@@ -6118,7 +6287,8 @@
      "스플리터"
     ],
     "potential": 48,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "오버핸드"
    },
    {
     "name": "정우진",
@@ -6135,7 +6305,8 @@
      "스플리터"
     ],
     "potential": 60,
-    "pro_years": 5
+    "pro_years": 5,
+    "arm": "스리쿼터"
    },
    {
     "name": "한시윤",
@@ -6153,7 +6324,8 @@
      "싱커"
     ],
     "potential": 57,
-    "pro_years": 3
+    "pro_years": 3,
+    "arm": "사이드암"
    },
    {
     "name": "이시현",
@@ -6169,7 +6341,8 @@
      "싱커"
     ],
     "potential": 47,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "스리쿼터"
    },
    {
     "name": "송시윤",
@@ -6186,7 +6359,8 @@
      "투심"
     ],
     "potential": 38,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "스리쿼터"
    }
   ],
   "bench": [
@@ -6618,7 +6792,8 @@
       "싱커"
      ],
      "potential": 56,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "스리쿼터"
     },
     {
      "name": "홍지원",
@@ -6637,7 +6812,8 @@
       "커터"
      ],
      "potential": 71,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "권재현",
@@ -6656,7 +6832,8 @@
       "커터"
      ],
      "potential": 40,
-     "pro_years": 9
+     "pro_years": 9,
+     "arm": "스리쿼터"
     },
     {
      "name": "구도현",
@@ -6674,7 +6851,8 @@
       "커터"
      ],
      "potential": 47,
-     "pro_years": 9
+     "pro_years": 9,
+     "arm": "오버핸드"
     },
     {
      "name": "전재원",
@@ -6693,7 +6871,8 @@
       "스플리터"
      ],
      "potential": 52,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "오버핸드"
     },
     {
      "name": "한동욱",
@@ -6712,7 +6891,8 @@
       "싱커"
      ],
      "potential": 50,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "스리쿼터"
     },
     {
      "name": "신승우",
@@ -6730,7 +6910,8 @@
       "포크볼"
      ],
      "potential": 49,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "스리쿼터"
     },
     {
      "name": "지준서",
@@ -6748,7 +6929,8 @@
       "투심"
      ],
      "potential": 45,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "사이드암"
     },
     {
      "name": "류인호",
@@ -6765,7 +6947,8 @@
       "포크볼"
      ],
      "potential": 44,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "스리쿼터"
     },
     {
      "name": "안도현",
@@ -6783,7 +6966,8 @@
       "스플리터"
      ],
      "potential": 48,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "스리쿼터"
     },
     {
      "name": "남윤우",
@@ -6801,7 +6985,8 @@
       "스플리터"
      ],
      "potential": 46,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "오버핸드"
     },
     {
      "name": "민서준",
@@ -6818,7 +7003,8 @@
       "체인지업"
      ],
      "potential": 48,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "오버핸드"
     },
     {
      "name": "지성현",
@@ -6835,7 +7021,8 @@
       "커터"
      ],
      "potential": 32,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "스리쿼터"
     },
     {
      "name": "문승우",
@@ -6852,7 +7039,8 @@
       "스플리터"
      ],
      "potential": 56,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "오버핸드"
     },
     {
      "name": "나시후",
@@ -6869,7 +7057,8 @@
       "투심"
      ],
      "potential": 44,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "스리쿼터"
     },
     {
      "name": "공민재",
@@ -6886,7 +7075,8 @@
       "스플리터"
      ],
      "potential": 44,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "스리쿼터"
     },
     {
      "name": "안한결",
@@ -6902,7 +7092,8 @@
       "체인지업"
      ],
      "potential": 60,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "오버핸드"
     },
     {
      "name": "주재윤",
@@ -6919,7 +7110,8 @@
       "커터"
      ],
      "potential": 44,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -6966,7 +7158,8 @@
      "싱커"
     ],
     "potential": 56,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "스리쿼터"
    },
    {
     "name": "권승호",
@@ -6984,7 +7177,8 @@
      "포크볼"
     ],
     "potential": 58,
-    "pro_years": 19
+    "pro_years": 19,
+    "arm": "스리쿼터"
    },
    {
     "name": "문은우",
@@ -7002,7 +7196,8 @@
      "포크볼"
     ],
     "potential": 53,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "스리쿼터"
    },
    {
     "name": "주태민",
@@ -7020,7 +7215,8 @@
      "포크볼"
     ],
     "potential": 52,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "오버핸드"
    },
    {
     "name": "방준우",
@@ -7038,7 +7234,8 @@
      "커터"
     ],
     "potential": 53,
-    "pro_years": 12
+    "pro_years": 12,
+    "arm": "스리쿼터"
    }
   ],
   "lineup": [
@@ -7212,7 +7409,8 @@
      "커브"
     ],
     "potential": 49,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    },
    {
     "name": "한지원",
@@ -7229,7 +7427,8 @@
      "체인지업"
     ],
     "potential": 50,
-    "pro_years": 3
+    "pro_years": 3,
+    "arm": "스리쿼터"
    },
    {
     "name": "안도윤",
@@ -7246,7 +7445,8 @@
      "체인지업"
     ],
     "potential": 46,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "오버핸드"
    },
    {
     "name": "나유찬",
@@ -7263,7 +7463,8 @@
      "포크볼"
     ],
     "potential": 49,
-    "pro_years": 5
+    "pro_years": 5,
+    "arm": "스리쿼터"
    },
    {
     "name": "지태윤",
@@ -7281,7 +7482,8 @@
      "커터"
     ],
     "potential": 49,
-    "pro_years": 3
+    "pro_years": 3,
+    "arm": "스리쿼터"
    },
    {
     "name": "채태윤",
@@ -7298,7 +7500,8 @@
      "포크볼"
     ],
     "potential": 46,
-    "pro_years": 12
+    "pro_years": 12,
+    "arm": "스리쿼터"
    },
    {
     "name": "나주원",
@@ -7316,7 +7519,8 @@
      "싱커"
     ],
     "potential": 52,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "사이드암"
    },
    {
     "name": "권준서",
@@ -7333,7 +7537,8 @@
      "커터"
     ],
     "potential": 47,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    },
    {
     "name": "오우빈",
@@ -7350,7 +7555,8 @@
      "커터"
     ],
     "potential": 48,
-    "pro_years": 14
+    "pro_years": 14,
+    "arm": "오버핸드"
    }
   ],
   "bench": [
@@ -7783,7 +7989,8 @@
       "스플리터"
      ],
      "potential": 48,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "스리쿼터"
     },
     {
      "name": "안은우",
@@ -7800,7 +8007,8 @@
       "커브"
      ],
      "potential": 46,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "오버핸드"
     },
     {
      "name": "신하준",
@@ -7818,7 +8026,8 @@
       "스플리터"
      ],
      "potential": 42,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "오버핸드"
     },
     {
      "name": "천우진",
@@ -7836,7 +8045,8 @@
       "포크볼"
      ],
      "potential": 47,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "스리쿼터"
     },
     {
      "name": "지승현",
@@ -7853,7 +8063,8 @@
       "투심"
      ],
      "potential": 42,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "스리쿼터"
     },
     {
      "name": "곽동현",
@@ -7870,7 +8081,8 @@
       "스플리터"
      ],
      "potential": 38,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "스리쿼터"
     },
     {
      "name": "윤현우",
@@ -7888,7 +8100,8 @@
       "스플리터"
      ],
      "potential": 61,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "오버핸드"
     },
     {
      "name": "성지훈",
@@ -7905,7 +8118,8 @@
       "체인지업"
      ],
      "potential": 40,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "스리쿼터"
     },
     {
      "name": "이현우",
@@ -7922,7 +8136,8 @@
       "체인지업"
      ],
      "potential": 48,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "사이드암"
     },
     {
      "name": "현도현",
@@ -7939,7 +8154,8 @@
       "커터"
      ],
      "potential": 44,
-     "pro_years": 13
+     "pro_years": 13,
+     "arm": "오버핸드"
     },
     {
      "name": "전하준",
@@ -7956,7 +8172,8 @@
       "포크볼"
      ],
      "potential": 50,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "오버핸드"
     },
     {
      "name": "주주원",
@@ -7972,7 +8189,8 @@
       "슬라이더"
      ],
      "potential": 51,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "오버핸드"
     },
     {
      "name": "오태민",
@@ -7989,7 +8207,8 @@
       "포크볼"
      ],
      "potential": 38,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "오버핸드"
     },
     {
      "name": "진시우",
@@ -8006,7 +8225,8 @@
       "체인지업"
      ],
      "potential": 48,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "오버핸드"
     },
     {
      "name": "배석진",
@@ -8022,7 +8242,8 @@
       "커브"
      ],
      "potential": 46,
-     "pro_years": 10
+     "pro_years": 10,
+     "arm": "오버핸드"
     },
     {
      "name": "채정민",
@@ -8039,7 +8260,8 @@
       "커브"
      ],
      "potential": 56,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "스리쿼터"
     },
     {
      "name": "차민혁",
@@ -8056,7 +8278,8 @@
       "체인지업"
      ],
      "potential": 56,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "스리쿼터"
     },
     {
      "name": "박우빈",
@@ -8073,7 +8296,8 @@
       "투심"
      ],
      "potential": 38,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -8120,7 +8344,8 @@
      "커터"
     ],
     "potential": 69,
-    "pro_years": 0
+    "pro_years": 0,
+    "arm": "스리쿼터"
    },
    {
     "name": "김주원",
@@ -8138,7 +8363,8 @@
      "스플리터"
     ],
     "potential": 58,
-    "pro_years": 12
+    "pro_years": 12,
+    "arm": "스리쿼터"
    },
    {
     "name": "남건우",
@@ -8156,7 +8382,8 @@
      "스플리터"
     ],
     "potential": 55,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "오버핸드"
    },
    {
     "name": "원준영",
@@ -8174,7 +8401,8 @@
      "커터"
     ],
     "potential": 53,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "스리쿼터"
    },
    {
     "name": "서주원",
@@ -8191,7 +8419,8 @@
      "스플리터"
     ],
     "potential": 60,
-    "pro_years": 0
+    "pro_years": 0,
+    "arm": "오버핸드"
    }
   ],
   "lineup": [
@@ -8365,7 +8594,8 @@
      "체인지업"
     ],
     "potential": 52,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "스리쿼터"
    },
    {
     "name": "나태양",
@@ -8382,7 +8612,8 @@
      "체인지업"
     ],
     "potential": 53,
-    "pro_years": 12
+    "pro_years": 12,
+    "arm": "스리쿼터"
    },
    {
     "name": "최시우",
@@ -8399,7 +8630,8 @@
      "투심"
     ],
     "potential": 57,
-    "pro_years": 0
+    "pro_years": 0,
+    "arm": "스리쿼터"
    },
    {
     "name": "유도윤",
@@ -8416,7 +8648,8 @@
      "스플리터"
     ],
     "potential": 52,
-    "pro_years": 10
+    "pro_years": 10,
+    "arm": "스리쿼터"
    },
    {
     "name": "구지훈",
@@ -8433,7 +8666,8 @@
      "싱커"
     ],
     "potential": 50,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "오버핸드"
    },
    {
     "name": "유민재",
@@ -8450,7 +8684,8 @@
      "투심"
     ],
     "potential": 47,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "스리쿼터"
    },
    {
     "name": "강도훈",
@@ -8468,7 +8703,8 @@
      "스플리터"
     ],
     "potential": 64,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "스리쿼터"
    },
    {
     "name": "홍은찬",
@@ -8485,7 +8721,8 @@
      "체인지업"
     ],
     "potential": 48,
-    "pro_years": 13
+    "pro_years": 13,
+    "arm": "스리쿼터"
    },
    {
     "name": "문재현",
@@ -8502,7 +8739,8 @@
      "투심"
     ],
     "potential": 52,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "스리쿼터"
    }
   ],
   "bench": [
@@ -8936,7 +9174,8 @@
       "투심"
      ],
      "potential": 58,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "윤상현",
@@ -8955,7 +9194,8 @@
       "스플리터"
      ],
      "potential": 59,
-     "pro_years": 2
+     "pro_years": 2,
+     "arm": "오버핸드"
     },
     {
      "name": "주은찬",
@@ -8972,7 +9212,8 @@
       "포크볼"
      ],
      "potential": 49,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "민병찬",
@@ -8991,7 +9232,8 @@
       "투심"
      ],
      "potential": 47,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "사이드암"
     },
     {
      "name": "서현수",
@@ -9009,7 +9251,8 @@
       "포크볼"
      ],
      "potential": 46,
-     "pro_years": 13
+     "pro_years": 13,
+     "arm": "스리쿼터"
     },
     {
      "name": "하영준",
@@ -9027,7 +9270,8 @@
       "커브"
      ],
      "potential": 52,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "오버핸드"
     },
     {
      "name": "지준혁",
@@ -9044,7 +9288,8 @@
       "커브"
      ],
      "potential": 51,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "오버핸드"
     },
     {
      "name": "강승우",
@@ -9062,7 +9307,8 @@
       "커브"
      ],
      "potential": 38,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "오버핸드"
     },
     {
      "name": "원영준",
@@ -9080,7 +9326,8 @@
       "포크볼"
      ],
      "potential": 50,
-     "pro_years": 10
+     "pro_years": 10,
+     "arm": "오버핸드"
     },
     {
      "name": "강진우",
@@ -9097,7 +9344,8 @@
       "커브"
      ],
      "potential": 39,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "오버핸드"
     },
     {
      "name": "오시현",
@@ -9114,7 +9362,8 @@
       "투심"
      ],
      "potential": 44,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "스리쿼터"
     },
     {
      "name": "구준혁",
@@ -9132,7 +9381,8 @@
       "스플리터"
      ],
      "potential": 61,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "스리쿼터"
     },
     {
      "name": "고석진",
@@ -9149,7 +9399,8 @@
       "싱커"
      ],
      "potential": 46,
-     "pro_years": 9
+     "pro_years": 9,
+     "arm": "스리쿼터"
     },
     {
      "name": "천윤우",
@@ -9166,7 +9417,8 @@
       "투심"
      ],
      "potential": 47,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "오버핸드"
     },
     {
      "name": "구민호",
@@ -9183,7 +9435,8 @@
       "포크볼"
      ],
      "potential": 42,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "언더핸드"
     },
     {
      "name": "정세준",
@@ -9200,7 +9453,8 @@
       "스플리터"
      ],
      "potential": 50,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "허상우",
@@ -9216,7 +9470,8 @@
       "커브"
      ],
      "potential": 64,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "손동현",
@@ -9233,7 +9488,8 @@
       "스플리터"
      ],
      "potential": 44,
-     "pro_years": 11
+     "pro_years": 11,
+     "arm": "오버핸드"
     }
    ]
   },
@@ -9280,7 +9536,8 @@
      "투심"
     ],
     "potential": 56,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "스리쿼터"
    },
    {
     "name": "하준혁",
@@ -9299,7 +9556,8 @@
      "투심"
     ],
     "potential": 55,
-    "pro_years": 5
+    "pro_years": 5,
+    "arm": "스리쿼터"
    },
    {
     "name": "송동혁",
@@ -9317,7 +9575,8 @@
      "싱커"
     ],
     "potential": 54,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "스리쿼터"
    },
    {
     "name": "홍승현",
@@ -9335,7 +9594,8 @@
      "싱커"
     ],
     "potential": 52,
-    "pro_years": 10
+    "pro_years": 10,
+    "arm": "스리쿼터"
    },
    {
     "name": "윤수호",
@@ -9353,7 +9613,8 @@
      "스플리터"
     ],
     "potential": 45,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    }
   ],
   "lineup": [
@@ -9528,7 +9789,8 @@
      "커터"
     ],
     "potential": 48,
-    "pro_years": 3
+    "pro_years": 3,
+    "arm": "사이드암"
    },
    {
     "name": "정준영",
@@ -9544,7 +9806,8 @@
      "커브"
     ],
     "potential": 53,
-    "pro_years": 12
+    "pro_years": 12,
+    "arm": "스리쿼터"
    },
    {
     "name": "진강민",
@@ -9560,7 +9823,8 @@
      "커터"
     ],
     "potential": 49,
-    "pro_years": 18
+    "pro_years": 18,
+    "arm": "사이드암"
    },
    {
     "name": "전우빈",
@@ -9577,7 +9841,8 @@
      "커터"
     ],
     "potential": 44,
-    "pro_years": 13
+    "pro_years": 13,
+    "arm": "스리쿼터"
    },
    {
     "name": "차태경",
@@ -9593,7 +9858,8 @@
      "슬라이더"
     ],
     "potential": 50,
-    "pro_years": 4
+    "pro_years": 4,
+    "arm": "스리쿼터"
    },
    {
     "name": "원서진",
@@ -9609,7 +9875,8 @@
      "커터"
     ],
     "potential": 50,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "사이드암"
    },
    {
     "name": "노승우",
@@ -9625,7 +9892,8 @@
      "커브"
     ],
     "potential": 57,
-    "pro_years": 5
+    "pro_years": 5,
+    "arm": "스리쿼터"
    },
    {
     "name": "백성민",
@@ -9641,7 +9909,8 @@
      "커브"
     ],
     "potential": 48,
-    "pro_years": 13
+    "pro_years": 13,
+    "arm": "스리쿼터"
    },
    {
     "name": "차시원",
@@ -9657,7 +9926,8 @@
      "커브"
     ],
     "potential": 46,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "사이드암"
    }
   ],
   "bench": [
@@ -10089,7 +10359,8 @@
       "투심"
      ],
      "potential": 50,
-     "pro_years": 11
+     "pro_years": 11,
+     "arm": "오버핸드"
     },
     {
      "name": "고우빈",
@@ -10107,7 +10378,8 @@
       "스플리터"
      ],
      "potential": 46,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "스리쿼터"
     },
     {
      "name": "진영준",
@@ -10126,7 +10398,8 @@
       "싱커"
      ],
      "potential": 56,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "오버핸드"
     },
     {
      "name": "지형준",
@@ -10145,7 +10418,8 @@
       "싱커"
      ],
      "potential": 46,
-     "pro_years": 10
+     "pro_years": 10,
+     "arm": "오버핸드"
     },
     {
      "name": "공시윤",
@@ -10164,7 +10438,8 @@
       "스플리터"
      ],
      "potential": 52,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "스리쿼터"
     },
     {
      "name": "곽인호",
@@ -10181,7 +10456,8 @@
       "포크볼"
      ],
      "potential": 42,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "스리쿼터"
     },
     {
      "name": "채도윤",
@@ -10199,7 +10475,8 @@
       "싱커"
      ],
      "potential": 52,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "사이드암"
     },
     {
      "name": "고태현",
@@ -10216,7 +10493,8 @@
       "싱커"
      ],
      "potential": 53,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "안태양",
@@ -10233,7 +10511,8 @@
       "커터"
      ],
      "potential": 48,
-     "pro_years": 12
+     "pro_years": 12,
+     "arm": "오버핸드"
     },
     {
      "name": "진예준",
@@ -10250,7 +10529,8 @@
       "커터"
      ],
      "potential": 51,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "오버핸드"
     },
     {
      "name": "이기현",
@@ -10267,7 +10547,8 @@
       "싱커"
      ],
      "potential": 49,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "장동혁",
@@ -10283,7 +10564,8 @@
       "슬라이더"
      ],
      "potential": 45,
-     "pro_years": 1
+     "pro_years": 1,
+     "arm": "사이드암"
     },
     {
      "name": "지승민",
@@ -10300,7 +10582,8 @@
       "투심"
      ],
      "potential": 40,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "스리쿼터"
     },
     {
      "name": "진서진",
@@ -10317,7 +10600,8 @@
       "커브"
      ],
      "potential": 44,
-     "pro_years": 9
+     "pro_years": 9,
+     "arm": "스리쿼터"
     },
     {
      "name": "엄정민",
@@ -10334,7 +10618,8 @@
       "커브"
      ],
      "potential": 44,
-     "pro_years": 7
+     "pro_years": 7,
+     "arm": "스리쿼터"
     },
     {
      "name": "구현준",
@@ -10351,7 +10636,8 @@
       "커터"
      ],
      "potential": 47,
-     "pro_years": 4
+     "pro_years": 4,
+     "arm": "오버핸드"
     },
     {
      "name": "남도훈",
@@ -10368,7 +10654,8 @@
       "포크볼"
      ],
      "potential": 46,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "오버핸드"
     },
     {
      "name": "남지후",
@@ -10385,7 +10672,8 @@
       "커터"
      ],
      "potential": 48,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -10432,7 +10720,8 @@
      "투심"
     ],
     "potential": 54,
-    "pro_years": 8
+    "pro_years": 8,
+    "arm": "사이드암"
    },
    {
     "name": "신승현",
@@ -10450,7 +10739,8 @@
      "투심"
     ],
     "potential": 63,
-    "pro_years": 13
+    "pro_years": 13,
+    "arm": "스리쿼터"
    },
    {
     "name": "허민혁",
@@ -10468,7 +10758,8 @@
      "스플리터"
     ],
     "potential": 48,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "사이드암"
    },
    {
     "name": "진태양",
@@ -10486,7 +10777,8 @@
      "포크볼"
     ],
     "potential": 36,
-    "pro_years": 14
+    "pro_years": 14,
+    "arm": "스리쿼터"
    },
    {
     "name": "김서준",
@@ -10503,7 +10795,8 @@
      "커브"
     ],
     "potential": 46,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "스리쿼터"
    }
   ],
   "lineup": [
@@ -10676,7 +10969,8 @@
      "싱커"
     ],
     "potential": 50,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "오버핸드"
    },
    {
     "name": "이주원",
@@ -10693,7 +10987,8 @@
      "커브"
     ],
     "potential": 42,
-    "pro_years": 15
+    "pro_years": 15,
+    "arm": "오버핸드"
    },
    {
     "name": "노동현",
@@ -10710,7 +11005,8 @@
      "커터"
     ],
     "potential": 46,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    },
    {
     "name": "조승현",
@@ -10728,7 +11024,8 @@
      "투심"
     ],
     "potential": 43,
-    "pro_years": 9
+    "pro_years": 9,
+    "arm": "스리쿼터"
    },
    {
     "name": "노현우",
@@ -10745,7 +11042,8 @@
      "커터"
     ],
     "potential": 49,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "스리쿼터"
    },
    {
     "name": "현시원",
@@ -10762,7 +11060,8 @@
      "커터"
     ],
     "potential": 43,
-    "pro_years": 11
+    "pro_years": 11,
+    "arm": "스리쿼터"
    },
    {
     "name": "하도현",
@@ -10778,7 +11077,8 @@
      "스플리터"
     ],
     "potential": 50,
-    "pro_years": 6
+    "pro_years": 6,
+    "arm": "오버핸드"
    },
    {
     "name": "조준우",
@@ -10795,7 +11095,8 @@
      "체인지업"
     ],
     "potential": 42,
-    "pro_years": 10
+    "pro_years": 10,
+    "arm": "오버핸드"
    },
    {
     "name": "지태경",
@@ -10811,7 +11112,8 @@
      "투심"
     ],
     "potential": 43,
-    "pro_years": 7
+    "pro_years": 7,
+    "arm": "스리쿼터"
    }
   ],
   "bench": [
@@ -11243,7 +11545,8 @@
       "커브"
      ],
      "potential": 43,
-     "pro_years": 14
+     "pro_years": 14,
+     "arm": "오버핸드"
     },
     {
      "name": "하현수",
@@ -11261,7 +11564,8 @@
       "커터"
      ],
      "potential": 44,
-     "pro_years": 10
+     "pro_years": 10,
+     "arm": "스리쿼터"
     },
     {
      "name": "성석진",
@@ -11279,7 +11583,8 @@
       "포크볼"
      ],
      "potential": 38,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "오버핸드"
     },
     {
      "name": "성성민",
@@ -11297,7 +11602,8 @@
       "싱커"
      ],
      "potential": 41,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "오버핸드"
     },
     {
      "name": "송석진",
@@ -11315,7 +11621,8 @@
       "투심"
      ],
      "potential": 38,
-     "pro_years": 14
+     "pro_years": 14,
+     "arm": "사이드암"
     },
     {
      "name": "안재원",
@@ -11334,7 +11641,8 @@
       "투심"
      ],
      "potential": 57,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "신인호",
@@ -11353,7 +11661,8 @@
       "스플리터"
      ],
      "potential": 42,
-     "pro_years": 9
+     "pro_years": 9,
+     "arm": "스리쿼터"
     },
     {
      "name": "윤인호",
@@ -11370,7 +11679,8 @@
       "커브"
      ],
      "potential": 50,
-     "pro_years": 12
+     "pro_years": 12,
+     "arm": "사이드암"
     },
     {
      "name": "엄시현",
@@ -11387,7 +11697,8 @@
       "커브"
      ],
      "potential": 46,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "오버핸드"
     },
     {
      "name": "백승현",
@@ -11405,7 +11716,8 @@
       "커터"
      ],
      "potential": 45,
-     "pro_years": 3
+     "pro_years": 3,
+     "arm": "오버핸드"
     },
     {
      "name": "손상우",
@@ -11422,7 +11734,8 @@
       "싱커"
      ],
      "potential": 44,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "오버핸드"
     },
     {
      "name": "서세준",
@@ -11439,7 +11752,8 @@
       "스플리터"
      ],
      "potential": 48,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "장주원",
@@ -11455,7 +11769,8 @@
       "커브"
      ],
      "potential": 47,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "스리쿼터"
     },
     {
      "name": "황준영",
@@ -11472,7 +11787,8 @@
       "싱커"
      ],
      "potential": 40,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "오버핸드"
     },
     {
      "name": "전태양",
@@ -11489,7 +11805,8 @@
       "커브"
      ],
      "potential": 49,
-     "pro_years": 5
+     "pro_years": 5,
+     "arm": "스리쿼터"
     },
     {
      "name": "강유준",
@@ -11505,7 +11822,8 @@
       "슬라이더"
      ],
      "potential": 49,
-     "pro_years": 8
+     "pro_years": 8,
+     "arm": "스리쿼터"
     },
     {
      "name": "우현준",
@@ -11522,7 +11840,8 @@
       "투심"
      ],
      "potential": 38,
-     "pro_years": 6
+     "pro_years": 6,
+     "arm": "오버핸드"
     },
     {
      "name": "천도현",
@@ -11539,7 +11858,8 @@
       "포크볼"
      ],
      "potential": 46,
-     "pro_years": 0
+     "pro_years": 0,
+     "arm": "오버핸드"
     }
    ]
   },

@@ -77,6 +77,48 @@ def pitcher_extras(r: random.Random, role: str) -> dict:
     return {"throws": "L" if r.random() < LEFTY_PITCHER_RATE else "R", "repertoire": ["직구"] + picks}
 
 
+# ---- 투구 폼 ----
+ARM_RATE = {  # 손별 비율. 좌완 언더핸드는 없다
+    "R": {"오버핸드": 0.30, "스리쿼터": 0.58, "사이드암": 0.09, "언더핸드": 0.03},
+    "L": {"오버핸드": 0.32, "스리쿼터": 0.64, "사이드암": 0.04, "언더핸드": 0.0},
+}
+# 폼과 잘 맞는 구종: 신인은 폼을 먼저 정하고 구종 비중에 이 배율을 곱한다.
+# 처음 팀 데이터는 구종이 이미 있어서, 거꾸로 구종을 보고 폼 비율을 이만큼 기울인다
+ARM_PITCH_BIAS = {
+    "오버핸드": {"포크볼": 1.5, "커브": 1.5, "스플리터": 1.3},
+    "스리쿼터": {},
+    "사이드암": {"싱커": 3.0, "투심": 2.0, "슬라이더": 1.5, "포크볼": 0.3, "커브": 0.5},
+    "언더핸드": {"싱커": 3.0, "커브": 1.5, "체인지업": 1.5, "포크볼": 0.3, "스플리터": 0.5},
+}
+
+
+def arm_for(r: random.Random, throws: str, repertoire: list[str]) -> str:
+    """이미 구종이 있는 투수의 폼: 손별 비율을 구종에 맞게 기울여 뽑는다 (처음 팀 데이터용)."""
+    weights = {}
+    for arm, rate in ARM_RATE[throws].items():
+        tilt = 1.0
+        for name in repertoire[1:]:
+            tilt *= ARM_PITCH_BIAS[arm].get(name, 1.0) ** 0.5
+        weights[arm] = rate * tilt
+    return r.choices(list(weights), weights=list(weights.values()), k=1)[0]
+
+
+def rookie_pitcher_extras(r: random.Random, role: str) -> dict:
+    """신인 투수의 손·폼·구종: 손과 폼을 먼저 정하고, 폼에 맞는 구종이 더 잘 나오게 뽑는다."""
+    throws = "L" if r.random() < LEFTY_PITCHER_RATE else "R"
+    rates = ARM_RATE[throws]
+    arm = r.choices(list(rates), weights=list(rates.values()), k=1)[0]
+    n = PITCH_COUNT[role] + r.choice(PITCH_COUNT_SHIFT)
+    pool = {k: w * ARM_PITCH_BIAS[arm].get(k, 1.0) for k, w in PITCH_TYPES.items()}
+    picks = []
+    for _ in range(n - 1):
+        pick = r.choices(list(pool), weights=list(pool.values()), k=1)[0]
+        del pool[pick]
+        picks.append(pick)
+    picks.sort(key=list(PITCH_TYPES).index)
+    return {"throws": throws, "arm": arm, "repertoire": ["직구"] + picks}
+
+
 # ---- 잠재력 ----
 # 잠재력은 타자는 컨택·파워·선구안의 평균, 투수는 구위·제구의 평균이 오를 수 있는 한계다
 PEAK_AGE = 27  # 이 나이쯤이면 잠재력에 거의 닿는다
@@ -153,7 +195,7 @@ def rookie_pitcher(r: random.Random, role: str, used: set[str]) -> dict:
     s, c = clamp(stuff - gap + r.gauss(0, 6)), clamp(control - gap + r.gauss(0, 6))
     d = {"name": make_name(r, used), "stuff": s, "control": c, "stamina": clamp(stamina + r.gauss(0, 8)),
          "role": role, **body}
-    d.update(pitcher_extras(r, role))
+    d.update(rookie_pitcher_extras(r, role))
     d["potential"] = _potential(r, (s + c) / 2, kind)
     return d
 
