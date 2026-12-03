@@ -76,7 +76,7 @@ class PlayStyle:
 
 
 PLAY_STYLES = {
-    "적극": PlayStyle(steal_need=0.63, bunt_inning=6, bunt_lead=1, bunt_weak=8),
+    "적극": PlayStyle(steal_need=0.63, bunt_inning=6, bunt_lead=1, bunt_weak=11),  # 8이면 약 1승 손해였다
     "보통": PlayStyle(steal_need=0.68, bunt_inning=7, bunt_lead=0, bunt_weak=11),
     "신중": PlayStyle(steal_need=0.73, bunt_inning=8, bunt_lead=0, bunt_weak=14),
 }
