@@ -17,7 +17,8 @@ from .stats import BattingLine, PitchingLine
 from .team import Team
 
 REGULATION_INNINGS = 9
-MAX_INNINGS = 12  # 연장 12회까지, 그래도 동점이면 무승부
+MAX_INNINGS = 12  # 정규시즌 연장 12회까지, 그래도 동점이면 무승부
+POSTSEASON_INNINGS = 15  # 포스트시즌·타이브레이커는 15회까지
 DROPPED_THIRD_STRIKE_RATE = 0.015  # 삼진 중 낫아웃(스트라이크 낫아웃) 발생 비율
 
 # ---- 투수 체력 ----
@@ -197,9 +198,12 @@ class TeamStats:
 
 
 class Game:
-    def __init__(self, away: Team, home: Team, seed: int | None = None, record_plays: bool = False):
-        """record_plays: 타석마다 화면 연출용 기록(last_play)을 남긴다. 시즌 시뮬레이션은 끄고 GUI만 켠다."""
+    def __init__(self, away: Team, home: Team, seed: int | None = None, record_plays: bool = False,
+                 max_innings: int = MAX_INNINGS, doubleheader: bool = False):
+        """record_plays: 타석마다 화면 연출용 기록(last_play)을 남긴다. 시즌 시뮬레이션은 끄고 GUI만 켠다.
+        max_innings: 연장 상한 (포스트시즌 15). doubleheader: 같은 날 둘째 경기라 하루치 회복을 하지 않는다."""
         self.away = away
+        self.max_innings = max_innings
         self.home = home
         self.rng = random.Random(seed)
         # 화면 연출용 난수 (투구 순서·타구 위치). 경기 난수와 따로 써서 결과에 영향을 주지 않는다
@@ -216,8 +220,8 @@ class Game:
         self.is_over = False
         self.result_text = ""
         self.log: list[str] = []
-        away.start_game()
-        home.start_game()
+        away.start_game(rest=not doubleheader)
+        home.start_game(rest=not doubleheader)
         self.batting_lines: dict[Batter, BattingLine] = {}
         self.pitching_lines: dict[Pitcher, PitchingLine] = {}
         self.pinch_hits = 0
@@ -1403,7 +1407,7 @@ class Game:
             if self.inning >= REGULATION_INNINGS and a != h:
                 self._finish()
                 return
-            if self.inning >= MAX_INNINGS:
+            if self.inning >= self.max_innings:
                 self._finish()
                 return
             self.top = True

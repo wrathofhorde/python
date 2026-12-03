@@ -17,6 +17,7 @@ MAX_RESTS_PER_DAY = 2
 BATTER_DRAIN = 0.25  # 타자가 한 경기 뛰면 줄어드는 시즌 체력 (나이·내구력 배율 적용)
 CATCHER_DRAIN_MULT = 1.6
 BATTER_REST_RECOVERY = 1.5  # 타자가 하루 쉬면 회복하는 양
+OFF_DAY_FATIGUE = 2  # 경기 없는 날 줄어드는 타자의 연속 출장 피로
 PITCHER_DAILY_RECOVERY = 0.12  # 투수가 하루에 회복하는 양
 SKIP_AT = 60  # 선발의 시즌 체력이 이 아래면 로테이션을 한 번 거른다
 SKIP_DAYS = 5  # 거를 때 쉬는 일수
@@ -355,9 +356,17 @@ class Team:
                 p.skip_days -= 1
                 p.recover(SKIP_DAILY_RECOVERY * scale * self.care)
 
-    def start_game(self) -> None:
-        """새 경기: 하루치 회복, 타순을 1번으로, 다음 선발 투수 등판."""
-        self.rest_day(TRAVEL_RECOVERY if self.traveled_today else 1.0)
+    def off_day(self) -> None:
+        """경기 없는 날(월요일·올스타 휴식): 투수는 하루치, 1군 타자는 벤치에서 쉰 만큼 회복하고 연속 출장 피로가 2 줄어든다."""
+        self.rest_day()
+        for b in self.batters:
+            b.fatigue = max(0, b.fatigue - OFF_DAY_FATIGUE)
+            b.recover(BATTER_REST_RECOVERY * self.care)
+
+    def start_game(self, rest: bool = True) -> None:
+        """새 경기: 하루치 회복, 타순을 1번으로, 다음 선발 투수 등판. rest=False: 더블헤더 둘째 경기(회복 없음)."""
+        if rest:
+            self.rest_day(TRAVEL_RECOVERY if self.traveled_today else 1.0)
         self.order_idx = 0
         self._set_lineup()
         self.pitcher = self._next_starter()

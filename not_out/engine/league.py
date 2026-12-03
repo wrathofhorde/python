@@ -6,7 +6,7 @@ import random
 from pathlib import Path
 
 from .offseason import OffseasonReport, run_offseason
-from .season import Season
+from .season import FIRST_SEASON, Season
 from .stats import BattingLine, PitchingLine
 from .team import Manager, Scout, Team
 
@@ -47,6 +47,11 @@ class League:
 
     # ---------- 진행 ----------
 
+    @property
+    def calendar_year(self) -> int:
+        """다음에 치를 시즌의 연도 (1년째가 FIRST_SEASON)."""
+        return FIRST_SEASON + self.year - 1
+
     def _rng(self, tag: str) -> random.Random:
         """같은 시드면 해마다 같은 결과가 나오도록, 해와 용도별로 난수를 따로 만든다."""
         return random.Random(None if self.seed is None else f"{self.seed}:{self.year}:{tag}")
@@ -60,7 +65,8 @@ class League:
         power = {t: sum(b.overall for b in t.batters) / len(t.batters)
                  + sum(p.overall for p in t.all_pitchers) / len(t.all_pitchers) for t in teams}
         expect = {t: i for i, t in enumerate(sorted(teams, key=lambda t: -power[t]), 1)}
-        season = Season(teams, games, seed=self._rng("season").randrange(2**31), farm_games=farm_games)
+        season = Season(teams, games, seed=self._rng("season").randrange(2**31), farm_games=farm_games,
+                        year=self.calendar_year)
         season.play_all()
         # 오프시즌이 선수단을 바꾸기 전에 시즌 리포트를 만들어 둔다
         self.last_report = season.format_report() if keep_report else ""
@@ -102,8 +108,12 @@ class League:
             pit.add(line)
         team_games = max(1, sum(s.games for s in season.standings.values()))
         top = season.ranked()[0]
+        champ = season.play_postseason().champion or top.team
+        cs = season.standings[champ]
         return {
-            "champion": top.team.name, "record": f"{top.w}-{top.l}-{top.t}",
+            "season": season.year,
+            "champion": champ.name, "record": f"{cs.w}-{cs.l}-{cs.t}",
+            "first": top.team.name, "first_record": f"{top.w}-{top.l}-{top.t}",
             "rpg": round(sum(s.rs for s in season.standings.values()) / team_games, 2),
             "avg": round(bat.avg, 3), "ops": round(bat.ops, 3), "hr": round(bat.hr / team_games, 2),
             "era": round(pit.era, 2), "errors": round(sum(season.errors.values()) / team_games, 2),
@@ -130,11 +140,11 @@ class League:
 
     def format_history(self) -> str:
         out = ["■ 리그 연혁",
-               " 연도  우승             전적       득점  타율   OPS   홈런   ERA  실책 | 1군타자 1군투수 2군타자 2군투수 1군나이 | 은퇴 방출 신인"]
+               " 연도  한국시리즈 우승  정규 전적  득점  타율   OPS   홈런   ERA  실책 | 1군타자 1군투수 2군타자 2군투수 1군나이 | 은퇴 방출 신인"]
         from .fmt import ljust
         for h in self.history:
             out.append(
-                f" {h['year']:>3}   {ljust(h['champion'], 16)} {h['record']:<9} {h['rpg']:>5.2f}  {h['avg']:.3f} {h['ops']:.3f} "
+                f" {h.get('season', h['year']):>4}  {ljust(h['champion'], 16)} {h['record']:<9} {h['rpg']:>5.2f}  {h['avg']:.3f} {h['ops']:.3f} "
                 f"{h['hr']:>5.2f} {h['era']:>5.2f} {h['errors']:>5.2f} | {h['bat']:>6.1f} {h['pit']:>7.1f} {h['farm_bat']:>7.1f} "
                 f"{h['farm_pit']:>7.1f} {h['age']:>7.1f} | {h['retired']:>4} {h['released']:>4} {h['rookies']:>4}")
         return "\n".join(out)

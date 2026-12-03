@@ -18,7 +18,7 @@ READY_TIRED = 0.1  # 선발은 지난 등판의 피로가 이 비율 아래로 �
 class FarmSquad(Team):
     """그날 2군 경기에 나서는 선수단. 회복은 Team.farm_day가 맡으므로 여기서는 소모만 계산한다."""
 
-    def start_game(self) -> None:
+    def start_game(self, rest: bool = True) -> None:
         self.order_idx = 0
         self.bench_today = list(self.bench)
         for b in self.lineup:

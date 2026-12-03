@@ -26,13 +26,17 @@ LEAGUE_SAVE = ROOT / "saves" / "league.json"
 def run_season(teams: int, games: int, seed: int | None, quiet: bool, save: bool) -> None:
     season = Season(load_teams(DATA, teams), games, seed=seed, farm_games=config.FARM_GAMES_PER_TEAM)
     print(f"참가 팀: {', '.join(t.name for t in season.teams)}")
-    print(f"일정: {len(season.days)}일, 총 {sum(len(d) for d in season.days)}경기"
+    print(f"일정: {season.year}년 {season.dates[0].month}월 {season.dates[0].day}일 개막, 경기일 {len(season.days)}일, 총 {sum(len(d) for d in season.days)}경기"
           f" (2군 팀당 {season.farm_games}경기)\n")
     while not season.is_over:
         day = season.day_idx + 1
         games_today = season.play_day()
         if not quiet:
             print(season.format_day(day, games_today))
+    post = season.play_postseason()
+    if not quiet:
+        print(f"\n■ {season.year} 포스트시즌")
+        print(post.format())
     report = season.format_report()
     print()
     print(report)
@@ -56,7 +60,7 @@ def run_league(years: int, teams: int, games: int, seed: int | None, new: bool, 
         year = league.year
         _, off = league.play_year(games, config.FARM_GAMES_PER_TEAM, keep_report=save)
         h = league.history[-1]
-        print(f"\n■ {year}년 시즌 — 우승 {h['champion']} ({h['record']}), 경기당 {h['rpg']}점, 타율 {h['avg']:.3f}, ERA {h['era']:.2f}")
+        print(f"\n■ {h['season']} 시즌({year}년째) — 우승 {h['champion']} (정규 1위 {h['first']} {h['first_record']}), 경기당 {h['rpg']}점, 타율 {h['avg']:.3f}, ERA {h['era']:.2f}")
         print(off.format())
         if save:
             out_dir = ROOT / "results"

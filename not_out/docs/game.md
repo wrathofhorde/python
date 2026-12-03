@@ -18,11 +18,11 @@
 ## 이닝과 승부
 
 - 정규 이닝은 9회다. 9회말에 홈 팀이 앞서 있으면 말 공격을 하지 않는다.
-- 동점이면 12회까지 연장하고, 그래도 동점이면 무승부다.
+- 동점이면 12회까지 연장하고, 그래도 동점이면 무승부다. 포스트시즌과 타이브레이커는 15회까지다 (`POSTSEASON_INNINGS`).
 - 9회 이후 말 공격에서 홈 팀이 앞서는 순간 경기가 끝난다 (끝내기).
 - 끝내기에서는 결승점까지만 득점을 인정한다. 홈런만 예외로 주자 전원의 득점을 인정한다.
 
-`REGULATION_INNINGS`, `MAX_INNINGS` — `engine/game.py`
+`REGULATION_INNINGS`, `MAX_INNINGS`, `POSTSEASON_INNINGS` — `engine/game.py`
 
 ## 타구별 처리
 

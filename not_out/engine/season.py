@@ -1,5 +1,6 @@
 """시즌: 일정 생성, 경기 진행, 순위·개인 기록 집계, 리포트 출력."""
 
+import datetime as dt
 import random
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -7,7 +8,8 @@ from dataclasses import dataclass, field
 from .fmt import ljust, rjust, width
 from . import roster
 from .farm import build_squad
-from .game import Game
+from .game import POSTSEASON_INNINGS, Game
+from .postseason import Postseason, date_label, play_postseason
 from .player import Batter, Pitcher
 from .stats import BattingLine, PitchingLine
 from .team import KEY_FIELDING, KEY_POSITIONS, MANAGER_STYLES, Team
@@ -17,10 +19,23 @@ QUALIFY_IP_PER_GAME = 1.0  # 규정이닝: 팀 경기 수 × 1.0
 FARM_GAMES_PER_TEAM = 117  # 2군 팀당 경기 수 기본값 (실제 퓨처스리그는 2026년 팀당 121경기)
 FARM_QUALIFY_PA_PER_GAME = 2.7  # 퓨처스리그 규정타석: 팀 경기 수 × 2.7
 FARM_QUALIFY_IP_PER_GAME = 0.8  # 퓨처스리그 규정이닝: 팀 경기 수 × 0.8
-# 우천 취소: 1군 경기마다 이 확률로 비가 와서 취소되고, 정규 일정이 끝난 뒤 예비일에 다시 치른다
-RAIN_RATE = 0.025
-RAIN_MONSOON = 0.09  # 장마철 (시즌 45~62% 지점)
-RAIN_MONSOON_SPAN = (0.45, 0.62)
+FIRST_SEASON = 2027  # 1년째 시즌의 연도. 시즌은 그해 3월 마지막 토요일에 개막한다
+ALL_STAR_AFTER = (7, 14)  # 이 날짜 뒤 첫 화요일부터 한 주(화~일)는 올스타 휴식
+# 우천 취소: 구장마다 하루 한 번, 그달의 확률로 비가 와서 그 구장의 경기가 모두 취소된다
+RAIN_BY_MONTH = {3: 0.03, 4: 0.04, 5: 0.04, 6: 0.06, 7: 0.11, 8: 0.07, 9: 0.05, 10: 0.03, 11: 0.03}
+
+
+def opening_day(year: int) -> dt.date:
+    """3월 마지막 토요일."""
+    d = dt.date(year, 3, 31)
+    while d.weekday() != 5:
+        d -= dt.timedelta(days=1)
+    return d
+
+
+def next_game_date(d: dt.date) -> dt.date:
+    """d가 월요일(휴무)이면 화요일로."""
+    return d + dt.timedelta(days=1) if d.weekday() == 0 else d
 
 
 def farm_games_for(n_teams: int, games_per_team: int, target: int = FARM_GAMES_PER_TEAM) -> int:
@@ -66,11 +81,19 @@ def make_schedule(teams: list[Team], games_per_team: int) -> list[list[tuple[Tea
     홈·원정 절반씩 만난다. KBO 설정(10팀, 144경기)이면 상대별 16차전 = 홈 3·3·2연전 + 원정 3·3·2연전.
     그 외 설정은 시리즈 없이 매일 상대가 바뀌는 일정으로 대신한다.
     """
+    plan = _series_plan(teams, games_per_team)
+    if plan is None:
+        return _daily_schedule(teams, games_per_team)
+    return [list(pairs) for length, pairs in plan for _ in range(length)]
+
+
+def _series_plan(teams: list[Team], games_per_team: int) -> list[tuple[int, list[tuple[Team, Team]]]] | None:
+    """(시리즈 길이, 그 시리즈의 대진) 목록. 시리즈로 나눌 수 없는 설정이면 None."""
     n = len(teams)
     if n < 2:
         raise ValueError("팀이 2개 이상이어야 합니다.")
     if n % 2 or games_per_team % (n - 1):
-        return _daily_schedule(teams, games_per_team)
+        return None
     per_opponent = games_per_team // (n - 1)
     if per_opponent % 2 == 0:
         # 홈과 원정에서 같은 길이의 시리즈를 한 번씩
@@ -78,12 +101,43 @@ def make_schedule(teams: list[Team], games_per_team: int) -> list[list[tuple[Tea
     else:
         cycles = _series_lengths(per_opponent)
     rounds = _round_robin(teams)
-    days: list[list[tuple[Team, Team]]] = []
+    plan = []
     for c, length in enumerate(cycles):
         for pairs in rounds:
-            series = [(home, away) for away, home in pairs] if c % 2 else list(pairs)
-            days.extend(list(series) for _ in range(length))
-    return days
+            plan.append((length, [(home, away) for away, home in pairs] if c % 2 else list(pairs)))
+    return plan
+
+
+def make_calendar(teams: list[Team], games_per_team: int, year: int) -> tuple[list[dt.date], list[list[tuple[Team, Team]]]]:
+    """날짜가 붙은 정규시즌 일정: (경기일 목록, 날짜별 대진).
+
+    3월 마지막 토요일에 2연전으로 개막하고, 월요일은 쉰다. 3연전은 화~목·금~일, 2연전은 화·수, 목·금, 토·일.
+    시리즈는 월요일을 넘기지 않는다. 2연전은 개막 한 번과 시즌 막바지에 몰아 둔다 (KBO처럼).
+    7월 중순에 한 주 올스타 휴식이 있다.
+    """
+    plan = _series_plan(teams, games_per_team)
+    if plan is None:
+        plan = [(1, day) for day in _daily_schedule(teams, games_per_team)]
+    else:
+        twos = [r for r in plan if r[0] == 2]
+        plan = twos[:1] + [r for r in plan if r[0] != 2] + twos[1:]
+    day = opening_day(year)
+    all_star = dt.date(year, *ALL_STAR_AFTER)
+    rested = False
+    dates: list[dt.date] = []
+    days: list[list[tuple[Team, Team]]] = []
+    for length, pairs in plan:
+        day = next_game_date(day)
+        if dates and day.weekday() + length - 1 > 6:  # 월요일을 넘기면 다음 화요일부터
+            day += dt.timedelta(days=(8 - day.weekday()) % 7)
+        if not rested and day > all_star and day.weekday() == 1:
+            day += dt.timedelta(days=7)
+            rested = True
+        for _ in range(length):
+            dates.append(day)
+            days.append(list(pairs))
+            day += dt.timedelta(days=1)
+    return dates, days
 
 
 def _daily_schedule(teams: list[Team], games_per_team: int) -> list[list[tuple[Team, Team]]]:
@@ -175,15 +229,21 @@ class GameResult:
 
 class Season:
     def __init__(self, teams: list[Team], games_per_team: int, seed: int | None = None,
-                 farm_games: int | None = None):
+                 farm_games: int | None = None, year: int = FIRST_SEASON):
         self.teams = teams
         self.games_per_team = games_per_team
         self.rng = random.Random(seed)
-        self.days = make_schedule(teams, games_per_team)
-        self.regular_days = len(self.days)  # 정규 일정 일수 (뒤에 붙는 예비일 제외)
+        self.year = year
+        self.dates, self.days = make_calendar(teams, games_per_team, year)
+        self.regular_days = len(self.days)  # 정규 일정 경기일 수 (뒤에 붙는 잔여 경기일 제외)
         self.rain_rng = random.Random(None if seed is None else f"rain-{seed}")
-        self.rainouts: list[tuple[Team, Team]] = []  # 비로 취소돼 아직 다시 치르지 않은 경기
-        self.rain_log: dict[int, list[tuple[Team, Team]]] = {}  # 날짜(0부터)별 취소된 경기
+        self.leftovers: list[tuple[Team, Team]] = []  # 비로 취소돼 잔여 경기로 넘긴 경기
+        self.rain_log: dict[int, list[tuple[Team, Team]]] = {}  # 경기일(0부터)별 취소된 경기
+        self.makeups: dict[int, list[tuple[Team, Team]]] = {}  # 경기일별 더블헤더 1차전으로 붙인 경기
+        self.h2h: Counter[tuple[Team, Team]] = Counter()  # (이긴 팀, 진 팀) 승수
+        self.final_order: list[Team] = []  # 타이브레이커까지 끝난 최종 순위
+        self.tiebreaks: list[str] = []
+        self.postseason: Postseason | None = None
         self.events: Counter[str] = Counter()  # 폭투·견제사·주루사·판독·우천 취소 같은 횟수
         # 2군 리그: 1군과 같은 구단끼리, 1군 일정 기간에 고르게 나눠 치른다 (경기 없는 날이 섞인다)
         self.farm_games = farm_games_for(len(teams), games_per_team,
@@ -254,57 +314,113 @@ class Season:
         return self.day_idx >= len(self.days)
 
     def play_day(self) -> list[Game]:
-        """하루치 경기를 모두 진행하고 그 경기들을 돌려준다."""
+        """경기일 하루치 경기를 모두 진행하고 그 경기들을 돌려준다. 앞 경기일과의 사이(월요일·올스타 휴식)는 쉰다."""
         games = []
+        if self.day_idx:
+            for _ in range((self.dates[self.day_idx] - self.dates[self.day_idx - 1]).days - 1):
+                for t in self.teams:
+                    t.off_day()
         for t in self.teams:
             t.farm_day()
             self.moves.extend(roster.manage(t, self.day_idx, self))
         self._play_farm_day()
-        playing = {t for pair in self.days[self.day_idx] for t in pair}
+        today = self.days[self.day_idx]
+        playing = {t for pair in today for t in pair}
         for t in self.teams:
             if t not in playing:
                 t.rest_day()  # 경기가 없는 팀도 하루치 회복
-        rain = self._rain_rate()
-        for away, home in self.days[self.day_idx]:
+        rate = RAIN_BY_MONTH.get(self.dates[self.day_idx].month, 0.03)
+        rained = {home for _, home in today if self.rain_rng.random() < rate}  # 구장별로 한 번
+        seen: Counter[tuple[Team, Team]] = Counter()
+        for away, home in today:
+            seen[away, home] += 1
+            second = seen[away, home] == 2  # 더블헤더 2차전
             away.travel_to(home)
             home.travel_to(home)
-            if self.rain_rng.random() < rain:
-                self.rainouts.append((away, home))
+            if home in rained:
                 self.rain_log.setdefault(self.day_idx, []).append((away, home))
                 self.events["우천 취소"] += 1
-                away.rest_day()
-                home.rest_day()
+                if not second:
+                    away.rest_day()
+                    home.rest_day()
+                self._postpone(away, home, double=today.count((away, home)) > 1)
                 continue
-            g = Game(away, home, seed=self.rng.randrange(2**31))
+            g = Game(away, home, seed=self.rng.randrange(2**31), doubleheader=second)
             g.play_all()
             self._record(g)
             games.append(g)
         self.day_idx += 1
-        if self.day_idx == len(self.days) and self.rainouts:
-            self._add_makeup_days()
+        if self.day_idx == len(self.days) and self.leftovers:
+            self._add_leftover_days()
         if self.day_idx == self.regular_days // 2:
             self.energy_mid = {x: x.energy for x in self.player_team}
         return games
 
-    def _rain_rate(self) -> float:
-        """오늘 1군 경기가 비로 취소될 확률. 예비일에는 비가 와도 치른다(돔·일정 조정으로 본다)."""
-        if self.day_idx >= self.regular_days:
-            return 0.0
-        at = self.day_idx / self.regular_days
-        lo, hi = RAIN_MONSOON_SPAN
-        return RAIN_MONSOON if lo <= at < hi else RAIN_RATE
+    def _postpone(self, away: Team, home: Team, double: bool) -> None:
+        """비로 취소된 경기: 다음날 같은 대진이 있으면 더블헤더로 붙이고, 아니면(다음날도 취소된 더블헤더 포함) 잔여 경기로."""
+        i = self.day_idx + 1
+        nxt = self.days[i] if i < len(self.days) else []
+        next_day = i < len(self.days) and (self.dates[i] - self.dates[self.day_idx]).days == 1
+        if not double and next_day and nxt.count((away, home)) == 1:
+            nxt.insert(nxt.index((away, home)), (away, home))
+            self.makeups.setdefault(i, []).append((away, home))
+            self.events["더블헤더"] += 1
+        else:
+            self.leftovers.append((away, home))
+            self.events["잔여 경기"] += 1
 
-    def _add_makeup_days(self) -> None:
-        """취소된 경기를 예비일에 몰아 편성한다. 한 팀은 하루 한 경기."""
-        while self.rainouts:
-            day, busy = [], set()
-            for pair in list(self.rainouts):
+    def _add_leftover_days(self) -> None:
+        """잔여 경기를 마지막 경기일 다음부터 편성한다. 한 팀은 하루 한 경기, 월요일은 쉰다."""
+        day = self.dates[-1] + dt.timedelta(days=1)
+        while self.leftovers:
+            day = next_game_date(day)
+            today, busy = [], set()
+            for pair in list(self.leftovers):
                 if busy.isdisjoint(pair):
-                    day.append(pair)
+                    today.append(pair)
                     busy.update(pair)
-                    self.rainouts.remove(pair)
-            self.days.append(day)
-            self.events["예비일"] += 1
+                    self.leftovers.remove(pair)
+            self.dates.append(day)
+            self.days.append(today)
+            day += dt.timedelta(days=1)
+
+    def play_postseason(self) -> Postseason:
+        """정규시즌이 끝난 뒤: 1위·5위 동률이면 타이브레이커, 그다음 포스트시즌."""
+        if self.postseason is None:
+            self._tiebreakers()
+            rng = random.Random(self.rng.randrange(2**31))
+            start = self.dates[-1] + dt.timedelta(days=3 if self.tiebreaks else 2)
+            self.postseason = play_postseason(self.final_order, start, rng)
+        return self.postseason
+
+    def _tiebreakers(self) -> None:
+        """KBO처럼 1위와 5위(포스트시즌 마지막 자리)에서 승률이 같으면 단판 타이브레이커로 가린다.
+        상대 전적이 앞선 팀의 홈에서 치르고, 기록은 정규시즌에 넣지 않는다. 비기면 상대 전적이 앞선 팀이 이긴다."""
+        order = [s.team for s in self.ranked()]
+        st = self.standings
+        for i in (0, 4):
+            if i + 1 >= len(order) or st[order[i]].pct != st[order[i + 1]].pct:
+                continue
+            home, away = order[i], order[i + 1]
+            day = self.dates[-1] + dt.timedelta(days=1)
+            for t in (away, home):
+                t.rest_day()
+            away.travel_to(home)
+            home.travel_to(home)
+            g = Game(away, home, seed=self.rng.randrange(2**31), max_innings=POSTSEASON_INNINGS)
+            g.play_all()
+            a, h = g.score
+            if g.winner is away:
+                order[i], order[i + 1] = away, home
+            what = "1위" if i == 0 else f"{i + 1}위"
+            self.tiebreaks.append(f"{date_label(day)} {what} 타이브레이커: {away.short} {a} : {h} {home.short}"
+                                  f" → {(g.winner or home).name} {what}")
+        self.final_order = order
+
+    def play_all(self) -> None:
+        while not self.is_over:
+            self.play_day()
+        self.play_postseason()
 
     def _play_farm_day(self) -> None:
         """오늘 몫의 2군 경기. 2군 일정을 1군 일정 기간에 고르게 편다."""
@@ -350,10 +466,6 @@ class Season:
             pit.add(l)
         return bat, pit
 
-    def play_all(self) -> None:
-        while not self.is_over:
-            self.play_day()
-
     def _record(self, g: Game) -> None:
         a, h = g.score
         walk_off = "끝내기" in g.result_text
@@ -366,6 +478,8 @@ class Season:
             self.travel_runs[0] += mine
             self.travel_runs[1] += theirs
             self.travel_runs[2] += 1
+        if a != h:
+            self.h2h[(g.away, g.home) if a > h else (g.home, g.away)] += 1
         for team, rs, ra in ((g.away, a, h), (g.home, h, a)):
             s = self.standings[team]
             s.rs += rs
@@ -428,7 +542,20 @@ class Season:
     # ---------- 조회 ----------
 
     def ranked(self, standings: dict[Team, Standing] | None = None) -> list[Standing]:
-        return sorted((standings or self.standings).values(), key=lambda s: (s.pct, s.w, s.rs - s.ra), reverse=True)
+        """순위. 1군은 KBO 방식: 승률 → 동률 팀끼리 상대 전적 → 다득점. 타이브레이커를 치렀으면 그 결과."""
+        if standings is not None:  # 2군
+            return sorted(standings.values(), key=lambda s: (s.pct, s.w, s.rs - s.ra), reverse=True)
+        if self.final_order:
+            return [self.standings[t] for t in self.final_order]
+        by_pct: dict[float, list[Standing]] = defaultdict(list)
+        for s in self.standings.values():
+            by_pct[s.pct].append(s)
+        out = []
+        for pct in sorted(by_pct, reverse=True):
+            group = by_pct[pct]
+            mates = [s.team for s in group]
+            out += sorted(group, key=lambda s: (sum(self.h2h[s.team, o] for o in mates), s.rs), reverse=True)
+        return out
 
     def games_behind(self, s: Standing, leader: Standing) -> float:
         return ((leader.w - s.w) + (s.l - leader.l)) / 2
@@ -452,10 +579,15 @@ class Season:
 
     def format_day(self, day: int, games: list[Game]) -> str:
         w = max(width(t.short) for t in self.teams)
-        out = [f"{day}일차" + (" (예비일)" if day > self.regular_days else "")]
+        out = [f"{date_label(self.dates[day - 1])}" + (" — 잔여 경기" if day > self.regular_days else "")]
+        dh = self.makeups.get(day - 1, [])
+        seen: Counter[tuple[Team, Team]] = Counter()
         for g in games:
             a, h = g.score
             note = []
+            if (g.away, g.home) in dh:
+                seen[g.away, g.home] += 1
+                note.append(f"더블헤더 {seen[g.away, g.home]}차전")
             if g.inning > 9:
                 note.append(f"연장 {g.inning}회")
             if "끝내기" in g.result_text:
@@ -559,7 +691,10 @@ class Season:
             f"  수비 시프트        팀당 경기당 {e['시프트'] / tg:.2f}타석 (안타→아웃 {e['시프트 아웃']}, 땅볼→안타 {e['시프트 안타']})",
             f"  비디오 판독        경기당 {e['판독'] / max(1, n):.2f}회, 번복 {e['번복'] / max(1, e['판독']):.0%}"
             f"  (판독하지 않아 그대로 간 오심 {e['오심']}회)",
-            f"  우천 취소          {e['우천 취소']}경기 → 예비일 {e['예비일']}일에 다시 편성",
+            f"  우천 취소          {e['우천 취소']}경기 → 다음날 더블헤더 {e['더블헤더']}경기, 잔여 경기 {e['잔여 경기']}경기"
+            f" (잔여 경기일 {len(self.days) - self.regular_days}일)",
+            f"  일정               {date_label(self.dates[0])} 개막 ~ {date_label(self.dates[-1])} 정규시즌 끝"
+            f" (정규 일정 마지막 날 {date_label(self.dates[self.regular_days - 1])})",
         ]
 
     def _group_row(self, kind: str) -> str:
@@ -910,7 +1045,7 @@ class Season:
         bar = "=" * 64
         return "\n".join([
             bar,
-            f" 낫아웃 리그 시즌 결과 — {n}개 팀, 팀당 {self.games_per_team}경기",
+            f" 낫아웃 리그 {self.year} 시즌 결과 — {n}개 팀, 팀당 {self.games_per_team}경기",
             bar,
             "",
             "■ 선수단 구성 (KBO 1군 엔트리 기준)",
@@ -918,6 +1053,10 @@ class Season:
             "",
             "■ 최종 순위",
             self.format_standings(),
+            *self.tiebreaks,
+            "",
+            f"■ {self.year} 포스트시즌",
+            self.postseason.format() if self.postseason else "  아직 치르지 않음",
             "",
             "■ 팀 기록",
             self.format_team_stats(),
