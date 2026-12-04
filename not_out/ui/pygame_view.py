@@ -26,6 +26,7 @@ from engine import Game, load_teams
 from engine.awards import batting_awards, honor_awards, pitching_awards
 from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
 from engine.postseason import ROUNDS, date_label
+from engine.season import RAIN_LAST_HALF
 from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
 
 W, H = 390, 844  # iPhone 14 정도의 논리 해상도
@@ -37,6 +38,8 @@ RESULT_MS = 1200  # 결과를 그라운드에 띄워 두는 시간
 BASE_MS = 420  # 주자가 한 베이스를 가는 시간
 MOVE_HOLD_MS = 900  # 타석 전 일(도루·견제사·폭투) 결과를 띄워 두는 시간
 RUN_HOLD_MS = 350  # 주자가 다 들어간 뒤 잠깐 멈춤
+RAIN_HOLD_MS = 2600  # 비로 경기가 멈춘 뒤 기록표로 넘어가기 전에 그라운드의 비를 보여 주는 시간
+RAIN_STREAKS = {False: 45, True: 150}  # 빗줄기 수 (가랑비, 굵은 비)
 OUT_REACH = 0.8  # 아웃된 주자는 다음 베이스 앞 이만큼에서 멈춘다 (베이스 하나 = 1)
 THROW_MS = 260  # 내야 송구 하나 (땅볼을 잡아 베이스로, 병살은 두 번)
 DRAG_SLOP = 8  # 이보다 적게 움직이면 끌기가 아니라 탭
@@ -105,6 +108,7 @@ FALLBACK_FONTS = {"regular": "GothicA1-Medium.ttf", "medium": "GothicA1-Medium.t
 # 애플 SD 고딕 Neo는 한 파일(.ttc)에 굵기가 여러 개 들어 있어 번호로 고른다
 SD_GOTHIC = "/System/Library/Fonts/AppleSDGothicNeo.ttc"
 SD_WEIGHTS = {"regular": 0, "medium": 2, "semibold": 4, "bold": 6}
+SYMBOLS = "/System/Library/Fonts/Apple Symbols.ttf"  # 위 글꼴 어디에도 없는 기호(☂)
 
 
 def _face(path: str, size: int, index: int = 0) -> freetype.Font:
@@ -173,6 +177,7 @@ def _font(size: int, weight: str = "regular"):
         fallbacks = [(str(FONT_DIR / FALLBACK_FONTS[weight]), 0)]
         if Path(SD_GOTHIC).exists():
             fallbacks.append((SD_GOTHIC, SD_WEIGHTS[weight]))
+        fallbacks.append((SYMBOLS, 0))
         return _FaceFont(main, size, 0, [(p, i) for p, i in fallbacks if Path(p).exists()])
     if Path(SD_GOTHIC).exists():
         return _FaceFont(SD_GOTHIC, size, SD_WEIGHTS[weight])
@@ -211,11 +216,13 @@ def _entry_color(entry: str) -> tuple[int, int, int]:
 
 
 class GameView:
-    def __init__(self, data_path: Path, seed: int | None, star=None, season=None, league=None):
+    def __init__(self, data_path: Path, seed: int | None, star=None, season=None, league=None, rain: bool = False):
         """star: 올스타전(engine.allstar.AllStar). 있으면 선발 결과 화면부터 보여 주고, 경기 시작을 누르면 올스타전을 치른다.
         season: 정규시즌을 마친 engine.season.Season. 있으면 시상식 화면부터 보여 주고 포스트시즌으로 넘어간다.
-        league: season을 만든 engine.league.League. 있으면 포스트시즌 뒤 오프시즌 → 다음 시즌으로 이어 간다."""
+        league: season을 만든 engine.league.League. 있으면 포스트시즌 뒤 오프시즌 → 다음 시즌으로 이어 간다.
+        rain: 보통 경기(새 경기)마다 야외 구장이면 경기 중에 비가 와서 멈춘다 (멈추는 시점은 무작위)."""
         self.data_path = data_path
+        self.rain = rain
         self.seed = seed
         self.star = star
         self.season = None
@@ -265,8 +272,9 @@ class GameView:
             self.first_home = rng.randrange(len(teams))
         home = teams[(self.first_home + self.game_no) % len(teams)]
         away = rng.choice([t for t in teams if t is not home])
+        rain_after = rng.randint(1, RAIN_LAST_HALF) if self.rain and not home.park.dome else None
         self.game_no += 1
-        self._set_game(Game(away, home, seed=self.seed, record_plays=True))
+        self._set_game(Game(away, home, seed=self.seed, record_plays=True, rain_after=rain_after))
         self.seed = None if self.seed is None else self.seed + 1
 
     def _open_season(self, season) -> None:
@@ -297,6 +305,7 @@ class GameView:
         self._lines_cache: list[tuple[str, str, tuple[int, int, int], bool]] = []
         self._cache_key = (-1, -1)
         self.anim: dict | None = None  # 지금 보여 주는 타석 연출
+        self.rain_from: int | None = None  # 비로 경기가 멈춘 장면을 보여 주기 시작한 때
         self.now = getattr(self, "now", 0)
 
     def step(self, animate: bool = True) -> None:
@@ -627,13 +636,53 @@ class GameView:
         s.fill(BG)
         self._draw_top(s)
         self._draw_linescore(s)
-        if self.sc.is_over:
+        if self.sc.is_over and not self._rain_hold():
             self._draw_box(s)  # 경기가 끝나면 점수판 아래를 선수별 기록으로
         else:
             self._draw_field(s)
+            self._draw_rain(s)
             self._draw_cards(s)
             self._draw_feed(s, self.feed_rect)
         self._draw_buttons(s)
+
+    # ---------- 비 ----------
+
+    def _rain_hold(self) -> bool:
+        """비로 멈춘 직후 그라운드에 비를 보여 주는 중인지."""
+        return self.rain_from is not None and self.now - self.rain_from < RAIN_HOLD_MS
+
+    def _rain_level(self) -> int:
+        """0 맑음, 1 가랑비(멈추기 한 이닝 전부터), 2 굵은 비(멈춘 뒤)."""
+        g = self.game
+        if g.called and g.is_over and self.anim is None:
+            return 2
+        if g.rain_after is None or g.is_over:
+            return 0
+        half = (g.inning - 1) * 2 + (0 if g.top else 1)  # 지금 반 이닝 (0부터)
+        return 1 if half >= g.rain_after - 2 else 0
+
+    def _draw_rain(self, s: pygame.Surface) -> None:
+        level = self._rain_level()
+        if not level:
+            return
+        area = FIELD_AREA
+        heavy = level == 2
+        layer = pygame.Surface(area.size, pygame.SRCALPHA)
+        if heavy:
+            layer.fill((10, 16, 28, 90))  # 하늘이 어두워진다
+        n, w, h = RAIN_STREAKS[heavy], area.width, area.height
+        speed = 0.9 if heavy else 0.6  # 1ms에 내려오는 픽셀
+        length = 14 if heavy else 9
+        for i in range(n):
+            x0 = (i * 97 + (i * i) % 53) % (w + 40) - 20
+            y = (i * 61 + self.now * speed) % (h + length) - length
+            x = x0 - y * 0.25  # 바람에 비스듬히
+            pygame.draw.aaline(layer, (190, 210, 235, 150 if heavy else 110), (x, y), (x - length * 0.25, y + length))
+        s.blit(layer, area.topleft)
+        if heavy:
+            g = self.game
+            text = "☂ 서스펜디드 · 나중에 이어서" if g.suspended else f"☂ {g.called}"
+            self._banner_text(s, text, TEXT, (52, 84, 128))
 
     def _draw_top(self, s: pygame.Surface) -> None:
         g = self.sc
@@ -641,7 +690,8 @@ class GameView:
         s.blit(title, (16, 12))
         sub = self.f_tiny.render(self._top_sub(), True, DIM)
         s.blit(sub, (16 + title.get_width() + 8, 20))
-        label = "경기 종료" if g.is_over else f"{g.label} · {g.batting.short} 공격"
+        label = (("경기 중단" if self.game.suspended else "경기 종료") if g.is_over
+                 else f"{g.label} · {g.batting.short} 공격")
         chip = self.f_mid_b.render(label, True, BG)
         r = chip.get_rect()
         r.inflate_ip(20, 8)
@@ -691,8 +741,8 @@ class GameView:
             for i in range(n):
                 if i < len(st.line):
                     txt, color = str(st.line[i]), (ACCENT if st.line[i] else TEXT)
-                elif row == 1 and g.is_over and i == len(st.line) and i < n:
-                    txt, color = "X", DIM  # 9회말 공격 없이 끝남
+                elif row == 1 and g.is_over and i == len(st.line) and i < n and not self.game.called:
+                    txt, color = "X", DIM  # 9회말 공격 없이 끝남 (비로 멈춘 경기는 빈칸)
                 else:
                     continue
                 center_text(txt, self.f_mid, color, inn_x + i * inn_w, y + 1, inn_w)
@@ -1160,8 +1210,9 @@ class GameView:
         self.box_rect = area
         pygame.draw.rect(s, PANEL, area, border_radius=12)
 
-        # 결과와 승·패·세
-        t = self.f_big.render(g.result_text, True, ACCENT)
+        # 결과와 승·패·세 (서스펜디드·강우 콜드처럼 길면 글씨를 줄인다)
+        font = next((f for f in (self.f_big, self.f_mid_b) if f.size(g.result_text)[0] <= area.width - 24), self.f_tiny)
+        t = font.render(g.result_text, True, ACCENT)
         s.blit(t, (area.centerx - t.get_width() // 2, area.y + 12))
         dec = "   ".join(f"{lab} {p.name}" for lab, p in (("승", g.winning_pitcher), ("패", g.losing_pitcher),
                                                          ("세", g.save_pitcher)) if p is not None)
@@ -1313,8 +1364,8 @@ class GameView:
     def _draw_buttons(self, s: pygame.Surface) -> None:
         over = self.sc.is_over
         for rect, label, color in (
-            (self.btn_next, ("명단 보기" if self.star else "포스트시즌" if self.season else "새 경기") if over
-             else "다음 타석", BTN),
+            (self.btn_next, ("이어서 보기" if self.game.suspended else "명단 보기" if self.star
+                             else "포스트시즌" if self.season else "새 경기") if over else "다음 타석", BTN),
             (self.btn_inning, "이닝 끝", BTN_ALT),
             (self.btn_auto, "정지" if self.auto else "자동", OUT_ON if self.auto else BTN_ALT),
         ):
@@ -1828,19 +1879,27 @@ class GameView:
         return True
 
     def _box_open(self) -> bool:
-        return self.game.is_over and self.anim is None
+        return self.game.is_over and self.anim is None and not self._rain_hold()
 
     def _press_next(self) -> None:
         if self.anim is not None:
             self.finish_anim()  # 연출 건너뛰기
+        elif self._rain_hold():
+            self.rain_from = -RAIN_HOLD_MS  # 비 장면 건너뛰기
         elif self.game.is_over:
             self._after_game()
         else:
             self.step()
 
     def _after_game(self) -> None:
-        """경기 뒤 다음 버튼: 보통은 새 경기, 올스타전이면 선발 결과 화면(결과·MVP)으로, 포스트시즌이면 시즌 끝 화면으로."""
-        if self.season is not None:
+        """경기 뒤 다음 버튼: 보통은 새 경기, 올스타전이면 선발 결과 화면(결과·MVP)으로, 포스트시즌이면 시즌 끝 화면으로.
+        서스펜디드로 멈춘 경기면 멈춘 자리부터 이어서 치른다 (화면에서는 바로 다음 날)."""
+        if self.game.suspended:
+            self.game.resume()
+            self.rain_from = None
+            self.box_tab = self.box_scroll = self.scroll = 0
+            self.step()  # 재개 안내와 첫 타석
+        elif self.season is not None:
             self._back_to_hall()
         elif self.star is None:
             self.new_game()
@@ -1861,13 +1920,15 @@ class GameView:
             self.step()
         if self.game.is_over and self.anim is None:
             self.auto = False
+            if self.game.called and self.rain_from is None:
+                self.rain_from = now
 
 
 def _star_pos(pos: str) -> str:
     return {"SP": "선발", "RP": "중간", "CL": "마무리"}.get(pos, POS_SHORT.get(pos, pos))
 
 
-def run_gui(data_path: Path, seed: int | None = None, star=None, season=None, league=None) -> None:
+def run_gui(data_path: Path, seed: int | None = None, star=None, season=None, league=None, rain: bool = False) -> None:
     """star: 올스타전(engine.allstar.AllStar)을 주면 선발 결과 화면부터 시작한다.
     season: 정규시즌을 마친 시즌을 주면 시상식 화면부터 시작해 포스트시즌으로 넘어간다.
     league: 그 시즌을 만든 리그. 주면 포스트시즌 뒤 오프시즌 → 다음 시즌으로 이어 간다."""
@@ -1875,7 +1936,7 @@ def run_gui(data_path: Path, seed: int | None = None, star=None, season=None, le
     pygame.display.set_caption("낫아웃")
     screen = pygame.display.set_mode((W, H))
     clock = pygame.time.Clock()
-    view = GameView(data_path, seed, star, season, league)
+    view = GameView(data_path, seed, star, season, league, rain)
     running = True
     while running:
         for ev in pygame.event.get():

@@ -10,6 +10,7 @@
     uv run main.py --sim 1000    # 1000경기 돌려서 밸런스 통계
     uv run main.py --gui         # 세로형 pygame 화면
     uv run main.py --gui --allstar   # 전반기를 진행한 뒤 올스타전 (선발 결과 → 경기 → MVP)
+    uv run main.py --gui --rain      # 보통 경기마다 야외 구장이면 경기 중 비 (강우 콜드·서스펜디드 연출)
     uv run main.py --gui --season    # 정규시즌 → 시상식(부문별 1~10위)·순위 → 포스트시즌을 한 경기씩 → 오프시즌 → 다음 시즌 (저장 안 함)
 """
 
@@ -155,6 +156,7 @@ def main() -> None:
     p.add_argument("--season", action="store_true", help="시즌 진행 (--gui와 함께 쓰면 시즌 끝 시상식·포스트시즌 화면)")
     p.add_argument("--teams", type=int, default=config.NUM_TEAMS, help=f"시즌 팀 수 (기본 {config.NUM_TEAMS})")
     p.add_argument("--games", type=int, default=config.GAMES_PER_TEAM, help=f"팀당 경기 수 (기본 {config.GAMES_PER_TEAM})")
+    p.add_argument("--rain", action="store_true", help="--gui 보통 경기에서 야외 구장이면 경기 중에 비가 온다")
     p.add_argument("--quiet", action="store_true", help="시즌 일자별 결과 생략")
     p.add_argument("--save", action="store_true", help="시즌 리포트를 results/에 저장")
     p.add_argument("--league", action="store_true", help="여러 해 연속 진행 (시즌 → 오프시즌), saves/league.json에 저장")
@@ -183,7 +185,7 @@ def main() -> None:
                             farm_games=config.FARM_GAMES_PER_TEAM, auto_all_star=False)
             print("전반기를 진행하는 중...")
             star = season.play_until_all_star()
-        run_gui(DATA, args.seed, star, season, league)
+        run_gui(DATA, args.seed, star, season, league, args.rain)
     else:
         run_text(args.seed)
 

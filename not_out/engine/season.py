@@ -254,6 +254,10 @@ class Season:
         self.makeups: dict[int, list[tuple[Team, Team]]] = {}  # 경기일별 더블헤더 1차전으로 붙인 경기
         self.park_lines: dict[Team, list[int]] = {t: [0, 0, 0] for t in teams}  # 홈 구장별 [경기, 득점, 홈런]
         self.called_log: dict[int, list[Game]] = {}  # 경기일별 비로 멈춘 경기 (강우 콜드·노게임)
+        self.suspend_log: dict[int, list[str]] = {}  # 경기일별 서스펜디드로 멈춘 경기 ("호크스 2:1 웨일즈 4회말")
+        # 이어서 치를 서스펜디드 경기 (원정, 홈)별. 두 팀이 같은 구장에서 다음에 만날 때 먼저 이어서 치른다
+        self.suspended: dict[tuple[Team, Team], list[Game]] = {}
+        self.resumed_log: dict[int, list[Game]] = {}  # 경기일별 이어서 치른 서스펜디드 경기
         self.h2h: Counter[tuple[Team, Team]] = Counter()  # (이긴 팀, 진 팀) 승수
         self.final_order: list[Team] = []  # 타이브레이커까지 끝난 최종 순위
         self.tiebreaks: list[str] = []
@@ -364,9 +368,24 @@ class Season:
                     home.rest_day()
                 self._postpone(away, home, double=today.count((away, home)) > 1)
                 continue
-            g = Game(away, home, seed=self.rng.randrange(2**31), doubleheader=second,
-                     rain_after=self._rain_in_game(home, rate))
+            waiting = self.suspended.get((away, home))
+            if waiting:  # 멈췄던 경기를 이어서 치른다 (오늘의 이 자리를 쓴다)
+                g = waiting.pop(0)
+                rain = self._rain_in_game(home, rate)
+                g.resume(rain_after=None if rain is None else g.halves_done + rain, doubleheader=second)
+                self.resumed_log.setdefault(self.day_idx, []).append(g)
+            else:
+                g = Game(away, home, seed=self.rng.randrange(2**31), doubleheader=second,
+                         rain_after=self._rain_in_game(home, rate))
             g.play_all()
+            if g.suspended:  # 5회 전에 비로 멈췄다: 다음에 만날 때 그 자리부터 이어서 치른다
+                a, h = g.score
+                self.suspend_log.setdefault(self.day_idx, []).append(
+                    f"{away.short} {a}:{h} {home.short} {g.suspended_at[-1]}")
+                self.events["서스펜디드"] += 1
+                self.suspended.setdefault((away, home), []).append(g)
+                self._postpone(away, home, double=today.count((away, home)) > 1)
+                continue
             if g.no_game:  # 5회 전에 비로 멈췄다: 기록 없이 취소된 경기처럼 다시 잡는다
                 self.called_log.setdefault(self.day_idx, []).append(g)
                 self.events["노게임"] += 1
@@ -667,6 +686,8 @@ class Season:
                 note.append(f"연장 {g.inning}회")
             if "끝내기" in g.result_text:
                 note.append("끝내기")
+            if g.resumed:
+                note.append(f"서스펜디드 재개, {'·'.join(g.suspended_at)} 종료 후 멈춤")
             if g.called:
                 note.append(f"{g.called} {g.inning_label()}")
             if a == h:
@@ -676,6 +697,8 @@ class Season:
             out.append(f"  {rjust(g.away.short, w)} {a:>2} : {h:<2} {ljust(g.home.short, w)}{wp}{tail}")
         if day - 1 in self.rain_log:
             out.append("  우천 취소: " + ", ".join(f"{a.short}-{h.short}" for a, h in self.rain_log[day - 1]))
+        if day - 1 in self.suspend_log:
+            out.append("  서스펜디드(우천, 나중에 이어서): " + ", ".join(self.suspend_log[day - 1]))
         no_games = [g for g in self.called_log.get(day - 1, []) if g.no_game]
         if no_games:
             out.append("  노게임(우천): " + ", ".join(
@@ -772,7 +795,8 @@ class Season:
             f"  수비 시프트        팀당 경기당 {e['시프트'] / tg:.2f}타석 (안타→아웃 {e['시프트 아웃']}, 땅볼→안타 {e['시프트 안타']})",
             f"  비디오 판독        경기당 {e['판독'] / max(1, n):.2f}회, 번복 {e['번복'] / max(1, e['판독']):.0%}"
             f"  (판독하지 않아 그대로 간 오심 {e['오심']}회)",
-            f"  우천 취소          {e['우천 취소']}경기, 노게임 {e['노게임']}경기 → 다음날 더블헤더 {e['더블헤더']}경기,"
+            f"  우천 취소          {e['우천 취소']}경기, 서스펜디드 {e['서스펜디드']}경기, 노게임 {e['노게임']}경기"
+            f" → 다음날 더블헤더 {e['더블헤더']}경기,"
             f" 잔여 경기 {e['잔여 경기']}경기 (잔여 경기일 {len(self.days) - self.regular_days}일)",
             f"  강우 콜드          {e['강우 콜드']}경기 (돔 구장: "
             f"{', '.join(t.park.name for t in self.teams if t.park.dome) or '없음'})",

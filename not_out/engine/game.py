@@ -20,8 +20,9 @@ from .team import Team
 REGULATION_INNINGS = 9
 MAX_INNINGS = 12  # 정규시즌 연장 12회까지, 그래도 동점이면 무승부
 POSTSEASON_INNINGS = 15  # 포스트시즌·타이브레이커는 15회까지
-# 비로 멈춘 경기: 5회를 마쳤으면(5회초까지 마치고 홈 팀이 앞서도) 정식 경기(강우 콜드), 아니면 노게임
+# 비로 멈춘 경기: 5회를 마쳤으면(5회초까지 마치고 홈 팀이 앞서도) 정식 경기(강우 콜드), 아니면 서스펜디드
 RAIN_OFFICIAL_HALVES = 10
+SUSPEND_UNOFFICIAL = True  # 정식 경기가 되기 전에 멈추면 서스펜디드(나중에 이어서). False면 노게임(처음부터 다시)
 DROPPED_THIRD_STRIKE_RATE = 0.015  # 삼진 중 낫아웃(스트라이크 낫아웃) 발생 비율
 
 # ---- 투수 체력 ----
@@ -213,12 +214,17 @@ class Game:
         max_innings: 연장 상한 (포스트시즌 15). doubleheader: 같은 날 둘째 경기라 하루치 회복을 하지 않는다.
         exhibition: 올스타전. 투수는 1이닝씩 던지고, 중반에 벤치 선수가 모두 나온다.
         park: 경기하는 구장 (없으면 홈 팀 구장). rain_after: 이만큼 반 이닝을 마친 뒤 비가 쏟아져 경기가 멈춘다
-        (강우 콜드 또는 노게임). None이면 비가 오지 않는다."""
+        (강우 콜드, 서스펜디드 또는 노게임). None이면 비가 오지 않는다."""
         self.exhibition = exhibition
         self.park = park or home.park
         self.rain_after = rain_after
-        self.called = ""  # "강우 콜드" / "노게임": 비로 멈춘 경기
+        self.called = ""  # "강우 콜드" / "서스펜디드" / "노게임": 비로 멈춘 경기
         self.no_game = False  # 정식 경기가 되기 전에 멈춰 기록을 남기지 않는 경기
+        self.suspended = False  # 정식 경기가 되기 전에 멈춰, 나중에 그 자리부터 이어서 치를 경기
+        self.resumed = 0  # 서스펜디드 뒤 이어서 치른 횟수
+        self.suspended_at: list[str] = []  # 멈춘 시점 ("4회말")
+        self._snapshot: dict[Team, tuple] = {}  # 멈출 때 팀의 라인업·벤치·마운드·타순 위치
+        self._charged: dict[Pitcher, int] = {}  # 이미 피로(tired)·시즌 체력에 반영한 투구 수 (서스펜디드 전)
         self.away = away
         self.max_innings = max_innings
         self.home = home
@@ -553,7 +559,7 @@ class Game:
 
     def fatigue(self, p: Pitcher) -> float:
         """피로도. 1.0이면 그 투수의 체력을 다 쓴 상태."""
-        return (p.tired + self.pitching_lines[p].pitches) / p.capacity
+        return (p.tired + self.pitching_lines[p].pitches - self._charged.get(p, 0)) / p.capacity
 
     def _fatigue_penalty(self, p: Pitcher) -> float:
         """오늘 경기의 피로 + 시즌 체력 저하로 깎이는 구위·제구."""
@@ -1552,14 +1558,60 @@ class Game:
         return (self.inning - 1) * 2 + (1 if self.top else 2)
 
     def _call_for_rain(self) -> None:
-        """비로 경기를 멈춘다. 5회를 마쳤으면 그 점수로 끝나는 강우 콜드, 아니면 기록을 남기지 않는 노게임."""
+        """비로 경기를 멈춘다. 5회를 마쳤으면 그 점수로 끝나는 강우 콜드, 아니면 서스펜디드(또는 노게임)."""
         a, h = self.score
         done = self.halves_done
         official = done >= RAIN_OFFICIAL_HALVES or (done == RAIN_OFFICIAL_HALVES - 1 and h > a)
+        self._pending.append(f"  ☂ 빗줄기가 굵어져 경기가 중단됩니다 ({self.inning_label()} 종료)")
+        if not official and SUSPEND_UNOFFICIAL:
+            self._suspend()
+            return
         self.called = "강우 콜드" if official else "노게임"
         self.no_game = not official
-        self._pending.append(f"  ☂ 빗줄기가 굵어져 경기가 중단됩니다 ({self.inning_label()} 종료)")
         self._finish()
+
+    def _suspend(self) -> None:
+        """서스펜디드: 승패를 정하지 않고 멈춘다. 오늘 던진 공은 피로로 넘기고, 팀 상태는 이어서 치를 때 되돌린다."""
+        self.is_over = True
+        self.suspended = True
+        self.called = "서스펜디드"
+        self.suspended_at.append(self.inning_label())
+        self._charge_pitchers()
+        self._snapshot = {t: (list(t.lineup), list(t.bench_today), t.pitcher, t.order_idx) for t in (self.away, self.home)}
+        a, h = self.score
+        self.result_text = f"서스펜디드 {a}:{h} ({self.inning_label()} 종료 후 중단)"
+        self._pending.append(f"■ 경기 중단 — {self.result_text}")
+
+    def resume(self, rain_after: int | None = None, doubleheader: bool = False) -> None:
+        """서스펜디드 경기를 멈춘 자리(다음 반 이닝)부터 이어서 치를 준비를 한다. 그 뒤 play_next / play_all.
+        rain_after: 이어서 치르는 날 비가 다시 오면, 처음부터 센 반 이닝 수. doubleheader: 같은 날 둘째 경기."""
+        assert self.suspended
+        for t in (self.away, self.home):
+            t.resume_game(*self._snapshot[t], rest=not doubleheader)
+        self.is_over = False
+        self.suspended = False
+        self.called = ""
+        self.resumed += 1
+        self.rain_after = rain_after
+        self.result_text = ""
+        a, h = self.score
+        self._pending.append(f"■ 서스펜디드 경기 재개 — {self.suspended_at[-1]} 종료 시점, "
+                             f"{self.away.short} {a} : {h} {self.home.short}")
+        if self.top:
+            self.top = False
+        else:
+            self.top = True
+            self.inning += 1
+        self._start_half()
+
+    def _charge_pitchers(self) -> None:
+        """던진 공을 투수의 피로와 시즌 체력에 반영한다 (이미 반영한 만큼은 빼고)."""
+        for p, line in self.pitching_lines.items():
+            fresh = line.pitches - self._charged.get(p, 0)
+            p.tired += fresh  # 오늘 던진 만큼 피로가 다음 경기로 넘어간다
+            p.spend(fresh * (SP_ENERGY_PER_PITCH if line.gs else RP_ENERGY_PER_PITCH))
+            p.spot = False
+            self._charged[p] = line.pitches
 
     def _finish(self, walk_off: bool = False) -> None:
         self.is_over = True
@@ -1570,10 +1622,7 @@ class Game:
         for used in self.pitchers_used:
             if len(used) == 1 and not self.no_game:
                 self.pitching_lines[used[0]].cg = 1
-        for p, line in self.pitching_lines.items():
-            p.tired += line.pitches  # 오늘 던진 만큼 피로가 다음 경기로 넘어간다
-            p.spend(line.pitches * (SP_ENERGY_PER_PITCH if line.gs else RP_ENERGY_PER_PITCH))
-            p.spot = False
+        self._charge_pitchers()
         if a > h:
             self.result_text = f"{self.away.name} 승리 {a}:{h}"
         elif h > a:

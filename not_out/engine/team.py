@@ -377,6 +377,17 @@ class Team:
         self._set_lineup()
         self.pitcher = self._next_starter()
 
+    def resume_game(self, lineup: list[Batter], bench_today: list[Batter], pitcher: Pitcher, order_idx: int,
+                    rest: bool = True) -> None:
+        """서스펜디드 경기를 이어서 치른다: 하루치 회복만 하고 라인업·마운드·타순은 멈췄던 그대로 둔다.
+        그사이 2군으로 내려간 벤치 선수는 쓰지 않는다."""
+        if rest:
+            self.rest_day(TRAVEL_RECOVERY if self.traveled_today else 1.0)
+        self.lineup = list(lineup)
+        self.bench_today = [b for b in bench_today if b in self.bench]
+        self.pitcher = pitcher
+        self.order_idx = order_idx
+
     def _next_starter(self) -> Pitcher:
         """등판 순서대로 준비된 선발을 고른다.
 
