@@ -8,6 +8,7 @@ import math
 import random
 from enum import Enum
 
+from .ballpark import Ballpark
 from .player import Batter, Pitcher
 
 
@@ -139,10 +140,11 @@ def _mod(diff: float) -> float:
 
 
 def outcome_weights(
-    b: Batter, p: Pitcher, fatigue_penalty: float = 0.0, batter_penalty: float = 0.0, seen: int = 0
+    b: Batter, p: Pitcher, fatigue_penalty: float = 0.0, batter_penalty: float = 0.0, seen: int = 0,
+    park: Ballpark | None = None,
 ) -> dict[Outcome, float]:
     """fatigue_penalty: 지친 투수의 구위·제구에서, batter_penalty: 지친 타자의 능력치에서 깎는 점수.
-    seen: 이 경기에서 이 타자가 이 투수를 이미 상대한 횟수."""
+    seen: 이 경기에서 이 타자가 이 투수를 이미 상대한 횟수. park: 경기하는 구장 (장타 비율이 바뀐다)."""
     style = pitch_style(p)
     same = b.side_against(p.throws) == p.throws
     edge = platoon_edge(b, p) - style["same" if same else "opp"]
@@ -161,6 +163,11 @@ def outcome_weights(
         Outcome.TRIPLE: BASE_RATES[Outcome.TRIPLE] * _mod((speed - 50) * 2),
         Outcome.HOME_RUN: BASE_RATES[Outcome.HOME_RUN] * _mod(power - stuff - style["hr"]),
     }
+    if park is not None:  # 담장을 넘지 못한 타구는 뜬공 아웃·2루타가 된다 (나머지가 아웃으로 채워진다)
+        hr, d2, d3 = park.factors(b.side_against(p.throws))
+        w[Outcome.HOME_RUN] *= hr
+        w[Outcome.DOUBLE] *= d2
+        w[Outcome.TRIPLE] *= d3
     rest = max(0.0, 1.0 - sum(w.values()))
     ground = GROUND_OUT_SHARE + style["gb"]
     w[Outcome.GROUND_OUT] = rest * ground
@@ -170,7 +177,7 @@ def outcome_weights(
 
 def resolve_at_bat(
     b: Batter, p: Pitcher, rng: random.Random, fatigue_penalty: float = 0.0, batter_penalty: float = 0.0,
-    seen: int = 0,
+    seen: int = 0, park: Ballpark | None = None,
 ) -> Outcome:
-    w = outcome_weights(b, p, fatigue_penalty, batter_penalty, seen)
+    w = outcome_weights(b, p, fatigue_penalty, batter_penalty, seen, park)
     return rng.choices(list(w.keys()), weights=list(w.values()), k=1)[0]

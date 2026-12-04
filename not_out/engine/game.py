@@ -9,6 +9,7 @@ import random
 from collections import Counter
 from dataclasses import dataclass, field, replace
 
+from .ballpark import Ballpark
 from .at_bat import Outcome, familiarity, pitch_style, pitches_thrown, platoon_edge, resolve_at_bat
 from .fmt import ljust, width
 from .play import OUTFIELD, Move, Play
@@ -19,6 +20,8 @@ from .team import Team
 REGULATION_INNINGS = 9
 MAX_INNINGS = 12  # 정규시즌 연장 12회까지, 그래도 동점이면 무승부
 POSTSEASON_INNINGS = 15  # 포스트시즌·타이브레이커는 15회까지
+# 비로 멈춘 경기: 5회를 마쳤으면(5회초까지 마치고 홈 팀이 앞서도) 정식 경기(강우 콜드), 아니면 노게임
+RAIN_OFFICIAL_HALVES = 10
 DROPPED_THIRD_STRIKE_RATE = 0.015  # 삼진 중 낫아웃(스트라이크 낫아웃) 발생 비율
 
 # ---- 투수 체력 ----
@@ -204,11 +207,18 @@ class TeamStats:
 
 class Game:
     def __init__(self, away: Team, home: Team, seed: int | None = None, record_plays: bool = False,
-                 max_innings: int = MAX_INNINGS, doubleheader: bool = False, exhibition: bool = False):
+                 max_innings: int = MAX_INNINGS, doubleheader: bool = False, exhibition: bool = False,
+                 park: Ballpark | None = None, rain_after: int | None = None):
         """record_plays: 타석마다 화면 연출용 기록(last_play)을 남긴다. 시즌 시뮬레이션은 끄고 GUI만 켠다.
         max_innings: 연장 상한 (포스트시즌 15). doubleheader: 같은 날 둘째 경기라 하루치 회복을 하지 않는다.
-        exhibition: 올스타전. 투수는 1이닝씩 던지고, 중반에 벤치 선수가 모두 나온다."""
+        exhibition: 올스타전. 투수는 1이닝씩 던지고, 중반에 벤치 선수가 모두 나온다.
+        park: 경기하는 구장 (없으면 홈 팀 구장). rain_after: 이만큼 반 이닝을 마친 뒤 비가 쏟아져 경기가 멈춘다
+        (강우 콜드 또는 노게임). None이면 비가 오지 않는다."""
         self.exhibition = exhibition
+        self.park = park or home.park
+        self.rain_after = rain_after
+        self.called = ""  # "강우 콜드" / "노게임": 비로 멈춘 경기
+        self.no_game = False  # 정식 경기가 되기 전에 멈춰 기록을 남기지 않는 경기
         self.away = away
         self.max_innings = max_innings
         self.home = home
@@ -279,7 +289,7 @@ class Game:
         self._notes: list[str] = []  # 이번 타석 중계 문장 뒤에 붙일 말 (주루사·판독)
         self._sure_call = False  # 1루 접전을 판정한 타석: 실책 판정을 하지 않는다
         self._infield_hit = False
-        self._pending: list[str] = []
+        self._pending: list[str] = [f"■ {self.park.name}"]  # 구장
         self._start_half()
         self.log.extend(self._pending)  # 1회초 시작 문구
         self._pending = []
@@ -441,7 +451,7 @@ class Game:
                seen: int, cold: float) -> str:
         """보통의 타석: 결과를 뽑아 기록하고 주자를 처리한다."""
         outcome = resolve_at_bat(
-            batter, pitcher, self.rng, self._fatigue_penalty(pitcher), batter.condition_penalty + cold, seen
+            batter, pitcher, self.rng, self._fatigue_penalty(pitcher), batter.condition_penalty + cold, seen, self.park
         )
         prefix = ""
         if self._shift_on(batter, pitcher):
@@ -1519,7 +1529,6 @@ class Game:
             if self.inning >= REGULATION_INNINGS and h > a:
                 self._finish()
                 return
-            self.top = False
         else:
             if self.inning >= REGULATION_INNINGS and a != h:
                 self._finish()
@@ -1527,18 +1536,39 @@ class Game:
             if self.inning >= self.max_innings:
                 self._finish()
                 return
+        if self.rain_after is not None and self.halves_done >= self.rain_after:
+            self._call_for_rain()
+            return
+        if self.top:
+            self.top = False
+        else:
             self.top = True
             self.inning += 1
         self._start_half()
 
+    @property
+    def halves_done(self) -> int:
+        """마친 반 이닝 수 (지금 반 이닝을 막 마친 시점에서 부른다)."""
+        return (self.inning - 1) * 2 + (1 if self.top else 2)
+
+    def _call_for_rain(self) -> None:
+        """비로 경기를 멈춘다. 5회를 마쳤으면 그 점수로 끝나는 강우 콜드, 아니면 기록을 남기지 않는 노게임."""
+        a, h = self.score
+        done = self.halves_done
+        official = done >= RAIN_OFFICIAL_HALVES or (done == RAIN_OFFICIAL_HALVES - 1 and h > a)
+        self.called = "강우 콜드" if official else "노게임"
+        self.no_game = not official
+        self._pending.append(f"  ☂ 빗줄기가 굵어져 경기가 중단됩니다 ({self.inning_label()} 종료)")
+        self._finish()
+
     def _finish(self, walk_off: bool = False) -> None:
         self.is_over = True
         a, h = self.score
-        winner = self.winner
+        winner = None if self.no_game else self.winner
         if winner:
             self._decide_pitchers(0 if winner is self.away else 1)
         for used in self.pitchers_used:
-            if len(used) == 1:
+            if len(used) == 1 and not self.no_game:
                 self.pitching_lines[used[0]].cg = 1
         for p, line in self.pitching_lines.items():
             p.tired += line.pitches  # 오늘 던진 만큼 피로가 다음 경기로 넘어간다
@@ -1550,6 +1580,10 @@ class Game:
             self.result_text = f"{self.home.name} {'끝내기 ' if walk_off else ''}승리 {h}:{a}"
         else:
             self.result_text = f"무승부 {a}:{h}"
+        if self.no_game:
+            self.result_text = f"노게임 {a}:{h} (기록 없음, 다시 치른다)"
+        elif self.called:
+            self.result_text = f"{self.called} {self.result_text}"
         self._pending.append(f"■ 경기 종료 — {self.result_text}")
 
     def _decide_pitchers(self, wi: int) -> None:

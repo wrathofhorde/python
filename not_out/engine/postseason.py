@@ -9,6 +9,8 @@ import random
 from dataclasses import dataclass, field
 
 from .game import POSTSEASON_INNINGS, Game
+from .player import Batter, Pitcher
+from .stats import BattingLine, PitchingLine
 from .team import Team
 
 WEEKDAY_KO = "월화수목금토일"
@@ -32,6 +34,8 @@ ROUNDS = [
     Round("한국시리즈", 1, 4, "HHAAAHH"),
 ]
 EXTRA_GAMES = 3  # 무승부가 나와 승부가 안 나면 이만큼 더 치른다 (위 순위 팀 홈)
+LEADER_PA = 10  # 포스트시즌 타율 순위에 드는 최소 타석
+LEADER_OUTS = 18  # 평균자책 순위에 드는 최소 아웃 (6이닝)
 
 
 def date_label(d: dt.date) -> str:
@@ -64,6 +68,31 @@ class Series:
     ties: int = 0
     games: list[SeriesGame] = field(default_factory=list)
     winner: Team | None = None
+    batting: dict[Batter, BattingLine] = field(default_factory=dict)  # 이 시리즈 기록
+    pitching: dict[Pitcher, PitchingLine] = field(default_factory=dict)
+    club: dict = field(default_factory=dict)  # 선수 → 소속 구단
+    mvp: Batter | Pitcher | None = None
+
+    def add(self, g: Game) -> None:
+        """한 경기 기록을 시리즈 기록에 더한다."""
+        for b, line in g.batting_lines.items():
+            self.batting.setdefault(b, BattingLine()).add(line)
+        for p, line in g.pitching_lines.items():
+            self.pitching.setdefault(p, PitchingLine()).add(line)
+        for team in (g.away, g.home):
+            for x in team.org_batters + team.org_pitchers:
+                if x in g.batting_lines or x in g.pitching_lines:
+                    self.club[x] = team
+
+    def pick_mvp(self) -> None:
+        """시리즈 MVP: 이긴 팀 선수 중 시리즈 기록 점수가 가장 높은 선수."""
+        pool = [(x, l.mvp_points) for x, l in (*self.batting.items(), *self.pitching.items())
+                if self.club.get(x) is self.winner]
+        if pool:
+            self.mvp = max(pool, key=lambda t: t[1])[0]
+
+    def line_of(self, x: Batter | Pitcher) -> BattingLine | PitchingLine:
+        return self.batting[x] if isinstance(x, Batter) else self.pitching[x]
 
     def score(self) -> str:
         w, l = (self.wins if self.winner is self.high else self.wins[::-1])
@@ -85,8 +114,48 @@ class Postseason:
             result = f"{s.winner.name} 우승" if s is self.series[-1] else f"{s.winner.name} 진출"
             out.append(f"  [{s.name}] {s.high_rank}위 {s.high.name} 대 {s.low_rank}위 {s.low.name} — {result} ({s.score()})")
             out += [f"     {g.text()}" for g in s.games]
+            if s.mvp is not None:
+                out.append(f"     MVP {s.mvp.name} ({s.club[s.mvp].short}) {s.line_of(s.mvp).mvp_text()}")
         out.append(f"  ★ {self.champion.name} 우승")
+        out += self.format_leaders()
         return "\n".join(out)
+
+    def totals(self) -> tuple[dict, dict, dict]:
+        """포스트시즌 전체 (타자 기록, 투수 기록, 소속 구단)."""
+        bat: dict[Batter, BattingLine] = {}
+        pit: dict[Pitcher, PitchingLine] = {}
+        club: dict = {}
+        for s in self.series:
+            for x, l in s.batting.items():
+                bat.setdefault(x, BattingLine()).add(l)
+            for x, l in s.pitching.items():
+                pit.setdefault(x, PitchingLine()).add(l)
+            club.update(s.club)
+        return bat, pit, club
+
+    def format_leaders(self) -> list[str]:
+        """포스트시즌 기록 1~3위."""
+        bat, pit, club = self.totals()
+
+        def top(pool, key, text, n=3, reverse=True):
+            rows = sorted(pool, key=key, reverse=reverse)[:n]
+            return ", ".join(f"{x.name}({club[x].short}) {text(x)}" for x in rows) or "없음"
+
+        hitters = [x for x, l in bat.items() if l.pa >= LEADER_PA]
+        arms = [x for x, l in pit.items() if l.outs >= LEADER_OUTS]
+        b, p = bat, pit
+        return [
+            "  [포스트시즌 기록]",
+            f"     타율 ({LEADER_PA}타석 이상): " + top(hitters, lambda x: b[x].avg,
+                                                  lambda x: f"{b[x].avg:.3f} ({b[x].ab}타수 {b[x].h}안타)"),
+            "     홈런: " + top([x for x in bat if bat[x].hr], lambda x: (b[x].hr, b[x].rbi), lambda x: f"{b[x].hr}개"),
+            "     타점: " + top([x for x in bat if bat[x].rbi], lambda x: (b[x].rbi, b[x].hr), lambda x: f"{b[x].rbi}점"),
+            f"     평균자책 ({LEADER_OUTS // 3}이닝 이상): " + top(
+                arms, lambda x: p[x].era, lambda x: f"{p[x].era:.2f} ({p[x].innings}이닝)", reverse=False),
+            "     승리: " + top([x for x in pit if pit[x].wins], lambda x: (p[x].wins, -p[x].era),
+                               lambda x: f"{p[x].wins}승"),
+            "     세이브: " + top([x for x in pit if pit[x].saves], lambda x: p[x].saves, lambda x: f"{p[x].saves}개"),
+        ]
 
 
 def _rest(teams: list[Team], days: int) -> None:
@@ -133,6 +202,7 @@ def _play_series(s: Series, r: Round, day: dt.date, rng: random.Random) -> dt.da
         home.travel_to(home)
         g = Game(away, home, seed=rng.randrange(2**31), max_innings=POSTSEASON_INNINGS)
         g.play_all()
+        s.add(g)
         a, h = g.score
         note = []
         if g.inning > 9:
@@ -154,6 +224,7 @@ def _play_series(s: Series, r: Round, day: dt.date, rng: random.Random) -> dt.da
         elif i + 1 >= len(r.pattern) + EXTRA_GAMES:
             s.winner = s.high  # 끝까지 승부가 안 나면 위 순위 팀
         if s.winner is not None:
+            s.pick_mvp()
             return day
         i += 1
         day += dt.timedelta(days=1)

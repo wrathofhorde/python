@@ -9,6 +9,7 @@ import datetime as dt
 import random
 from dataclasses import dataclass, field
 
+from .ballpark import DEFAULT_PARK, Ballpark
 from .game import EXHIBITION_INNINGS, POSITION_NAMES, Game
 from .player import Batter, Pitcher
 from .stats import BattingLine, PitchingLine
@@ -77,6 +78,11 @@ class AllStar:
     mvp: Pick | None = None
     mvp_line: str = ""
     played: list = field(default_factory=list)  # 경기에 나선 선수
+    host: Team | None = None  # 구장을 빌려주는 구단 (해마다 돌아간다)
+
+    @property
+    def venue(self) -> Ballpark:
+        return self.host.park if self.host else DEFAULT_PARK
 
     @property
     def away(self) -> str:
@@ -88,7 +94,8 @@ class AllStar:
     def new_game(self, record_plays: bool = False) -> Game:
         """올스타전 경기를 만든다 (진행은 부르는 쪽에서). 끝나면 finish를 부른다."""
         self.game = Game(self.squads[self.away], self.squads[self.home], seed=self.seed,
-                         record_plays=record_plays, max_innings=EXHIBITION_INNINGS, exhibition=True)
+                         record_plays=record_plays, max_innings=EXHIBITION_INNINGS, exhibition=True,
+                         park=self.venue)
         return self.game
 
     def play(self) -> Game:
@@ -118,7 +125,7 @@ class AllStar:
     def format(self) -> str:
         """시즌 리포트용."""
         from .fmt import ljust
-        out = [f"  {self.date.month}월 {self.date.day}일 · {self.result_text}"]
+        out = [f"  {self.date.month}월 {self.date.day}일 {self.venue.name} · {self.result_text}"]
         if self.mvp:
             out.append(f"  MVP: {self.mvp.player.name} ({self.mvp.side}, {self.mvp.team.short}) {self.mvp_line}")
         for side in (self.away, self.home):
@@ -226,7 +233,8 @@ def select(season, date: dt.date, rng: random.Random) -> AllStar:
         managers[side] = (boss.head.name, boss.short)
         squads[side] = _squad(side, [k for k in picks if k.side == side], boss.head)
     home = SIDES[date.year % 2]
-    return AllStar(season.year, date, picks, squads, managers, home, rng.randrange(2**31))
+    host = teams[season.year % len(teams)] if teams else None  # 개최 구장: 구단 순서대로 돌아간다
+    return AllStar(season.year, date, picks, squads, managers, home, rng.randrange(2**31), host=host)
 
 
 def _spread(xs: list[float]) -> float:

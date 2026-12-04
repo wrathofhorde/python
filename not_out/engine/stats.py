@@ -47,6 +47,16 @@ class BattingLine(_Addable):
     def ops(self) -> float:
         return self.obp + self.slg
 
+    @property
+    def mvp_points(self) -> float:
+        """MVP 점수: 루타 + 홈런 + 득점 + 타점 + 출루 절반 + 도루 (도루 실패는 절반 감점)."""
+        tb = self.h + self.d2 + 2 * self.d3 + 3 * self.hr
+        return tb + self.hr + self.r + self.rbi + 0.5 * (self.bb + self.hbp) + self.sb - 0.5 * self.cs
+
+    def mvp_text(self) -> str:
+        return (f"{self.ab}타수 {self.h}안타" + (f" {self.hr}홈런" if self.hr else "")
+                + (f" {self.rbi}타점" if self.rbi else "") + (f" {self.r}득점" if self.r else ""))
+
 
 @dataclass
 class PitchingLine(_Addable):
@@ -79,6 +89,15 @@ class PitchingLine(_Addable):
     @property
     def era(self) -> float:
         return self.er * 27 / self.outs if self.outs else 99.99
+
+    @property
+    def mvp_points(self) -> float:
+        """MVP 점수: 이닝 + 삼진 절반 − 실점 2배 + 승 3 + 세이브 2."""
+        return self.outs / 3 + 0.5 * self.k - 2 * self.r + 3 * self.wins + 2 * self.saves
+
+    def mvp_text(self) -> str:
+        tail = (f" {self.wins}승" if self.wins else "") + (f" {self.saves}세이브" if self.saves else "")
+        return f"{self.innings}이닝 {self.k}삼진 {self.r}실점{tail}"
 
     @property
     def whip(self) -> float:

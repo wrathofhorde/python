@@ -24,6 +24,9 @@ FARM_QUALIFY_IP_PER_GAME = 0.8  # 퓨처스리그 규정이닝: 팀 경기 수 �
 FIRST_SEASON = 2027  # 1년째 시즌의 연도. 시즌은 그해 3월 마지막 토요일에 개막한다
 # 우천 취소: 구장마다 하루 한 번, 그달의 확률로 비가 와서 그 구장의 경기가 모두 취소된다
 RAIN_BY_MONTH = {3: 0.03, 4: 0.04, 5: 0.04, 6: 0.06, 7: 0.11, 8: 0.07, 9: 0.05, 10: 0.03, 11: 0.03}
+# 경기 전에는 괜찮다가 경기 중에 비가 쏟아지는 비율 (그달 취소 확률에 곱한다). 돔 구장은 비를 맞지 않는다
+RAIN_IN_GAME = 0.3
+RAIN_LAST_HALF = 17  # 비가 멈추게 하는 마지막 시점: 9회초를 마친 뒤
 
 
 def opening_day(year: int) -> dt.date:
@@ -249,6 +252,8 @@ class Season:
         self.leftovers: list[tuple[Team, Team]] = []  # 비로 취소돼 잔여 경기로 넘긴 경기
         self.rain_log: dict[int, list[tuple[Team, Team]]] = {}  # 경기일(0부터)별 취소된 경기
         self.makeups: dict[int, list[tuple[Team, Team]]] = {}  # 경기일별 더블헤더 1차전으로 붙인 경기
+        self.park_lines: dict[Team, list[int]] = {t: [0, 0, 0] for t in teams}  # 홈 구장별 [경기, 득점, 홈런]
+        self.called_log: dict[int, list[Game]] = {}  # 경기일별 비로 멈춘 경기 (강우 콜드·노게임)
         self.h2h: Counter[tuple[Team, Team]] = Counter()  # (이긴 팀, 진 팀) 승수
         self.final_order: list[Team] = []  # 타이브레이커까지 끝난 최종 순위
         self.tiebreaks: list[str] = []
@@ -342,7 +347,8 @@ class Season:
             if t not in playing:
                 t.rest_day()  # 경기가 없는 팀도 하루치 회복
         rate = RAIN_BY_MONTH.get(self.dates[self.day_idx].month, 0.03)
-        rained = {home for _, home in today if self.rain_rng.random() < rate}  # 구장별로 한 번
+        # 구장별로 한 번 (돔 구장은 취소되지 않는다)
+        rained = {home for _, home in today if not home.park.dome and self.rain_rng.random() < rate}
         seen: Counter[tuple[Team, Team]] = Counter()
         for away, home in today:
             seen[away, home] += 1
@@ -357,8 +363,17 @@ class Season:
                     home.rest_day()
                 self._postpone(away, home, double=today.count((away, home)) > 1)
                 continue
-            g = Game(away, home, seed=self.rng.randrange(2**31), doubleheader=second)
+            g = Game(away, home, seed=self.rng.randrange(2**31), doubleheader=second,
+                     rain_after=self._rain_in_game(home, rate))
             g.play_all()
+            if g.no_game:  # 5회 전에 비로 멈췄다: 기록 없이 취소된 경기처럼 다시 잡는다
+                self.called_log.setdefault(self.day_idx, []).append(g)
+                self.events["노게임"] += 1
+                self._postpone(away, home, double=today.count((away, home)) > 1)
+                continue
+            if g.called:
+                self.called_log.setdefault(self.day_idx, []).append(g)
+                self.events["강우 콜드"] += 1
             self._record(g)
             games.append(g)
         self.day_idx += 1
@@ -367,6 +382,12 @@ class Season:
         if self.day_idx == self.regular_days // 2:
             self.energy_mid = {x: x.energy for x in self.player_team}
         return games
+
+    def _rain_in_game(self, home: Team, rate: float) -> int | None:
+        """경기 중 비: 몇 번째 반 이닝을 마친 뒤 멈추는지. 비가 오지 않으면 None."""
+        if home.park.dome or self.rain_rng.random() >= rate * RAIN_IN_GAME:
+            return None
+        return self.rain_rng.randint(1, RAIN_LAST_HALF)
 
     def select_all_stars(self) -> AllStar:
         """올스타를 뽑는다 (한 시즌에 한 번). 그때까지의 성적으로 뽑는다."""
@@ -542,6 +563,10 @@ class Season:
             self.depth_lines[k].add(line)
         for used in g.pitchers_used:
             self.start_lines[used[0]].add(g.pitching_lines[used[0]])
+        park = self.park_lines.setdefault(g.home, [0, 0, 0])
+        park[0] += 1
+        park[1] += a + h
+        park[2] += sum(line.hr for line in g.pitching_lines.values())
         self.errors[g.away] += g.stats[0].errors
         self.errors[g.home] += g.stats[1].errors
         for pos, n in g.errors_by_pos.items():
@@ -625,6 +650,8 @@ class Season:
                 note.append(f"연장 {g.inning}회")
             if "끝내기" in g.result_text:
                 note.append("끝내기")
+            if g.called:
+                note.append(f"{g.called} {g.inning_label()}")
             if a == h:
                 note.append("무승부")
             wp = f"  승 {g.winning_pitcher.name}" if g.winning_pitcher else ""
@@ -632,6 +659,10 @@ class Season:
             out.append(f"  {rjust(g.away.short, w)} {a:>2} : {h:<2} {ljust(g.home.short, w)}{wp}{tail}")
         if day - 1 in self.rain_log:
             out.append("  우천 취소: " + ", ".join(f"{a.short}-{h.short}" for a, h in self.rain_log[day - 1]))
+        no_games = [g for g in self.called_log.get(day - 1, []) if g.no_game]
+        if no_games:
+            out.append("  노게임(우천): " + ", ".join(
+                f"{g.away.short} {g.score[0]}:{g.score[1]} {g.home.short} {g.inning_label()}" for g in no_games))
         if day - 1 < len(self.farm_results) and self.farm_results[day - 1]:
             out.append("  [2군] " + ", ".join(f"{a.short} {x}:{y} {h.short}" for a, x, h, y in self.farm_results[day - 1]))
         for m in self.moves:
@@ -724,8 +755,10 @@ class Season:
             f"  수비 시프트        팀당 경기당 {e['시프트'] / tg:.2f}타석 (안타→아웃 {e['시프트 아웃']}, 땅볼→안타 {e['시프트 안타']})",
             f"  비디오 판독        경기당 {e['판독'] / max(1, n):.2f}회, 번복 {e['번복'] / max(1, e['판독']):.0%}"
             f"  (판독하지 않아 그대로 간 오심 {e['오심']}회)",
-            f"  우천 취소          {e['우천 취소']}경기 → 다음날 더블헤더 {e['더블헤더']}경기, 잔여 경기 {e['잔여 경기']}경기"
-            f" (잔여 경기일 {len(self.days) - self.regular_days}일)",
+            f"  우천 취소          {e['우천 취소']}경기, 노게임 {e['노게임']}경기 → 다음날 더블헤더 {e['더블헤더']}경기,"
+            f" 잔여 경기 {e['잔여 경기']}경기 (잔여 경기일 {len(self.days) - self.regular_days}일)",
+            f"  강우 콜드          {e['강우 콜드']}경기 (돔 구장: "
+            f"{', '.join(t.park.name for t in self.teams if t.park.dome) or '없음'})",
             f"  일정               {date_label(self.dates[0])} 개막 ~ {date_label(self.dates[-1])} 정규시즌 끝"
             f" (정규 일정 마지막 날 {date_label(self.dates[self.regular_days - 1])})",
         ]
@@ -1073,6 +1106,20 @@ class Season:
                                   lambda p: f"{pl[p].holds}개  ({pl[p].games}경기 ERA {pl[p].era:.2f})")
         return "\n".join(out)
 
+    def format_parks(self) -> str:
+        """구장별 경기당 득점·홈런. 팩터는 담장 거리·높이로 정한 홈런 배율 (리그 평균 1.00)."""
+        w = max(width(t.park.name) for t in self.teams) + 2
+        rows = [ljust("구장", w) + "      팀      팩터  경기  경기당 득점  홈런"]
+        for t in sorted(self.teams, key=lambda t: -t.park.hr_factor):
+            g, r, hr = self.park_lines.get(t, [0, 0, 0])
+            gg = max(1, g)
+            roof = "돔" if t.park.dome else "  "
+            rows.append(f"{ljust(t.park.name, w)}{roof} {ljust(t.short, 8)} {t.park.hr_factor:>5.2f} {g:>5}"
+                        f"  {r / gg:>10.2f} {hr / gg:>5.2f}")
+        rows.append("  담장 (좌·중·우 m, 높이 m): " + ", ".join(
+            f"{t.short} {t.park.left:g}·{t.park.center:g}·{t.park.right:g}/{t.park.wall:g}" for t in self.teams))
+        return "\n".join(rows)
+
     def format_report(self) -> str:
         n = len(self.teams)
         bar = "=" * 64
@@ -1108,6 +1155,9 @@ class Season:
             "",
             "■ 선수단 활용",
             self.format_usage(),
+            "",
+            "■ 구장 (홈 경기 기준)",
+            self.format_parks(),
             "",
             "■ 구장 이동",
             self.format_travel(),

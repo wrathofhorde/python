@@ -18,6 +18,7 @@ import pygame
 from pygame import freetype, gfxdraw
 
 from engine import Game, load_teams
+from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
 from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
 
 W, H = 390, 844  # iPhone 14 정도의 논리 해상도
@@ -80,6 +81,8 @@ CARD_Y, CARD_H = 404, 80
 FEED_Y = 492
 BTN_Y, BTN_H = H - 76, 56
 FIELD_AREA = pygame.Rect(16, FIELD_Y, W - 32, FIELD_H)
+PX_PER_METER = 3.5  # 구장마다 다른 담장 거리를 그릴 때 1m당 화면 거리 (차이가 보이도록 조금 과장)
+WALL_PX, WALL_PX_PER_METER = 5, 0.8  # 담장 두께: 기준 높이 3m에서 5픽셀, 1m 높을 때마다 더
 
 
 # 글자 크기 기준: 가장 작은 글씨 13px, 읽는 글씨(중계·기록) 15px, 이름·버튼 18px
@@ -167,6 +170,7 @@ class GameView:
         self.btn_inning = pygame.Rect(self.btn_next.right + gap, BTN_Y, 96, BTN_H)
         self.btn_auto = pygame.Rect(self.btn_inning.right + gap, BTN_Y, W - 16 - self.btn_inning.right - gap, BTN_H)
         self.feed_rect = pygame.Rect(16, FEED_Y, W - 32, BTN_Y - 10 - FEED_Y)
+        self._park = None
         self._field_bg = self._build_field_bg(FIELD_AREA)  # 그라운드 배경과 좌표(self._geo)
         self.drag, self.dragged, self.now = None, False, 0
         if star is None:
@@ -180,6 +184,9 @@ class GameView:
         else:
             away, home = load_teams(self.data_path, 2)
             self.game = Game(away, home, seed=self.seed, record_plays=True)
+        if self.game.park is not self._park:  # 구장마다 담장 모양이 다르다
+            self._park = self.game.park
+            self._field_bg = self._build_field_bg(FIELD_AREA)
         self.box_tab = 0  # 경기 뒤 기록표: 0 원정, 1 홈, 2 중계
         self.box_scroll = 0  # 기록표를 내린 줄 수
         self.tab_rects: list[pygame.Rect] = []
@@ -245,7 +252,7 @@ class GameView:
                 to, out = out_at[id(r)] - (1 - OUT_REACH), True  # 그 베이스 바로 앞에서 아웃
             else:
                 to, out = i + 1 + out_reach, True
-            runs.append(SimpleNamespace(r=r, frm=i + 1, to=to, out=out, delay=0.0, dur=None, via=None))
+            runs.append(SimpleNamespace(r=r, frm=i + 1, to=to, out=out, delay=0.0, dur=None, via=None, void=False))
         return runs
 
     def _move_runs(self, m) -> list:
@@ -268,7 +275,14 @@ class GameView:
         elif play.grounder:
             to, out = 0.9, True  # 1루 앞에서 아웃
         if to is not None:
-            runs.append(SimpleNamespace(r=b, frm=0, to=to, out=out, delay=0.0, dur=None, via=None))
+            runs.append(SimpleNamespace(r=b, frm=0, to=to, out=out, delay=0.0, dur=None, via=None, void=False))
+        if play.kind == "double_play" and play.outs + 2 >= 3:
+            # 이닝을 끝내는 병살: 엔진은 남은 주자를 제자리에 두지만, 앞 주자들은 타구와 함께 한 베이스씩 뛴다.
+            # 3루 주자는 홈을 밟아도 득점이 아니다 (void)
+            for run in runs:
+                if not run.out and run.frm >= 2 and run.to == run.frm:
+                    run.to = run.frm + 1
+                    run.void = run.to >= 4
         if play.hit_run and play.bases and play.bases[0] is not None:
             # 히트 앤드 런: 1루 주자는 마지막 공을 던질 때 이미 뛴다
             run = next(x for x in runs if x.r is play.bases[0])
@@ -343,7 +357,7 @@ class GameView:
         for run in runs:
             if self._run_pos(run, e)[2]:
                 outs += run.out
-                home += (not run.out) and run.to >= 4
+                home += (not run.out) and run.to >= 4 and not run.void
         return outs, home
 
     @staticmethod
@@ -620,9 +634,20 @@ class GameView:
             "home": (cx, hy), "mound": (cx, hy - d),
             "bases": [(cx + d, hy - d), (cx, hy - 2 * d), (cx - d, hy - d)],  # 1, 2, 3루
             "d": d,
-            # 외야 담장: 파울 폴 쪽은 짧고 가운데가 깊다
-            "fence": lambda t: 172 + 28 * math.cos(math.radians(t) * 2),
+            # 외야 담장: 파울 폴 쪽은 짧고 가운데가 깊다. 구장의 좌·중·우 거리만큼 기준 구장에서 늘이고 줄인다
+            "fence": lambda t: 172 + 28 * math.cos(math.radians(t) * 2) + PX_PER_METER * self._fence_gap(t),
+            "wall": WALL_PX + round(WALL_PX_PER_METER * ((self._park.wall if self._park else BASE_WALL) - BASE_WALL)),
         }
+
+    def _fence_gap(self, t: float) -> float:
+        """angle t도 방향 담장이 기준 구장보다 먼 거리 (m)."""
+        park = self._park
+        if park is None:
+            return 0.0
+        corner = park.left if t < 0 else park.right
+        c = math.cos(math.radians(t) * 2)
+        here = corner + (park.center - corner) * c
+        return here - (BASE_CORNER + (BASE_CENTER - BASE_CORNER) * c)
 
     def _fan(self, geo: dict, extra: float = 0, scale: float = 1.0, steps: int = 48) -> list[tuple[float, float]]:
         """홈을 꼭짓점으로 하는 페어 지역 부채꼴 (각도 -45~45도)."""
@@ -676,7 +701,7 @@ class GameView:
                 poly(outer + inner, GRASS_A if (i + j) % 2 == 0 else GRASS_B)
         # 외야 담장과 파울 폴
         wall = [ring_pt(-45 + 90 * k / 60, 1.0, 2) for k in range(61)]
-        pygame.draw.lines(surf, WALL, False, [(round(x), round(y)) for x, y in wall], 5)
+        pygame.draw.lines(surf, WALL, False, [(round(x), round(y)) for x, y in wall], geo["wall"])
         pygame.draw.aalines(surf, WALL_TOP, False, [ring_pt(-45 + 90 * k / 60, 1.0, -1) for k in range(61)])
         # 내야 흙: 마운드를 중심으로 한 큰 호 + 홈 주변
         mx, my = geo["mound"]

@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from .ballpark import Ballpark, park_for
 from .player import Batter, Pitcher
 
 ROSTER_SIZE = 28  # KBO 1군 등록 인원
@@ -166,6 +167,11 @@ class Team:
         self.reorder_batters()
         self.lineup = list(self.starters)
         self.bench_today = list(self.bench)
+
+    @property
+    def park(self) -> Ballpark:
+        """홈 구장 (구단 이름의 도시로 정한다)."""
+        return park_for(self.name)
 
     # ---------- 명단 ----------
 
