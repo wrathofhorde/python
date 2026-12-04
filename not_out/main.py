@@ -4,6 +4,7 @@
     uv run main.py --season --teams 8 --games 14 --seed 3
     uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/league.json에 저장
     uv run main.py --league                    # 저장된 리그를 이어서 한 해 더
+    uv run main.py --league --team 호크스        # 한 구단을 맡아 오프시즌 결정(감독·스카우트·드래프트)을 직접 내린다
     uv run main.py               # 터미널 문자 중계로 한 경기
     uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
     uv run main.py --sim 1000    # 1000경기 돌려서 밸런스 통계
@@ -54,14 +55,24 @@ def run_season(teams: int, games: int, seed: int | None, quiet: bool, save: bool
         print(f"\n리포트 저장: {path}")
 
 
-def run_league(years: int, teams: int, games: int, seed: int | None, new: bool, save: bool) -> None:
-    """여러 해 연속 진행. 해마다 시즌을 치르고 오프시즌(성장·은퇴·신인)을 거쳐 저장한다."""
+def run_league(years: int, teams: int, games: int, seed: int | None, new: bool, save: bool,
+               my_team: str | None = None) -> None:
+    """여러 해 연속 진행. 해마다 시즌을 치르고 오프시즌(성장·은퇴·신인)을 거쳐 저장한다.
+    my_team: 플레이어가 맡을 구단(약칭이나 이름). 그 구단의 오프시즌 결정은 터미널에서 묻는다."""
     if new or not LEAGUE_SAVE.exists():
         league = League.new(DATA, teams, seed=seed)
         print(f"새 리그를 시작합니다 ({len(league.teams)}개 팀).")
     else:
         league = League.load(LEAGUE_SAVE)
         print(f"저장된 리그를 이어갑니다: {league.year}년째 시즌부터 ({LEAGUE_SAVE})")
+    if my_team:
+        from ui.console_office import ConsoleOffice
+
+        short = next((t["short"] for t in league.teams if my_team in (t["short"], t["name"])), None)
+        if short is None:
+            raise SystemExit(f"구단을 찾을 수 없습니다: {my_team} (가능: {', '.join(t['short'] for t in league.teams)})")
+        league.offices[short] = ConsoleOffice()
+        print(f"{short} 구단을 맡습니다. 오프시즌마다 감독·스카우트 평가와 드래프트 지명을 묻습니다.")
     for _ in range(years):
         year = league.year
         _, off = league.play_year(games, config.FARM_GAMES_PER_TEAM, keep_report=save)
@@ -147,10 +158,11 @@ def main() -> None:
     p.add_argument("--league", action="store_true", help="여러 해 연속 진행 (시즌 → 오프시즌), saves/league.json에 저장")
     p.add_argument("--years", type=int, default=1, help="--league에서 진행할 햇수 (기본 1)")
     p.add_argument("--new", action="store_true", help="--league에서 저장된 리그를 버리고 새로 시작")
+    p.add_argument("--team", help="--league에서 맡을 구단 (약칭이나 이름). 오프시즌 결정을 직접 내린다")
     args = p.parse_args()
 
     if args.league:
-        run_league(args.years, args.teams, args.games, args.seed, args.new, args.save)
+        run_league(args.years, args.teams, args.games, args.seed, args.new, args.save, args.team)
     elif args.season and not args.gui:
         run_season(args.teams, args.games, args.seed, args.quiet, args.save)
     elif args.sim:

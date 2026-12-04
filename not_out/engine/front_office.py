@@ -1,0 +1,88 @@
+"""구단 프런트: 오프시즌에 구단이 내리는 결정.
+
+오프시즌의 결정 자리는 네 곳이다.
+1) 감독: 평가 결과(유임·재계약·해임·만료)를 따를지
+2) 새 감독: 감독 풀에서 누구를 데려올지
+3) 스카우트: 평가 결과를 따를지, 새 스카우트로 누구를 데려올지
+4) 신인 드래프트: 차례마다 누구를 지명할지
+
+`FrontOffice`는 컴퓨터 구단의 자동 판단이다. 플레이어가 맡은 구단은 이 클래스를 이어받아 원하는 자리만
+바꿔 끼운다 (`League.offices`, `run_offseason(offices=...)`). 이 모듈의 메서드는 난수를 쓰지 않는다:
+결정을 바꿔도 다른 구단의 결과나 난수 순서가 흔들리지 않게 하려는 것이다.
+"""
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from .team import Manager, Scout, Team
+
+if TYPE_CHECKING:
+    from .offseason import Prospect
+
+# 평가 결과. 계약 기간 중이면 "유임" 또는 "해임", 계약이 끝났으면 "재계약" 또는 "만료"(결별)
+KEEP, RENEW, FIRE, EXPIRE = "유임", "재계약", "해임", "만료"
+PLAYER_REASON = "구단 결정"  # 플레이어가 평가 결과를 뒤집었을 때 남기는 사유
+
+
+@dataclass
+class Verdict:
+    """프런트가 감독·스카우트를 평가한 결과."""
+    verdict: str  # 유임 / 재계약 / 해임 / 만료
+    reason: str  # 사유 (유임이면 빈 문자열일 수 있다)
+    expired: bool  # 계약이 이번 해로 끝나는지
+
+    @property
+    def leaves(self) -> bool:
+        return self.verdict in (FIRE, EXPIRE)
+
+
+@dataclass
+class Candidate:
+    """드래프트에서 지명할 수 있는 선수와 우리 스카우트의 보고서."""
+    prospect: "Prospect"
+    seen_potential: float  # 우리 스카우트가 본 잠재력
+    grade: float  # 우리 스카우트의 평가 (잠재력 × 0.7 + 지금 기량 × 0.3)
+
+
+@dataclass
+class DraftTurn:
+    """지명 차례 하나."""
+    team: Team
+    year: int
+    round: int
+    number: int  # 전체 지명 순번 (이번 차례가 몇 번째인지)
+    open_keys: list[tuple[str, str]]  # 아직 채우지 못한 빈자리 (나간 선수의 포지션·역할)
+
+
+class FrontOffice:
+    """컴퓨터 구단의 자동 판단. 메서드를 바꿔 끼우면 그 결정만 달라진다."""
+
+    def decide_manager(self, team: Team, verdict: Verdict) -> Verdict:
+        """감독 평가 결과를 받아 최종 결정을 돌려준다. 자동은 평가를 그대로 따른다."""
+        return verdict
+
+    def choose_manager(self, team: Team, pool: list[Manager]) -> Manager:
+        """새 감독. pool에는 지금 데려올 수 있는 사람만 있다. 자동은 평판 1위."""
+        return max(pool, key=lambda m: m.reputation)
+
+    def decide_scout(self, team: Team, verdict: Verdict) -> Verdict:
+        """스카우트 평가 결과를 받아 최종 결정을 돌려준다. 자동은 평가를 그대로 따른다."""
+        return verdict
+
+    def choose_scout(self, team: Team, pool: list[Scout]) -> Scout:
+        """새 스카우트. 자동은 평판 1위."""
+        return max(pool, key=lambda s: s.reputation)
+
+    def choose_pick(self, turn: DraftTurn, candidates: list[Candidate]) -> Candidate:
+        """이번 차례에 지명할 선수. candidates는 빈자리에 맞는 선수뿐이다. 자동은 우리 스카우트의 평가 1위."""
+        return max(candidates, key=lambda c: c.grade)
+
+
+AUTO = FrontOffice()
+
+
+def overruled(before: Verdict, after: Verdict) -> Verdict:
+    """결정이 평가와 다른데 사유를 따로 적지 않았으면 "구단 결정"으로 남긴다."""
+    if after.verdict == before.verdict or after.reason != before.reason:
+        return after
+    return Verdict(after.verdict, PLAYER_REASON, after.expired)

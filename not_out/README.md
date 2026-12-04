@@ -10,6 +10,7 @@ uv run main.py --season --save       # 시즌 리포트를 results/에 저장
 uv run main.py --season --teams 8 --games 14 --seed 3 --quiet
 uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/league.json에 저장
 uv run main.py --league                    # 저장된 리그를 이어서 한 해 더
+uv run main.py --league --team 호크스        # 한 구단을 맡아 오프시즌 결정(감독·스카우트·드래프트)을 직접 내린다 (Enter = 자동 판단)
 uv run main.py               # 터미널 문자 중계로 한 경기 (풀의 1·2번 팀)
 uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
 uv run main.py --sim 1000    # N경기 일괄 시뮬레이션 → 밸런스 통계
@@ -59,7 +60,8 @@ uv run tools/make_teams.py           # 시드 고정 재생성
 | `engine/offseason.py` | 오프시즌: 성장·노쇠, 은퇴·방출, 신인 드래프트, 1군·2군 재편 |
 | `engine/scouting.py` | 스카우트 풀, 평가, 교체 |
 | `engine/managers.py` | 감독 풀, 평가, 교체, 재계약 |
-| `engine/league.py` | 여러 해에 걸친 리그 진행과 저장 |
+| `engine/front_office.py` | 구단 프런트의 오프시즌 결정 자리(감독·스카우트 평가와 영입, 드래프트 지명)와 자동 판단. 플레이어가 맡은 구단은 이를 이어받아 바꿔 끼운다 |
+| `engine/league.py` | 여러 해에 걸친 리그 진행과 저장, 구단별 결정 주체(`League.offices`) |
 | `engine/newplayer.py` | 선수 생성 부품 (이름, 좌우, 수비력, 구종, 투구 폼, 잠재력, 신인의 유형·주력 등급) |
 | `engine/season.py` | 달력 일정(3월 마지막 토요일 개막, 월요일 휴무, 올스타 휴식), 우천 취소(돔 제외)·경기 중 비·더블헤더·잔여 경기, 순위(상대 전적·타이브레이커)·게임차·연속, 팀·리그 기록, 개인 순위 리포트 |
 | `engine/allstar.py` | 올스타전: 동군·서군 선발(팬 투표 베스트 12·감독 추천), 경기, MVP |
@@ -69,6 +71,7 @@ uv run tools/make_teams.py           # 시드 고정 재생성
 | `config.py` | 리그 팀 수, 팀당 경기 수 |
 | `tools/make_teams.py` | 팀 풀 생성기 |
 | `ui/pygame_view.py` | 세로형 경기 진행 화면 (이닝별 점수판, 홈 구장 모양 그라운드와 주자 달리기, 투수·타자 카드, 중계 피드), 올스타 명단, 시즌 끝 시상식·순위·포스트시즌 화면 |
+| `ui/console_office.py` | 터미널에서 맡은 구단의 오프시즌 결정을 묻는다 (`--league --team`) |
 | `data/teams.json` | 팀 풀 10개 (가상 선수, 생성기 산출물) |
 
 UI는 `Game.play_next()`를 부를 때마다 타석 하나가 진행되고, 새 중계 문장 목록을 받는다. `Game(..., record_plays=True)`로 만들면 `game.last_play`에 그 타석의 기록(`engine/play.py`의 `Play`: 결과 종류, 짧은 결과 문구, 투구 수와 투구 순서, 공을 처리한 수비 위치, 타석 시작 때 상황)이 남는다. 시즌 시뮬레이션은 기록을 끈다.

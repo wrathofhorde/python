@@ -7,6 +7,7 @@
 import random
 from dataclasses import dataclass
 
+from .front_office import AUTO, EXPIRE, FIRE, KEEP, RENEW, FrontOffice, Verdict, overruled
 from .newplayer import make_name
 from .team import SCOUT_FOCUSES, Scout, Team
 
@@ -152,36 +153,48 @@ def trim_log(team: Team, year: int) -> None:
         del team.draft_log[key]
 
 
+def judge(team: Team, r: ScoutReview, year: int, rank_from_bottom: int) -> Verdict:
+    """스카우트 평가 결과: 해임 사유가 있으면 해임, 계약이 끝났으면 재계약 또는 만료, 그 밖에는 유임."""
+    expired = year >= team.scout.contract_end
+    reason = fire_reason(team, r, year, rank_from_bottom)
+    if reason:
+        return Verdict(FIRE, reason, expired)
+    if not expired:
+        return Verdict(KEEP, "", expired)
+    if r.classes and r.error > RENEW_ERROR:  # 계약 만료: 보고서가 평균 수준이면 재계약
+        return Verdict(EXPIRE, f"계약 만료, 재계약 불발 (평가 오차가 리그 평균의 {r.error:.2f}배)", expired)
+    note = f"평가 오차가 리그 평균의 {r.error:.2f}배" if r.classes else "평가할 지명 선수가 아직 없음"
+    return Verdict(RENEW, note, expired)
+
+
 def manage_scouts(teams: list[Team], order: list[Team], pool: list[Scout], rng: random.Random,
-                  used: set[str], year: int) -> list[ScoutChange]:
-    """드래프트 전에 구단마다 스카우트를 평가하고, 조건에 걸리면 풀에서 평판이 가장 좋은 사람으로 바꾼다.
+                  used: set[str], year: int, offices: dict[str, FrontOffice] | None = None) -> list[ScoutChange]:
+    """드래프트 전에 구단마다 스카우트를 평가하고, 조건에 걸리면 풀에서 새 스카우트를 데려온다 (자동은 평판 1위).
 
     order: 그해 순위가 낮은 팀부터. 성적이 나쁜 팀이 먼저 고른다.
+    offices: 구단 약칭별 결정 주체. 없는 구단은 자동으로 정한다.
     """
+    offices = offices or {}
     fill_pool(pool, rng, used)
     changes: list[ScoutChange] = []
     released: list[Scout] = []
     for i, team in enumerate(order):
         old = team.scout
-        r = review(team, teams, year)
-        reason = fire_reason(team, r, year, i + 1)
-        drop = FIRED_REPUTATION
-        if not reason and year >= old.contract_end:  # 계약 만료: 보고서가 평균 수준이면 재계약
-            if r.classes and r.error > RENEW_ERROR:
-                reason, drop = f"계약 만료, 재계약 불발 (평가 오차가 리그 평균의 {r.error:.2f}배)", EXPIRED_REPUTATION
-            else:
-                old.contract_end = year + CONTRACT_YEARS
-                note = f"평가 오차가 리그 평균의 {r.error:.2f}배" if r.classes else "평가할 지명 선수가 아직 없음"
-                changes.append(ScoutChange(team, old, None, note))
-        if not reason or not pool:
+        office = offices.get(team.short, AUTO)
+        judged = judge(team, review(team, teams, year), year, i + 1)
+        decided = overruled(judged, office.decide_scout(team, judged))
+        if decided.verdict == RENEW:
+            old.contract_end = year + CONTRACT_YEARS
+            changes.append(ScoutChange(team, old, None, decided.reason))
+        if not decided.leaves or not pool:
             continue
-        new = max(pool, key=lambda s: s.reputation)
+        new = office.choose_scout(team, list(pool))
         pool.remove(new)
         new.hired, new.contract_end = year, year + CONTRACT_YEARS
         team.scout = new
-        old.reputation = max(15, old.reputation - drop)
+        old.reputation = max(15, old.reputation - (FIRED_REPUTATION if decided.verdict == FIRE else EXPIRED_REPUTATION))
         released.append(old)  # 같은 오프시즌에 바로 다른 구단으로 가지는 않는다
-        changes.append(ScoutChange(team, old, new, reason))
+        changes.append(ScoutChange(team, old, new, decided.reason))
     pool.extend(released)
     fill_pool(pool, rng, used, NEW_SCOUTS_PER_YEAR)
     return changes

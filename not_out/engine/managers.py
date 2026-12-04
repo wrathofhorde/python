@@ -8,6 +8,7 @@
 import random
 from dataclasses import dataclass
 
+from .front_office import AUTO, FIRE, RENEW, FrontOffice, Verdict, overruled
 from .newplayer import make_name
 from .team import HOOK_STYLES, MANAGER_STYLES, PINCH_STYLES, PLAY_STYLES, Manager, Team
 
@@ -113,8 +114,10 @@ def judge(team: Team, year: int, n_teams: int) -> tuple[str, str]:
 
 
 def manage_managers(order: list[Team], pool: list[Manager], rng: random.Random, used: set[str],
-                    year: int) -> list[ManagerChange]:
-    """시즌 뒤 구단마다 감독을 평가한다. order: 그해 순위가 낮은 팀부터 (먼저 새 감독을 고른다)."""
+                    year: int, offices: dict[str, FrontOffice] | None = None) -> list[ManagerChange]:
+    """시즌 뒤 구단마다 감독을 평가한다. order: 그해 순위가 낮은 팀부터 (먼저 새 감독을 고른다).
+    offices: 구단 약칭별 결정 주체. 없는 구단은 자동으로 정한다."""
+    offices = offices or {}
     fill_pool(pool, rng, used)
     n = len(order)
     changes: list[ManagerChange] = []
@@ -124,18 +127,21 @@ def manage_managers(order: list[Team], pool: list[Manager], rng: random.Random, 
         last = team.record_log[-1]
         bonus = (last["expect"] - last["rank"]) * REPUTATION_PER_RANK + (CHAMPION_REPUTATION if last["rank"] == 1 else 0)
         head.reputation = max(15, min(95, round(head.reputation + bonus)))
-        verdict, reason = judge(team, year, n)
-        if verdict == "재계약":
+        office = offices.get(team.short, AUTO)
+        judged = Verdict(*judge(team, year, n), expired=year >= head.contract_end)
+        decided = overruled(judged, office.decide_manager(team, judged))
+        verdict, reason = decided.verdict, decided.reason
+        if verdict == RENEW:
             head.contract_end = year + CONTRACT_YEARS
             changes.append(ManagerChange(team, head, None, reason))
-        if verdict not in ("해임", "만료") or not pool:
+        if not decided.leaves or not pool:
             continue
-        new = max(pool, key=lambda m: m.reputation)
+        new = office.choose_manager(team, list(pool))
         pool.remove(new)
         new.hired, new.contract_end = year + 1, year + CONTRACT_YEARS
         team.head = new
         team.manager = new.style
-        head.reputation = max(15, head.reputation - (FIRED_REPUTATION if verdict == "해임" else EXPIRED_REPUTATION))
+        head.reputation = max(15, head.reputation - (FIRED_REPUTATION if verdict == FIRE else EXPIRED_REPUTATION))
         released.append(head)  # 같은 오프시즌에 바로 다른 구단으로 가지는 않는다
         changes.append(ManagerChange(team, head, new, reason))
     pool.extend(released)

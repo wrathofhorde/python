@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from .fmt import ljust
+from .front_office import AUTO, Candidate, DraftTurn, FrontOffice
 from .newplayer import COLLEGE_AGE, amateur_line, rookie_batter, rookie_pitcher
 from .player import Batter, Pitcher
 from .managers import ManagerChange, develop_factor, log_season, manage_managers
@@ -265,8 +266,11 @@ def scout_view(scout: Scout, p: Prospect, rng: random.Random) -> tuple[float, fl
 
 
 def run_draft(order: list[Team], vacancies: dict[Team, list[tuple[str, str]]], rng: random.Random,
-              used: set[str], year: int, report: OffseasonReport) -> None:
-    """order 순서로 라운드마다 한 명씩, 팀의 빈자리가 다 찰 때까지 지명한다."""
+              used: set[str], year: int, report: OffseasonReport,
+              offices: dict[str, FrontOffice] | None = None) -> None:
+    """order 순서로 라운드마다 한 명씩, 팀의 빈자리가 다 찰 때까지 지명한다.
+    offices: 구단 약칭별 결정 주체. 없는 구단은 스카우트의 평가 1위를 지명한다."""
+    offices = offices or {}
     pool = make_pool([k for v in vacancies.values() for k in v], rng, used)
     report.pool_size, report.order = len(pool), list(order)
     views = {t: {id(p): scout_view(t.scout, p, rng) for p in pool} for t in order}
@@ -277,9 +281,13 @@ def run_draft(order: list[Team], vacancies: dict[Team, list[tuple[str, str]]], r
             open_keys = vacancies[team]
             if not open_keys:
                 continue
-            fits = [p for p in pool if p.key in open_keys]
             view = views[team]
-            pick = max(fits, key=lambda p: view[id(p)][1])  # 우리 스카우트의 평가가 가장 높은 선수
+            fits = [Candidate(p, *view[id(p)]) for p in pool if p.key in open_keys]
+            turn = DraftTurn(team, year, rnd, number + 1, list(open_keys))
+            chosen = offices.get(team.short, AUTO).choose_pick(turn, fits)
+            pick = chosen.prospect
+            if not any(c.prospect is pick for c in fits):
+                raise ValueError(f"{team.short}: 빈자리에 맞지 않거나 이미 지명된 선수 ({pick.data['name']})")
             pool.remove(pick)
             open_keys.remove(pick.key)
             number += 1
@@ -298,8 +306,10 @@ def run_draft(order: list[Team], vacancies: dict[Team, list[tuple[str, str]]], r
 
 def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year: int,
                   scout_pool: list[Scout] | None = None, manager_pool: list[Manager] | None = None,
-                  expect: dict[Team, int] | None = None) -> OffseasonReport:
-    """expect: 시즌 전 전력 순위 (감독 평가에 쓴다). 없으면 실제 순위와 같다고 본다."""
+                  expect: dict[Team, int] | None = None,
+                  offices: dict[str, FrontOffice] | None = None) -> OffseasonReport:
+    """expect: 시즌 전 전력 순위 (감독 평가에 쓴다). 없으면 실제 순위와 같다고 본다.
+    offices: 구단 약칭별 결정 주체 (`engine/front_office.py`). 없는 구단은 컴퓨터가 자동으로 정한다."""
     report = OffseasonReport(year)
     scout_pool = scout_pool if scout_pool is not None else []
     manager_pool = manager_pool if manager_pool is not None else []
@@ -343,9 +353,9 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
 
     # 감독·스카우트 평가와 교체 후 신인 드래프트: 그해 순위가 낮은 팀부터
     order = [s.team for s in reversed(ranked)]
-    report.manager_changes = manage_managers(order, manager_pool, rng, used, year)
-    report.scout_changes = manage_scouts(teams, order, scout_pool, rng, used, year)
-    run_draft(order, vacancies, rng, used, year, report)
+    report.manager_changes = manage_managers(order, manager_pool, rng, used, year, offices)
+    report.scout_changes = manage_scouts(teams, order, scout_pool, rng, used, year, offices)
+    run_draft(order, vacancies, rng, used, year, report, offices)
     for team in teams:
         trim_log(team, year)
 

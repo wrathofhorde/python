@@ -5,6 +5,7 @@ from dataclasses import asdict
 import random
 from pathlib import Path
 
+from .front_office import FrontOffice
 from .offseason import OffseasonReport, run_offseason
 from .season import FIRST_SEASON, Season
 from .stats import BattingLine, PitchingLine
@@ -24,6 +25,8 @@ class League:
         self.scouts = scouts or []  # 구단에 속하지 않은 스카우트 풀
         self.managers = managers or []  # 구단에 속하지 않은 감독 풀
         self.last_report = ""  # 마지막으로 치른 시즌의 리포트 (keep_report일 때)
+        # 구단 약칭별 오프시즌 결정 주체. 여기 없는 구단은 컴퓨터가 자동으로 정한다. 저장하지 않는다
+        self.offices: dict[str, FrontOffice] = {}
 
     # ---------- 저장 ----------
 
@@ -83,7 +86,8 @@ class League:
         self.last_report = season.format_report() if keep_report else ""
         pool = [Scout(**d) for d in self.scouts]
         bosses = [Manager(**d) for d in self.managers]
-        report = run_offseason(teams, season, self._rng("offseason"), self.year, pool, bosses, self._expect)
+        report = run_offseason(teams, season, self._rng("offseason"), self.year, pool, bosses, self._expect,
+                               self.offices)
         self.scouts = [asdict(sc) for sc in pool]
         self.managers = [asdict(m) for m in bosses]
         row = self._row
