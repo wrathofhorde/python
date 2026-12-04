@@ -1611,15 +1611,20 @@ class GameView:
         pygame.draw.rect(s, PANEL, area, border_radius=12)
         y = area.y + 12
         n = len(self.hall_tabs)
-        tw = (area.width - 24 - 6 * (n - 1)) // n
+        # 탭 너비: 글씨 너비에 남는 자리를 똑같이 나눠 더한다 ("포스트시즌"처럼 긴 이름도 같은 글꼴로)
+        labels = self.hall_tabs
+        text_w = [self.f_mid_b.size(label)[0] for label in labels]
+        extra = (area.width - 24 - 6 * (n - 1) - sum(text_w)) / n
         self.tab_rects = []
-        for i, label in enumerate(self.hall_tabs):
-            tr = pygame.Rect(area.x + 12 + i * (tw + 6), y, tw, 32)
+        x = area.x + 12
+        for i, (label, w) in enumerate(zip(labels, text_w)):
+            right = area.right - 12 if i == n - 1 else round(x + w + extra)
+            tr = pygame.Rect(round(x), y, right - round(x), 32)
             self.tab_rects.append(tr)
             pygame.draw.rect(s, BTN if i == self.hall_tab else CARD, tr, border_radius=10)
-            font = self.f_mid_b if self.f_mid_b.size(label)[0] < tw - 8 else self.f_tiny
-            lt = font.render(label, True, TEXT)
+            lt = self.f_mid_b.render(label, True, TEXT)
             s.blit(lt, lt.get_rect(center=tr.center))
+            x = right + 6
         y += 44
 
         body = pygame.Rect(area.x, y, area.width, area.bottom - 8 - y)
