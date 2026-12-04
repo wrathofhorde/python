@@ -1,6 +1,6 @@
 """구단 프런트: 오프시즌에 구단이 내리는 결정.
 
-오프시즌의 결정 자리는 여덟 곳이다.
+오프시즌의 결정 자리는 열 곳이다.
 1) 감독: 평가 결과(유임·재계약·해임·만료)를 따를지
 2) 새 감독: 감독 풀에서 누구를 데려올지
 3) 스카우트: 평가 결과를 따를지, 새 스카우트로 누구를 데려올지
@@ -9,6 +9,8 @@
 6) 입장권 가격: 할인·보통·인상
 7) 구장 증축: 잔고로 관중석을 늘릴지
 8) FA: 시장에 나온 선수마다 조건(계약금 단계)을 낼지 (`engine/club.py`)
+9) 트레이드 제안: 다른 구단에 선수 1:1 + 현금을 제안할지 (`engine/trade.py`)
+10) 받은 트레이드: 컴퓨터 구단의 제안을 받아들일지
 
 `FrontOffice`는 컴퓨터 구단의 자동 판단이다. 플레이어가 맡은 구단은 이 클래스를 이어받아 원하는 자리만
 바꿔 끼운다 (`League.offices`, `run_offseason(offices=...)`). 이 모듈의 메서드는 난수를 쓰지 않는다:
@@ -23,6 +25,7 @@ from .team import Manager, Scout, Team
 if TYPE_CHECKING:
     from .club import ClubView, FaLook, FreeAgent
     from .offseason import Prospect
+    from .trade import TradeDesk, TradeOffer
 
 # 평가 결과. 계약 기간 중이면 "유임" 또는 "해임", 계약이 끝났으면 "재계약" 또는 "만료"(결별)
 KEEP, RENEW, FIRE, EXPIRE = "유임", "재계약", "해임", "만료"
@@ -105,6 +108,15 @@ class FrontOffice:
         고른 단계의 계약금을 낼 수 없으면 낼 수 있는 단계로 낮춘다. 자동은 주전으로 쓸 선수에게, 잔고가 넉넉한 만큼."""
         from .club import auto_offer
         return auto_offer(look)
+
+    def propose_trades(self, team: Team, desk: "TradeDesk") -> None:
+        """플레이어 구단이 트레이드를 제안하는 자리: desk.propose(TradeOffer(...))로 내고 결과를 받는다.
+        자동은 제안하지 않는다 (컴퓨터 구단끼리의 거래는 창구가 따로 찾는다)."""
+
+    def answer_trade(self, team: Team, offer: "TradeOffer", desk: "TradeDesk") -> bool:
+        """컴퓨터 구단이 낸 제안(team은 offer.b)을 받아들일지. 자동은 우리 구단이 보는 이득이 0.5억 넘을 때."""
+        from .trade import MARGIN
+        return desk.gain(team, offer) > MARGIN
 
 
 AUTO = FrontOffice()

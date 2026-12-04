@@ -1,0 +1,387 @@
+"""트레이드: 오프시즌 FA 시장 뒤, 감독·스카우트 평가와 드래프트 전에 한 번 열린다.
+
+한 건은 선수 1:1 + 현금이다. 연봉은 공식 그대로 따라가고(협상 없음), 남은 계약(FA 계약 연수)도 그대로다.
+현금은 구단 잔고에서 잔고로 옮긴다 (모기업 지원금 없음). 연봉 총액 상한 120억 안에서만.
+
+구단이 보는 선수 가치 = 앞으로 몇 시즌(최대 3, 이 구단이 데리고 있을 수 있는 동안)의
+    기량 가치 × 출전 기회 배율 − 연봉 × 돈 사정 배율 의 합.
+- 앞으로의 기량: 나이·잠재력으로 어림한다 (성장은 오프시즌 성장의 평균 폭, 30세부터 노쇠).
+- 데리고 있을 수 있는 동안: FA 자격 선수는 남은 계약, 그 전 선수는 FA 자격까지 남은 해 (곧 FA면 값이 작다).
+- 출전 기회 배율: 그 구단에서 주전 1.0, 주전 경쟁·백업 0.6, 그 밖 0.3 (`engine/club.py`의 chance와 같은 기준).
+- 돈 사정 배율: 잔고가 넉넉한(60억 이상) 구단 0.7, 보통 1.0, 잔고가 0 아래이고 적자가 예상되는 구단 1.4.
+  그래서 가난한 구단은 비싼 베테랑을 싸고 젊은 선수와 현금으로 바꾸려 하고, 넉넉한 구단은 그 반대를 산다.
+  현금도 같은 배율로 본다 (가난한 구단에 1억은 넉넉한 구단의 1억보다 값지다).
+한 건을 받아들이는 기준: 받는 가치 − 주는 가치 ± 현금이 0.5억 넘게 이득일 때 (두 구단 모두).
+
+자리: 팀 구성(포지션·역할별 인원)은 FA와 같은 규칙으로 지킨다. 내보낸 선수의 자리는 빈자리가 되어 드래프트로
+채우고, 받은 선수는 같은 자리의 빈자리를 채우거나 같은 자리에서 가장 약한 선수(입단 4년차부터)를 내보낸다.
+이번 오프시즌에 FA로 계약한 선수와 이번에 트레이드된 선수는 다시 트레이드하지 않는다.
+
+순서: 1) 플레이어 구단의 제안 (`FrontOffice.propose_trades`)  2) 컴퓨터 구단이 플레이어 구단에 내는 제안
+(`FrontOffice.answer_trade`, 2건까지)  3) 컴퓨터 구단끼리 (구단마다 한 해 1건까지, 서로 이득이 큰 거래부터).
+난수를 쓰지 않는다. 금액 단위는 만원.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from .club import AUTO_FA_RESERVE, FUNDS_FLOOR, SALARY_CAP, ClubView, chance
+from .player import FA_YEARS, Batter, Pitcher
+from .salary import CUT_LIMIT, MIN_SALARY, PRE_FA_SHARE, ability_at, money
+from .team import Team
+
+if TYPE_CHECKING:
+    from .offseason import OffseasonState
+
+HORIZON = 3  # 가치를 보는 최대 시즌 수
+PLAY_VALUE = {1.0: 1.0, 0.5: 0.6, 0.0: 0.3}  # 출전 기회 → 기량 가치 배율
+COST_RICH, COST_NORMAL, COST_POOR = 0.7, 1.0, 1.4  # 돈 사정 배율 (연봉·현금)
+RICH_FUNDS = 600000  # 잔고가 60억 이상이면 넉넉한 구단
+MARGIN = 5000  # 이만큼(0.5억) 넘게 이득이어야 받아들인다
+CASH_UNIT = 1000  # 현금은 1,000만원 단위
+CASH_MAX = 300000  # 한 건에 얹는 현금은 30억까지
+SHOP = 12  # 컴퓨터 구단이 거래를 찾을 때 구단마다 보는 선수: 지금 기량 상위와 앞으로의 기량 상위 이만큼씩
+AUTO_TRADES = 1  # 컴퓨터 구단끼리 한 구단이 한 해에 하는 트레이드
+OFFERS_TO_PLAYER = 2  # 컴퓨터 구단이 플레이어 구단에 내는 제안 수
+PLAYER_TRADES = 3  # 플레이어 구단이 한 해에 성사시킬 수 있는 제안 수
+# 앞으로의 기량 어림 (오프시즌 성장·노쇠의 평균 폭)
+GROWTH_BY_AGE = [(22, 0.34), (25, 0.28), (27, 0.20), (29, 0.10)]
+GROWTH_MEAN = 0.9  # 성장 폭 평균 배율 (출전 정도를 보통으로)
+DECLINE_AGE, DECLINE_PER_YEAR, DECLINE_WEIGHT = 29, 0.8, 0.7
+
+
+@dataclass
+class TradeOffer:
+    """제안: a가 x를 주고 b의 y를 받는다. cash는 a가 b에게 주는 현금 (음수면 b가 a에게)."""
+    a: Team
+    x: Batter | Pitcher
+    b: Team
+    y: Batter | Pitcher
+    cash: int = 0
+
+
+@dataclass
+class Trade:
+    """성사된 트레이드."""
+    a: Team
+    x: Batter | Pitcher  # a → b
+    b: Team
+    y: Batter | Pitcher  # b → a
+    cash: int  # a → b
+    kind: str  # 자동 / 제안 (플레이어가 냄) / 받음 (컴퓨터 구단이 플레이어 구단에 냄)
+    dropped: list[tuple[Team, Batter | Pitcher]]  # 자리를 비우려 내보낸 선수
+
+    def text(self) -> str:
+        def who(x: Batter | Pitcher) -> str:
+            kind = x.position if isinstance(x, Batter) else x.role
+            return f"{x.name}({kind} {x.age}세 기량 {x.overall:.0f})"
+
+        cash = ""
+        if self.cash:
+            payer, payee = (self.a, self.b) if self.cash > 0 else (self.b, self.a)
+            cash = f" + 현금 {money(abs(self.cash))}({payer.short}→{payee.short})"
+        drop = "".join(f", {t.short} {x.name} 방출" for t, x in self.dropped)
+        return f"{self.a.short} {who(self.x)} ↔ {self.b.short} {who(self.y)}{cash}{drop}"
+
+
+def _growth(age: int) -> float:
+    return next((r for limit, r in GROWTH_BY_AGE if age <= limit), 0.0)
+
+
+def control_years(x: Batter | Pitcher) -> int:
+    """구단이 이 선수를 데리고 있을 수 있는 시즌 수 (FA 자격 선수는 남은 계약, 그 전은 FA 자격까지)."""
+    left = x.contract if x.pro_years >= FA_YEARS else FA_YEARS - x.pro_years
+    return max(1, left)
+
+
+def outlook(x: Batter | Pitcher, level: float, pay: int) -> list[tuple[float, float]]:
+    """앞으로 시즌마다 (기량 가치, 연봉). 첫 시즌은 지금 기량과 다음 시즌 예상 연봉 그대로."""
+    out = []
+    overall, age, salary = x.overall, x.age, float(pay)
+    potential = max(x.potential, round(x.overall))
+    for k in range(min(HORIZON, control_years(x))):
+        if k:
+            overall += max(0.0, potential - overall) * _growth(age) * GROWTH_MEAN
+            overall -= max(0, age + 1 - DECLINE_AGE) * DECLINE_PER_YEAR * DECLINE_WEIGHT \
+                * (1.3 - 0.6 * x.durability / 100)
+            age += 1
+            value = ability_at(x, overall, level)
+            years = x.pro_years + k
+            if years >= FA_YEARS:
+                pay_k = value
+            else:
+                pay_k = MIN_SALARY + PRE_FA_SHARE * years / FA_YEARS * max(0.0, value - MIN_SALARY)
+            salary = max(pay_k, CUT_LIMIT * salary)
+        out.append((ability_at(x, overall, level), salary))
+    return out
+
+
+class TradeDesk:
+    """트레이드 창구: 오프시즌 중간 상태(`OffseasonState`)를 받아 가치를 매기고, 제안을 따지고, 성사시킨다."""
+
+    def __init__(self, state: OffseasonState) -> None:
+        self.state = state
+        self.teams = state.order  # 지명 순서 (그해 순위의 역순)
+        self.views: dict[Team, ClubView] = state.views
+        self.vacancies = state.vacancies
+        self.level = state.season.talent_level
+        self.report = state.report
+        self.signed = {m.player for m in state.report.fa_moves if m.team is not None}  # FA로 계약한 선수
+        self.moved: set = set()  # 이번에 트레이드된 선수
+        self.count: dict[Team, int] = {t: 0 for t in self.teams}  # 컴퓨터 구단끼리 한 트레이드 수
+        self.player_count: dict[Team, int] = {t: 0 for t in self.teams}  # 플레이어 구단이 성사시킨 제안 수
+        for t in self.teams:
+            self.views[t].funds = t.funds
+
+    # ---------- 가치 ----------
+
+    def pay(self, x: Batter | Pitcher) -> int:
+        """다음 시즌 예상 연봉 (어느 구단에 가도 같다)."""
+        for v in self.views.values():
+            if x in v.pay:
+                return v.pay[x]
+        from .salary import salary
+        return salary(x, self.level)
+
+    def cost_weight(self, team: Team) -> float:
+        view = self.views[team]
+        if team.funds < 0 and view.payroll > view.budget:
+            return COST_POOR
+        return COST_RICH if team.funds >= RICH_FUNDS else COST_NORMAL
+
+    def value(self, team: Team, x: Batter | Pitcher) -> float:
+        """이 구단이 보는 이 선수의 가치 (만원). 남의 선수면 데려온다고 보고, 우리 선수면 지금 자리로 본다."""
+        play = PLAY_VALUE[chance(team, x)]
+        w = self.cost_weight(team)
+        return sum(play * v - w * s for v, s in outlook(x, self.level, self.pay(x)))
+
+    def gains(self, offer: TradeOffer) -> tuple[float, float]:
+        """두 구단이 보는 이득 (현금 포함, 만원)."""
+        a, b = offer.a, offer.b
+        ga = self.value(a, offer.y) - self.value(a, offer.x) - self.cost_weight(a) * offer.cash
+        gb = self.value(b, offer.x) - self.value(b, offer.y) + self.cost_weight(b) * offer.cash
+        return ga, gb
+
+    def gain(self, team: Team, offer: TradeOffer) -> float:
+        ga, gb = self.gains(offer)
+        return ga if team is offer.a else gb
+
+    def needed_cash(self, offer: TradeOffer) -> int:
+        """상대(b)가 받아들이려면 a가 더 얹어야 할 현금 (어림, 만원). 이미 받아들이면 0."""
+        short = MARGIN - self.gain(offer.b, offer)
+        if short <= 0:
+            return 0
+        return _round_up(short / self.cost_weight(offer.b))
+
+    # ---------- 자리와 돈 ----------
+
+    def _side(self, team: Team, out: Batter | Pitcher, inc: Batter | Pitcher) -> tuple[int, Batter | Pitcher | None, str]:
+        """team이 out을 내보내고 inc를 받는다면: (다음 시즌 예상 연봉 총액, 내보낼 선수, 안 되는 이유)."""
+        from .offseason import PROTECTED_YEARS, _vacancy_key, future_value
+        view = self.views[team]
+        keys = self.vacancies[team] + [_vacancy_key(out)]
+        payroll = view.payroll - view.pay.get(out, 0) + MIN_SALARY + self.pay(inc)
+        drop = None
+        key = _vacancy_key(inc)
+        if key in keys:
+            payroll -= MIN_SALARY
+        else:
+            same = [z for z in team.org_batters + team.org_pitchers
+                    if _vacancy_key(z) == key and z is not out and z not in self.signed and z not in self.moved
+                    and z.pro_years > PROTECTED_YEARS]
+            if not same:
+                return payroll, None, f"{team.short}에 자리를 비울 선수가 없어요"
+            drop = min(same, key=future_value)
+            payroll -= view.pay.get(drop, 0)
+        if payroll > SALARY_CAP:
+            return payroll, drop, f"{team.short} 연봉 총액이 상한 {money(SALARY_CAP)}을 넘어요"
+        if team.funds < FUNDS_FLOOR and payroll > view.payroll and payroll > view.budget:
+            return payroll, drop, f"{team.short} 잔고가 바닥 아래라 연봉을 늘릴 수 없어요"
+        return payroll, drop, ""
+
+    def check(self, offer: TradeOffer, auto: bool = False) -> str:
+        """성사될 수 없으면 그 이유, 되면 빈 문자열. auto: 컴퓨터 구단이 현금을 낼 때는 잔고 30억을 남긴다."""
+        a, b, x, y = offer.a, offer.b, offer.x, offer.y
+        if a is b:
+            return "같은 구단끼리는 못 해요"
+        if x not in a.org_batters + a.org_pitchers or y not in b.org_batters + b.org_pitchers:
+            return "이미 다른 곳으로 간 선수예요"
+        for z in (x, y):
+            if z in self.signed:
+                return f"{z.name}은(는) 이번에 FA로 계약해서 트레이드할 수 없어요"
+            if z in self.moved:
+                return f"{z.name}은(는) 이번에 이미 트레이드됐어요"
+        if abs(offer.cash) > CASH_MAX:
+            return f"현금은 {money(CASH_MAX)}까지예요"
+        for team, out, inc in ((a, x, y), (b, y, x)):
+            why = self._side(team, out, inc)[2]
+            if why:
+                return why
+        if offer.cash:
+            payer = a if offer.cash > 0 else b
+            floor = AUTO_FA_RESERVE if auto else FUNDS_FLOOR
+            if payer.funds - abs(offer.cash) < floor:
+                return f"{payer.short} 잔고로는 현금 {money(abs(offer.cash))}을 낼 수 없어요"
+        return ""
+
+    def execute(self, offer: TradeOffer, kind: str) -> Trade:
+        a, b, x, y = offer.a, offer.b, offer.x, offer.y
+        pay_x, pay_y = self.pay(x), self.pay(y)
+        sides = [(a, x, y, pay_y), (b, y, x, pay_x)]
+        plans = [(team, out, inc, pay, self._side(team, out, inc)[1]) for team, out, inc, pay in sides]
+        dropped = []
+        for team, out, inc, pay, drop in plans:
+            self._swap(team, out, inc, pay, drop)
+            if drop is not None:
+                dropped.append((team, drop))
+        a.funds -= offer.cash
+        b.funds += offer.cash
+        for t in (a, b):
+            self.views[t].funds = t.funds
+        self.moved |= {x, y}
+        trade = Trade(a, x, b, y, offer.cash, kind, dropped)
+        self.report.trades.append(trade)
+        self.report.news.append((a, f"트레이드 — {trade.text()}"))
+        self.report.news.append((b, f"트레이드 — {trade.text()}"))
+        return trade
+
+    def _swap(self, team: Team, out: Batter | Pitcher, inc: Batter | Pitcher, pay: int,
+              drop: Batter | Pitcher | None) -> None:
+        from .offseason import _remove, _vacancy_key
+        from .scouting import log_departure
+        view = self.views[team]
+        _remove(team, out)
+        if out.draft_year:
+            log_departure(team, out)
+        view.pay.pop(out, None)
+        self.vacancies[team].append(_vacancy_key(out))
+        view.rookies += 1
+        if drop is None:
+            self.vacancies[team].remove(_vacancy_key(inc))
+            view.rookies -= 1
+        else:
+            _remove(team, drop)
+            view.pay.pop(drop, None)
+            self.report.released.append((team, drop))
+            if drop.draft_year:
+                log_departure(team, drop)
+        view.pay[inc] = pay
+        (team.farm_batters if isinstance(inc, Batter) else team.farm_pitchers).append(inc)
+
+    # ---------- 찾기 ----------
+
+    def shop(self, team: Team, n: int = SHOP) -> list[Batter | Pitcher]:
+        """컴퓨터 구단이 거래를 찾을 때 보는 선수: 지금 기량 상위 n명과 앞으로의 기량(지금 기량 + 어린 선수의 여지
+        − 나이) 상위 n명. 베테랑과 유망주가 함께 들어간다."""
+        from .offseason import future_value
+        xs = [z for z in team.org_batters + team.org_pitchers if z not in self.signed and z not in self.moved]
+        now = sorted(xs, key=lambda z: -z.overall)[:n]
+        later = sorted(xs, key=lambda z: -future_value(z))[:n]
+        return now + [z for z in later if z not in now]
+
+    def best_deal(self, a: Team, b: Team) -> tuple[float, TradeOffer] | None:
+        """a와 b 사이에서 두 구단 모두 이득인 가장 좋은 1:1 + 현금 (두 구단 이득의 합이 큰 것).
+        현금은 두 구단이 받아들일 수 있는 범위의 가운데."""
+        wa, wb = self.cost_weight(a), self.cost_weight(b)
+        sa, sb = self.shop(a), self.shop(b)
+        va = {z: self.value(a, z) for z in sa + sb}
+        vb = {z: self.value(b, z) for z in sa + sb}
+        best = None
+        for x in sa:
+            for y in sb:
+                ga, gb = va[y] - va[x], vb[x] - vb[y]  # 현금 전
+                lo = (MARGIN - gb) / wb  # b가 받아들일 최소 현금 (a → b)
+                hi = (ga - MARGIN) / wa  # a가 낼 수 있는 최대 현금
+                lo_r, hi_r = max(_round_up(lo), -CASH_MAX), min(_round_down(hi), CASH_MAX)
+                if lo_r > hi_r:
+                    continue
+                cash = max(lo_r, min(hi_r, _round_down((lo + hi) / 2)))
+                score = (ga - wa * cash) + (gb + wb * cash)
+                if best is not None and score <= best[0]:
+                    continue
+                offer = TradeOffer(a, x, b, y, cash)
+                if self.check(offer, auto=True):
+                    continue
+                best = (score, offer)
+        return best
+
+    def offers_for(self, team: Team, n: int = OFFERS_TO_PLAYER) -> list[TradeOffer]:
+        """컴퓨터 구단들이 이 구단(플레이어)에 내는 제안: 두 구단 모두 이득인 거래 중 좋은 것부터, 상대 구단마다 하나."""
+        found = []
+        for b in self.teams:
+            if b is team:
+                continue
+            deal = self.best_deal(b, team)
+            if deal is not None:
+                found.append(deal)
+        found.sort(key=lambda d: -d[0])
+        return [offer for _, offer in found[:n]]
+
+    def propose(self, offer: TradeOffer) -> tuple[bool, str]:
+        """플레이어 구단(a)의 제안: 상대 컴퓨터 구단(b)이 이득이면 받아들인다."""
+        if self.player_count[offer.a] >= PLAYER_TRADES:
+            return False, f"한 해에 {PLAYER_TRADES}건까지예요"
+        why = self.check(offer)
+        if not why and offer.cash < 0:
+            why = self.check(offer, auto=True)  # 상대 구단이 현금을 낼 때는 상대 잔고를 30억 남긴다
+        if why:
+            return False, why
+        need = self.needed_cash(offer)
+        if need:
+            more = offer.cash + need
+            hint = (f"현금을 {money(more)}까지 얹으면 받을 것 같아요" if more > 0 else
+                    f"받는 현금을 {money(-more)}로 줄이면 받을 것 같아요")
+            return False, f"{offer.b.short}에서 거절했어요 — " + (hint if abs(more) <= CASH_MAX else "가치 차이가 너무 커요")
+        trade = self.execute(offer, "제안")
+        self.player_count[offer.a] += 1
+        return True, trade.text()
+
+    def auto_trades(self, teams: list[Team]) -> None:
+        """컴퓨터 구단끼리: 서로 이득이 가장 큰 거래부터, 구단마다 한 해 AUTO_TRADES건까지."""
+        while True:
+            free = [t for t in teams if self.count[t] < AUTO_TRADES]
+            best = None
+            for i, a in enumerate(free):
+                for b in free[i + 1:]:
+                    deal = self.best_deal(a, b)
+                    if deal is not None and (best is None or deal[0] > best[0]):
+                        best = deal
+            if best is None:
+                return
+            offer = best[1]
+            self.execute(offer, "자동")
+            self.count[offer.a] += 1
+            self.count[offer.b] += 1
+
+
+def _round_up(won: float) -> int:
+    return -int(-won // CASH_UNIT) * CASH_UNIT
+
+
+def _round_down(won: float) -> int:
+    return int(won // CASH_UNIT) * CASH_UNIT
+
+
+def desk_of(state: OffseasonState) -> TradeDesk:
+    if state.desk is None:
+        state.desk = TradeDesk(state)
+    return state.desk
+
+
+def trade_window(state: OffseasonState) -> None:
+    """트레이드 창구: 플레이어 구단의 제안과 받은 제안(화면에서 이미 마쳤으면 건너뜀), 그다음 컴퓨터 구단끼리."""
+    desk = desk_of(state)
+    players = [t for t in desk.teams if t.short in state.offices]
+    if not state.player_done:
+        for team in players:
+            office = state.offices[team.short]
+            office.propose_trades(team, desk)
+            for offer in desk.offers_for(team):
+                if desk.check(offer, auto=True):
+                    continue  # 앞의 거래로 더는 안 되는 제안
+                if office.answer_trade(team, offer, desk):
+                    desk.execute(offer, "받음")
+        state.player_done = True
+    desk.auto_trades([t for t in desk.teams if t not in players])

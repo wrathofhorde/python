@@ -8,10 +8,11 @@ from pathlib import Path
 from .finance import signed
 from .fmt import rjust
 from .front_office import FrontOffice
-from .offseason import OffseasonReport, run_offseason
+from .offseason import OffseasonReport, OffseasonState, finish_offseason, start_offseason
 from .salary import money
 from .season import FIRST_SEASON, Season
 from .stats import BattingLine, PitchingLine
+from .trade import trade_window
 from .team import Manager, Scout, Team
 from .world import Setup, build_league, format_setup
 
@@ -95,20 +96,28 @@ class League:
 
     def finish_year(self, season: Season, keep_report: bool = False) -> OffseasonReport:
         """begin_year로 만든 시즌을 마무리한다: 남은 포스트시즌을 치르고 오프시즌을 진행해 다음 해로 넘어간다."""
+        return self.end_offseason(self.start_offseason(season, keep_report))
+
+    def start_offseason(self, season: Season, keep_report: bool = False) -> OffseasonState:
+        """오프시즌 앞부분 (결산·성장·은퇴·스토브리그·FA 시장까지). 화면은 여기서 트레이드를 받고 end_offseason을 부른다."""
         season.play_postseason()  # 이미 치렀으면 그대로
-        teams = season.teams
         # 오프시즌이 선수단을 바꾸기 전에 시즌 리포트를 만들어 둔다
         self.last_report = season.format_report() if keep_report else ""
         pool = [Scout(**d) for d in self.scouts]
         bosses = [Manager(**d) for d in self.managers]
-        report = run_offseason(teams, season, self._rng("offseason"), self.year, pool, bosses, self._expect,
+        return start_offseason(season.teams, season, self._rng("offseason"), self.year, pool, bosses, self._expect,
                                self.offices)
-        self.scouts = [asdict(sc) for sc in pool]
-        self.managers = [asdict(m) for m in bosses]
+
+    def end_offseason(self, state: OffseasonState) -> OffseasonReport:
+        """트레이드(화면에서 플레이어 몫을 마쳤으면 컴퓨터 구단끼리만)와 오프시즌 뒷부분, 다음 해로 넘기기."""
+        trade_window(state)
+        report = finish_offseason(state)
+        self.scouts = [asdict(sc) for sc in state.scout_pool]
+        self.managers = [asdict(m) for m in state.manager_pool]
         row = self._row
-        row.update(self._result(season, report))
+        row.update(self._result(state.season, report))
         self.history.append(row)
-        self.teams = [t.to_dict() for t in teams]
+        self.teams = [t.to_dict() for t in state.teams]
         self.year += 1
         return report
 
@@ -161,6 +170,8 @@ class League:
                    "unsigned": sum(1 for m in report.fa_moves if m.team is None),
                    "bonus": sum(m.bonus for m in report.fa_moves),
                    "compensation": sum(m.compensation for m in report.fa_moves)},
+            "trades": {"n": len(report.trades), "cash": sum(abs(tr.cash) for tr in report.trades),
+                       "list": [tr.text() for tr in report.trades]},
             "draft": {t.short: League._draft_row([k for k in report.picks if k.team is t]) for t in report.order},
             "scout_changes": [c.text() for c in report.scout_changes if c.new],
             "scout_renewals": sum(1 for c in report.scout_changes if not c.new),
@@ -200,7 +211,7 @@ class League:
 
     def format_history(self) -> str:
         out = ["■ 리그 연혁",
-               " 연도  한국시리즈 우승  정규 전적  득점  타율   OPS   홈런   ERA  실책 | 1군타자 1군투수 2군타자 2군투수 1군나이 | 은퇴 방출 신인 | 관중(경기당) | 연봉(구단 평균) | FA 이적/전체 계약금"]
+               " 연도  한국시리즈 우승  정규 전적  득점  타율   OPS   홈런   ERA  실책 | 1군타자 1군투수 2군타자 2군투수 1군나이 | 은퇴 방출 신인 | 관중(경기당) | 연봉(구단 평균) | FA 이적/전체 계약금 | 트레이드"]
         from .fmt import ljust
         for h in self.history:
             out.append(
@@ -209,7 +220,8 @@ class League:
                 f"{h['farm_pit']:>7.1f} {h['age']:>7.1f} | {h['retired']:>4} {h['released']:>4} {h['rookies']:>4}"
                 + (f" | {h['crowd_avg']:>10,}" if "crowd_avg" in h else " |          -")
                 + (f" | {money(h['payroll']):>12}" if "payroll" in h else " |            -")
-                + (f" | {h['fa']['moved']:>4}/{h['fa']['n']:<4} {money(h['fa']['bonus']):>7}" if "fa" in h else ""))
+                + (f" | {h['fa']['moved']:>4}/{h['fa']['n']:<4} {money(h['fa']['bonus']):>7}" if "fa" in h else "")
+                + (f" | {h['trades']['n']:>4}" if "trades" in h else ""))
         return "\n".join(out)
 
     def format_draft_review(self) -> str:

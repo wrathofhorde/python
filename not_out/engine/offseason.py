@@ -121,6 +121,11 @@ class OffseasonReport:
     news: list[tuple[Team, str]] = field(default_factory=list)  # 구단 소식 (결산·팬층·입장권·증축·안전장치·FA)
     fa_moves: list[FaMove] = field(default_factory=list)  # FA 시장 결과 (몸값 순)
     renewed: int = 0  # 1군이 아니어서 시장에 나가지 않고 원소속 구단과 다시 계약한 FA 자격 선수
+    trades: list = field(default_factory=list)  # 트레이드 (`engine/trade.py`의 Trade, 성사된 순서)
+
+    def traded_in(self, team: Team) -> set:
+        """이번 오프시즌 트레이드로 이 구단에 온 선수."""
+        return {x for tr in self.trades for t, x in ((tr.a, tr.y), (tr.b, tr.x)) if t is team}
 
     def news_of(self, team: Team) -> list[str]:
         return [text for t, text in self.news if t is team]
@@ -152,6 +157,11 @@ class OffseasonReport:
                        f" 2군 FA 자격 선수 {self.renewed}명은 원소속 구단과 재계약")
             for m in moved:
                 out.append("    " + m.text())
+        if self.trades:
+            cash = sum(abs(tr.cash) for tr in self.trades)
+            out.append(f"  [트레이드] {len(self.trades)}건, 현금 " + (money(cash) if cash else "없음"))
+            for tr in self.trades:
+                out.append(f"    {tr.text()}" + (f" ({tr.kind})" if tr.kind != "자동" else ""))
         for t in self.order or list(self.books):
             if self.news_of(t):
                 out.append(f"  [구단 소식] {t.short} — " + " · ".join(self.news_of(t)))
@@ -486,12 +496,44 @@ def _free_agency(order: list[Team], pool: list[FreeAgent], views: dict[Team, Clu
             report.news.append((team, "FA 잔류 " + ", ".join(stays[team])))
 
 
+@dataclass
+class OffseasonState:
+    """오프시즌 중간 상태: FA 시장까지 마친 뒤 트레이드 → 감독·스카우트 → 드래프트로 넘길 것."""
+    teams: list[Team]
+    season: "Season"
+    rng: random.Random
+    year: int
+    scout_pool: list[Scout]
+    manager_pool: list[Manager]
+    offices: dict[str, FrontOffice]
+    report: OffseasonReport
+    order: list[Team]  # 지명 순서 (그해 순위의 역순)
+    vacancies: dict[Team, list[tuple[str, str]]]
+    views: dict[Team, ClubView]
+    was_first: dict[Team, set]
+    used: set[str]
+    player_done: bool = False  # 플레이어 구단의 트레이드를 화면에서 이미 마쳤는지 (GUI)
+    desk: object = None  # 트레이드 창구 (`engine/trade.py`의 TradeDesk, 처음 열 때 만든다)
+
+
 def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year: int,
                   scout_pool: list[Scout] | None = None, manager_pool: list[Manager] | None = None,
                   expect: dict[Team, int] | None = None,
                   offices: dict[str, FrontOffice] | None = None) -> OffseasonReport:
     """expect: 시즌 전 전력 순위 (감독 평가에 쓴다). 없으면 실제 순위와 같다고 본다.
-    offices: 구단 약칭별 결정 주체 (`engine/front_office.py`). 없는 구단은 컴퓨터가 자동으로 정한다."""
+    offices: 구단 약칭별 결정 주체 (`engine/front_office.py`). 없는 구단은 컴퓨터가 자동으로 정한다.
+    start_offseason(FA 시장까지) → trade_window(트레이드) → finish_offseason(감독·스카우트·드래프트·재편)."""
+    from .trade import trade_window
+    state = start_offseason(teams, season, rng, year, scout_pool, manager_pool, expect, offices)
+    trade_window(state)
+    return finish_offseason(state)
+
+
+def start_offseason(teams: list[Team], season: "Season", rng: random.Random, year: int,
+                    scout_pool: list[Scout] | None = None, manager_pool: list[Manager] | None = None,
+                    expect: dict[Team, int] | None = None,
+                    offices: dict[str, FrontOffice] | None = None) -> OffseasonState:
+    """결산·성장·은퇴·방출·스토브리그·FA 시장까지. 화면은 여기서 멈춰 트레이드를 받은 뒤 finish_offseason을 부른다."""
     report = OffseasonReport(year)
     offices = offices or {}
     books = report.books = ledgers(season)  # 오프시즌에 입장권·관중석이 바뀌기 전에 결산한다
@@ -566,9 +608,18 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
             _remove(team, x)
         vacancies[team] = [_vacancy_key(x) for x in gone + leaving]
 
-    # FA 시장, 감독·스카우트 평가와 교체 후 신인 드래프트: 그해 순위가 낮은 팀부터
+    # FA 시장 (그해 순위가 낮은 팀부터 묻는다)
     order = [s.team for s in reversed(ranked)]
     _free_agency(order, fa_pool, views, vacancies, offices, report)
+    return OffseasonState(teams, season, rng, year, scout_pool, manager_pool, offices, report, order, vacancies,
+                          views, was_first, used)
+
+
+def finish_offseason(state: OffseasonState) -> OffseasonReport:
+    """감독·스카우트 평가와 교체, 신인 드래프트(그해 순위가 낮은 팀부터), 1군·2군 재편."""
+    teams, rng, year, offices, report = state.teams, state.rng, state.year, state.offices, state.report
+    order, vacancies, used, was_first = state.order, state.vacancies, state.used, state.was_first
+    manager_pool, scout_pool = state.manager_pool, state.scout_pool
     report.manager_changes = manage_managers(order, manager_pool, rng, used, year, offices)
     report.scout_changes = manage_scouts(teams, order, scout_pool, rng, used, year, offices)
     run_draft(order, vacancies, rng, used, year, report, offices)
@@ -578,6 +629,7 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
     for team in teams:
         rebuild_roster(team)
         now_first = set(team.batters) | set(team.all_pitchers)
-        joined = {m.player for m in report.fa_moves if m.team is team}  # FA로 온 선수는 2군에서 올라온 게 아니다
+        # FA·트레이드로 온 선수는 2군에서 올라온 게 아니다
+        joined = {m.player for m in report.fa_moves if m.team is team} | report.traded_in(team)
         report.promoted += [(team, x) for x in now_first if x not in was_first[team] and x not in joined]
     return report

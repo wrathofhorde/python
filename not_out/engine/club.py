@@ -289,16 +289,17 @@ def fa_preview(teams: list[Team], season: Season) -> list[FreeAgent]:
     return sorted(out, key=lambda f: -f.value)
 
 
-def chance(team: Team, fa: FreeAgent) -> float:
+def chance(team: Team, fa: FreeAgent | Batter | Pitcher) -> float:
     """출전 기회: 그 자리에서 이 선수보다 나은 동료가 주전 자리 수보다 적으면 1(주전),
-    백업 자리까지 안이면 0.5(주전 경쟁·백업), 그보다 많으면 0."""
-    x = fa.player
+    백업 자리까지 안이면 0.5(주전 경쟁·백업), 그보다 많으면 0. FA가 아닌 선수(트레이드)도 받는다."""
+    x = fa.player if isinstance(fa, FreeAgent) else fa
     if isinstance(x, Batter):
         mates = [b for b in team.org_batters if b.position == x.position and b is not x]
         slots, backup = team.slot_positions.count(x.position) or 1, BACKUP_SLOTS["B"]
     else:
+        role = "SP" if x.is_starter else "RP"
         mates = [p for p in team.org_pitchers if p.is_starter == x.is_starter and p is not x]
-        slots, backup = PITCHER_SLOTS[fa.key[1]], BACKUP_SLOTS[fa.key[1]]
+        slots, backup = PITCHER_SLOTS[role], BACKUP_SLOTS[role]
     better = sum(1 for y in mates if y.overall > x.overall)
     return 1.0 if better < slots else 0.5 if better < slots + backup else 0.0
 

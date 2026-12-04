@@ -46,10 +46,15 @@ def league_level(teams: list[Team]) -> float:
 
 def ability_value(x: Batter | Pitcher, level: float = DEFAULT_LEVEL) -> float:
     """기량 가치 (만원, 반올림 전). level: 리그 1군 평균 기량."""
+    return ability_at(x, x.overall, level)
+
+
+def ability_at(x: Batter | Pitcher, overall: float, level: float = DEFAULT_LEVEL) -> float:
+    """이 선수의 기량이 overall일 때의 기량 가치 (트레이드에서 앞으로의 기량을 값으로 볼 때)."""
     if isinstance(x, Pitcher):
-        rating, factor = x.overall, ROLE_FACTOR.get(x.role, 1.0)
+        rating, factor = overall, ROLE_FACTOR.get(x.role, 1.0)
     else:
-        rating, factor = x.overall + POSITION_BONUS.get(x.position, 0), 1.0
+        rating, factor = overall + POSITION_BONUS.get(x.position, 0), 1.0
     return max(float(MIN_SALARY), MIN_SALARY * math.exp(GROWTH * (rating - level + LEVEL_GAP)) * factor)
 
 

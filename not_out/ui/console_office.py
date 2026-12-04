@@ -1,7 +1,7 @@
 """터미널에서 한 구단의 오프시즌 결정을 직접 내린다 (`uv run main.py --league --team 호크스`).
 
 엔진의 `FrontOffice`(자동 판단)를 이어받아 스토브리그의 돈 결정(연봉 정리·입장권 가격·구장 증축),
-FA 조건(계약금 단계), 감독·스카우트 평가와 드래프트 지명을 묻는다.
+FA 조건(계약금 단계), 트레이드(제안하기·받은 제안), 감독·스카우트 평가와 드래프트 지명을 묻는다.
 아무것도 입력하지 않고 Enter를 누르면 자동 판단(프런트 추천, 평판 1위, 스카우트 평가 1위)을 따른다.
 플레이어에게는 구단이 아는 값만 보여 준다: 감독의 육성·운영 능력, 스카우트의 실력, 신인의 실제 잠재력은 감춘다.
 """
@@ -13,6 +13,7 @@ from engine.club import EXPANSION_COST, EXPANSION_SEATS, FA_LEVELS, ClubView, Fa
 from engine.finance import TICKETS, signed
 from engine.front_office import EXPIRE, FIRE, KEEP, RENEW, Candidate, DraftTurn, FrontOffice, Verdict
 from engine.salary import money
+from engine.trade import CASH_MAX, CASH_UNIT, MARGIN, PLAYER_TRADES, TradeDesk, TradeOffer, control_years
 from engine.game import POSITION_NAMES
 from engine.newplayer import COLLEGE_AGE
 from engine.team import Manager, Scout, Team
@@ -165,6 +166,77 @@ class ConsoleOffice(FrontOffice):
                    for p in pairs):
                 return {shown[int(a) - 1]: (names[int(b) - 1] if b != "0" else None) for a, b in pairs}
             self.say(f"  번호(1~{len(shown)}):단계(0~3)를 띄어 쓰거나 Enter를 누르세요.")
+
+    # ---------- 트레이드 ----------
+
+    def _who(self, x, desk: TradeDesk) -> str:
+        kind = POSITION_NAMES.get(x.position, x.position) if hasattr(x, "position") else ROLE_NAMES.get(x.role, "마무리")
+        left = control_years(x)
+        until = f"계약 {left}년" if x.pro_years >= 8 else f"FA까지 {left}년"
+        return (f"{x.name}  {kind} {x.age}세  기량 {x.overall:.0f}  지난 WAR {x.last_war:+.1f}"
+                f"  연봉 {money(desk.pay(x))}  {until}")
+
+    def propose_trades(self, team: Team, desk: TradeDesk) -> None:
+        others = [t for t in desk.teams if t is not team]
+        self.say(f"\n■ {team.name} 트레이드 — 선수 1:1 + 현금 (한 해 {PLAYER_TRADES}건까지, 잔고 {signed(team.funds)})")
+        self.say("  상대 구단은 앞으로 몇 시즌의 기량과 연봉, 자기 돈 사정으로 가치를 따져 이득이면 받아들여요."
+                 " 받은 선수의 자리는 같은 자리의 빈자리를 채우거나 가장 약한 선수를 내보내요.")
+        while desk.player_count[team] < PLAYER_TRADES:
+            for i, t in enumerate(others, 1):
+                self.say(f"    {i}) {t.name}  잔고 {signed(t.funds)}")
+            got = self._choose("  어느 구단에 제안할까요? [번호, Enter=제안 끝] ", len(others))
+            if got is None:
+                return
+            partner = others[int(got) - 1]
+            theirs = desk.shop(partner, SHOW_FA)
+            self.say(f"\n  [{partner.short} 선수]")
+            for i, x in enumerate(theirs, 1):
+                self.say(f"    {i:>2}) {self._who(x, desk)}")
+            got = self._choose("  받을 선수는? [번호, Enter=취소] ", len(theirs))
+            if got is None:
+                continue
+            y = theirs[int(got) - 1]
+            ours = desk.shop(team, SHOW_FA)
+            self.say("\n  [우리 선수]")
+            for i, x in enumerate(ours, 1):
+                self.say(f"    {i:>2}) {self._who(x, desk)}")
+            got = self._choose("  줄 선수는? [번호, Enter=취소] ", len(ours))
+            if got is None:
+                continue
+            x = ours[int(got) - 1]
+            cash = self._ask_cash()
+            ok, text = desk.propose(TradeOffer(team, x, partner, y, cash))
+            self.say(("  성사: " if ok else "  안 됨: ") + text)
+
+    def _ask_cash(self) -> int:
+        while True:
+            text = self.ask(f"  현금 (억, 우리가 주면 +, 받으면 −, 최대 {CASH_MAX // 10000}억, Enter=0) ").strip()
+            if not text:
+                return 0
+            try:
+                won = round(float(text) * 10000 / CASH_UNIT) * CASH_UNIT
+            except ValueError:
+                won = None
+            if won is not None and abs(won) <= CASH_MAX:
+                return won
+            self.say(f"  −{CASH_MAX // 10000} ~ {CASH_MAX // 10000} 사이 숫자(억)를 넣으세요. 예: 3, −1.5")
+
+    def answer_trade(self, team: Team, offer: TradeOffer, desk: TradeDesk) -> bool:
+        advice = super().answer_trade(team, offer, desk)
+        gain = desk.gain(team, offer)
+        self.say(f"\n■ 트레이드 제안 — {offer.a.name}")
+        self.say(f"  받는 선수: {self._who(offer.x, desk)}")
+        self.say(f"  주는 선수: {self._who(offer.y, desk)}")
+        if offer.cash:
+            self.say(f"  현금: {money(abs(offer.cash))} " + ("받음" if offer.cash > 0 else "줌"))
+        self.say(f"  프런트 의견: {'받기' if advice else '거절'} (우리 평가로 {signed(round(gain))}, 기준 {money(MARGIN)})")
+        while True:
+            text = self.ask("  받아들일까요? [y/n, Enter=프런트 의견] ").strip().lower()
+            if not text:
+                return advice
+            if text in ("y", "n"):
+                return text == "y"
+            self.say("  y 또는 n을 누르세요.")
 
     # ---------- 감독 ----------
 
