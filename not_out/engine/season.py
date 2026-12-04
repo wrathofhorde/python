@@ -14,6 +14,7 @@ from .farm import build_squad
 from .game import POSTSEASON_INNINGS, Game
 from .postseason import Postseason, date_label, postseason_games
 from .player import Batter, Pitcher
+from .salary import Payroll, league_level, money, payroll
 from .stats import BattingLine, PitchingLine
 from .team import KEY_FIELDING, KEY_POSITIONS, MANAGER_STYLES, Team
 
@@ -259,6 +260,8 @@ class Season:
         self.gates: dict[Team, Gate] = {t: Gate() for t in teams}  # 구단별 홈 관중
         self.crowd_of: dict[Game, int] = {}  # 경기별 관중 (서스펜디드 경기는 처음 시작한 날 관중)
         self.crowd_days: list[list[int]] = []  # 경기일별 관중 목록
+        self.talent_level = league_level(teams)  # 리그 1군 평균 기량 (연봉 기준)
+        self.payrolls: dict[Team, Payroll] = {t: payroll(t, self.talent_level) for t in teams}  # 구단별 연봉 (표시만)
         self.suspend_log: dict[int, list[str]] = {}  # 경기일별 서스펜디드로 멈춘 경기 ("호크스 2:1 웨일즈 4회말")
         # 이어서 치를 서스펜디드 경기 (원정, 홈)별. 두 팀이 같은 구장에서 다음에 만날 때 먼저 이어서 치른다
         self.suspended: dict[tuple[Team, Team], list[Game]] = {}
@@ -1202,6 +1205,21 @@ class Season:
         rows.append("  요일별 경기당: " + ", ".join(f"{names[d]} {m / c:,.0f}" for d, (c, m) in sorted(days.items())))
         return "\n".join(rows)
 
+    def format_payrolls(self) -> str:
+        """구단별 연봉 총액 (많은 순)과 최고 연봉 선수."""
+        w = max(width(t.name) for t in self.teams) + 2
+        rows = [ljust("구단", w) + "   총액  1군 몫  선수  최고 연봉"]
+        for t in sorted(self.teams, key=lambda t: -self.payrolls[t].total):
+            pr = self.payrolls[t]
+            (x, v), = pr.top()
+            rows.append(f"{ljust(t.name, w)}{money(pr.total):>7}{money(pr.first_total):>8}{len(pr.pay):>6}"
+                        f"  {x.name} {money(v)}")
+        totals = [pr.total for pr in self.payrolls.values()]
+        pays = sorted(v for pr in self.payrolls.values() for x, v in pr.pay.items() if x in pr.first)
+        rows.append(f"  구단 평균 {money(round(sum(totals) / len(totals)))}, 1군 평균 연봉 {money(round(sum(pays) / len(pays)))},"
+                    f" 1군 중간값 {money(pays[len(pays) // 2])}")
+        return "\n".join(rows)
+
     def format_report(self) -> str:
         n = len(self.teams)
         bar = "=" * 64
@@ -1243,6 +1261,9 @@ class Season:
             "",
             "■ 관중 (정규시즌 홈 경기)",
             self.format_crowds(),
+            "",
+            "■ 연봉 (시즌 시작 명단, 공식으로 정한 값 · 아직 결과에 영향 없음)",
+            self.format_payrolls(),
             "",
             "■ 구장 이동",
             self.format_travel(),

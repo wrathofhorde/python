@@ -9,6 +9,7 @@ import random
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from .awards import war_table
 from .fmt import ljust
 from .front_office import AUTO, Candidate, DraftTurn, FrontOffice
 from .newplayer import COLLEGE_AGE, amateur_line, rookie_batter, rookie_pitcher
@@ -320,14 +321,17 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
         log_season(st.team, year, rank, (expect or {}).get(st.team, rank), st.w)
     was_first: dict[Team, set] = {}
     vacancies: dict[Team, list[tuple[str, str]]] = {}
+    war = war_table(season)
     for team in teams:
         first = was_first[team] = set(team.batters) | set(team.all_pitchers)
         players: list[Batter | Pitcher] = team.org_batters + team.org_pitchers
-        for x in players:  # 1군 기록을 쌓는다 (신인왕 자격)
+        for x in players:  # 1군 기록을 쌓는다 (신인왕 자격), 지난해 연봉·WAR을 적어 둔다 (다음 연봉)
             if isinstance(x, Batter):
                 x.first_pa += season.batting[x].pa if x in season.batting else 0
             else:
                 x.first_outs += season.pitching[x].outs if x in season.pitching else 0
+            x.last_war = round(war.get(x, 0.0), 2)
+            x.last_salary = season.payrolls[team].pay.get(x, 0) if team in season.payrolls else 0
         for x in players:
             before = x.overall
             develop(x, _usage(x, season), rng, develop_factor(team))

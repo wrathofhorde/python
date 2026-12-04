@@ -26,6 +26,7 @@ from engine import Game, load_teams
 from engine.awards import batting_awards, honor_awards, pitching_awards
 from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
 from engine.postseason import ROUNDS, date_label
+from engine.salary import money
 from engine.season import RAIN_LAST_HALF
 from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
 
@@ -1553,6 +1554,13 @@ class GameView:
                 g = season.gates[t]
                 rows.append(("text", f"    {t.short}  {g.avg:,.0f}명 · 점유율 {g.avg / t.park.capacity:.0%}"
                              + (f" · 매진 {g.full}" if g.full else ""), TEXT))
+            pays = season.payrolls
+            rows.append(("gap",))
+            rows.append(("head", "연봉", f"구단 평균 {money(round(sum(p.total for p in pays.values()) / len(pays)))}"))
+            rows.append(("text", "기량·연차로 정한 값이에요 (아직 경기에는 영향 없음)", DIM))
+            for t in sorted(season.teams, key=lambda t: -pays[t].total):
+                (x, v), = pays[t].top()
+                rows.append(("text", f"    {t.short}  {money(pays[t].total)} · 최고 {x.name} {money(v)}", TEXT))
             return rows
         if tab == "리그":
             return self._league_rows()
@@ -1608,6 +1616,8 @@ class GameView:
                 rows.append(("text", f"    경기당 {h['rpg']}점 · 타율 " + f"{h['avg']:.3f}".lstrip("0") + f" · ERA {h['era']:.2f}", DIM))
                 if "crowd_avg" in h:
                     rows.append(("text", f"    관중 {h['crowd']:,}명 (경기당 {h['crowd_avg']:,}명)", DIM))
+                if "payroll" in h:
+                    rows.append(("text", f"    연봉 구단 평균 {money(h['payroll'])}", DIM))
             rows.append(("gap",))
         if self.offseason is None:
             rows.append(("head", "오프시즌", ""))

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .front_office import FrontOffice
 from .offseason import OffseasonReport, run_offseason
+from .salary import money
 from .season import FIRST_SEASON, Season
 from .stats import BattingLine, PitchingLine
 from .team import Manager, Scout, Team
@@ -138,6 +139,8 @@ class League:
             "crowd": season.crowd_total()[1],
             "crowd_avg": round(season.crowd_total()[1] / max(1, season.crowd_total()[0])),
             "crowds": {t.short: round(g.avg) for t, g in season.gates.items()},
+            "payroll": round(sum(pr.total for pr in season.payrolls.values()) / len(season.payrolls)),  # 구단 평균 (만원)
+            "payrolls": {t.short: pr.total for t, pr in season.payrolls.items()},
             "draft": {t.short: League._draft_row([k for k in report.picks if k.team is t]) for t in report.order},
             "scout_changes": [c.text() for c in report.scout_changes if c.new],
             "scout_renewals": sum(1 for c in report.scout_changes if not c.new),
@@ -159,14 +162,15 @@ class League:
 
     def format_history(self) -> str:
         out = ["■ 리그 연혁",
-               " 연도  한국시리즈 우승  정규 전적  득점  타율   OPS   홈런   ERA  실책 | 1군타자 1군투수 2군타자 2군투수 1군나이 | 은퇴 방출 신인 | 관중(경기당)"]
+               " 연도  한국시리즈 우승  정규 전적  득점  타율   OPS   홈런   ERA  실책 | 1군타자 1군투수 2군타자 2군투수 1군나이 | 은퇴 방출 신인 | 관중(경기당) | 연봉(구단 평균)"]
         from .fmt import ljust
         for h in self.history:
             out.append(
                 f" {h.get('season', h['year']):>4}  {ljust(h['champion'], 16)} {h['record']:<9} {h['rpg']:>5.2f}  {h['avg']:.3f} {h['ops']:.3f} "
                 f"{h['hr']:>5.2f} {h['era']:>5.2f} {h['errors']:>5.2f} | {h['bat']:>6.1f} {h['pit']:>7.1f} {h['farm_bat']:>7.1f} "
                 f"{h['farm_pit']:>7.1f} {h['age']:>7.1f} | {h['retired']:>4} {h['released']:>4} {h['rookies']:>4}"
-                + (f" | {h['crowd_avg']:>10,}" if "crowd_avg" in h else " |          -"))
+                + (f" | {h['crowd_avg']:>10,}" if "crowd_avg" in h else " |          -")
+                + (f" | {money(h['payroll']):>12}" if "payroll" in h else " |            -"))
         return "\n".join(out)
 
     def format_draft_review(self) -> str:
