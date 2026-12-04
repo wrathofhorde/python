@@ -28,6 +28,9 @@ class Ballpark:
     right: float
     wall: float  # 담장 높이 (m)
     capacity: int = 20000  # 관중석 (명)
+    # 리그 평균 구장 값 (홈런·2루타·3루타 배율). 없으면 기본 리그 10개 구장 평균.
+    # 새 게임처럼 구장 구성이 다른 리그는 그 리그 구장끼리의 평균을 넣어 둔다 (`league_norm`)
+    norm: tuple[float, float, float] | None = None
 
     def reach(self, side: str) -> float:
         """이 타석(L/R)의 타자가 넘겨야 하는 실질 거리. 기준 구장이면 100."""
@@ -46,7 +49,8 @@ class Ballpark:
     def factors(self, side: str) -> tuple[float, float, float]:
         """(홈런, 2루타, 3루타) 배율. 리그 평균 구장이 1."""
         hr, d2, d3 = self.raw_factors(side)
-        return hr / _NORM[0], d2 / _NORM[1], d3 / _NORM[2]
+        n = self.norm or _NORM
+        return hr / n[0], d2 / n[1], d3 / n[2]
 
     @property
     def hr_factor(self) -> float:
@@ -76,13 +80,13 @@ PARKS: dict[str, Ballpark] = {
 DEFAULT_PARK = Ballpark("기준 구장", False, BASE_CORNER, BASE_CENTER, BASE_CORNER, BASE_WALL)
 
 
-def _league_norm() -> tuple[float, float, float]:
-    rows = [p.raw_factors(side) for p in PARKS.values() for side in ("L", "R")]
+def league_norm(parks: list[Ballpark]) -> tuple[float, float, float]:
+    """구장들의 평균 (홈런, 2루타, 3루타) 배율. 리그 평균 구장이 1이 되도록 나누는 값."""
+    rows = [p.raw_factors(side) for p in parks for side in ("L", "R")]
     return tuple(sum(r[i] for r in rows) / len(rows) for i in range(3))  # type: ignore[return-value]
 
 
-_NORM = (1.0, 1.0, 1.0)
-_NORM = _league_norm()
+_NORM = league_norm(list(PARKS.values()))  # 기본 리그 10개 구장
 
 
 def park_for(team_name: str) -> Ballpark:

@@ -14,14 +14,11 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from .team import Team
+from .world import market_of
 
 if TYPE_CHECKING:
     from .season import Season
 
-# 연고지 시장 크기 (0~1): 인구와 야구 열기를 섞어 잡은 값. 도시 이름(구단 이름 첫 단어)으로 찾는다
-MARKET = {"서울": 1.0, "부산": 0.9, "인천": 0.7, "대구": 0.75, "광주": 0.7, "대전": 0.6, "수원": 0.6,
-          "울산": 0.5, "청주": 0.4, "제주": 0.35}
-DEFAULT_MARKET = 0.5
 BASE_OCCUPANCY, MARKET_OCCUPANCY = 0.45, 0.45  # 기본 점유율 = 0.45 + 0.45 × 시장 크기 (서울 0.90, 제주 0.61)
 WEEKDAY = {1: 0.78, 2: 0.78, 3: 0.82, 4: 0.95, 5: 1.25, 6: 1.15, 0: 0.9}  # 월(0)~일(6). 월요일은 잔여 경기뿐
 MONTH = {3: 1.05, 4: 0.95, 5: 1.05, 6: 1.0, 7: 0.92, 8: 0.92, 9: 1.0, 10: 1.05}  # 한여름은 덥고 비가 잦다
@@ -38,7 +35,8 @@ MIN_OCCUPANCY = 0.15
 
 
 def market(team: Team) -> float:
-    return MARKET.get(team.name.split()[0] if team.name else "", DEFAULT_MARKET)
+    """연고지 시장 크기 (`engine/world.py`의 도시 표)."""
+    return market_of(team.home_city)
 
 
 @dataclass

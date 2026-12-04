@@ -11,6 +11,9 @@ uv run main.py --season --teams 8 --games 14 --seed 3 --quiet
 uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/league.json에 저장
 uv run main.py --league                    # 저장된 리그를 이어서 한 해 더
 uv run main.py --league --team 호크스        # 한 구단을 맡아 오프시즌 결정(감독·스카우트·드래프트)을 직접 내린다 (Enter = 자동 판단)
+uv run main.py --league --new --difficulty hard   # 새 게임: 난이도 → 연고지(20개 도시) → 구단 이름을 고르고 시작 (맡은 구단 결정은 터미널에서)
+uv run main.py --season --difficulty normal --city 8 --name 11 --seed 3 --quiet   # 새 게임 구성으로 한 시즌 (도시·이름은 번호나 이름)
+uv run main.py --league --new --difficulty easy --city 1 --name 1 --auto --years 10 --file /tmp/x.json   # 맡은 구단도 자동, 다른 저장 파일
 uv run main.py               # 터미널 문자 중계로 한 경기 (풀의 1·2번 팀)
 uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
 uv run main.py --sim 1000    # N경기 일괄 시뮬레이션 → 밸런스 통계
@@ -31,7 +34,7 @@ GUI 조작: 탭/스페이스 = 다음 타석, I(이닝 끝 버튼) = 이번 공�
 ## 리그 설정
 
 `config.py`의 `NUM_TEAMS`(기본 10), `GAMES_PER_TEAM`(기본 144, KBO와 동일)을 바꾸거나 `--teams`, `--games`로 덮어쓴다.
-팀은 `data/teams.json` 풀(10개 팀)의 앞에서부터 쓴다. 팀 수가 짝수이고 경기 수가 (팀 수 - 1)의 배수면
+기본 리그 팀은 `data/teams.json` 풀(10개 팀)의 앞에서부터 쓴다. 새 게임(`--difficulty`)은 같은 선수단을 섞어 새 연고지·이름에 나눠 준다 ([새 게임](docs/league.md#새-게임-난이도연고지구단-이름)). 팀 수가 짝수이고 경기 수가 (팀 수 - 1)의 배수면
 상대별 경기 수와 홈·원정이 균형 있게 짜인다.
 
 팀 풀을 바꾸려면 `tools/make_teams.py`의 `TEAM_POOL`(팀명, 약칭, 내부용 팀 컬러)을 고치고 다시 생성한다.
@@ -53,6 +56,7 @@ uv run tools/make_teams.py           # 시드 고정 재생성
 | `engine/at_bat.py` | 타석 결과 확률. 리그 평균 비율 × 능력치 차이 보정 × 구장 팩터 |
 | `engine/ballpark.py` | 구단별 홈 구장 (돔 3곳), 담장 거리·높이로 정한 구장 팩터 (홈런·2루타·3루타), 관중석 |
 | `engine/attendance.py` | 홈 경기 관중: 관중석 × 점유율 (연고지 시장 크기·요일·달·성적·순위 싸움·상대 팀). 결과에는 영향 없음 |
+| `engine/world.py` | 새 게임 리그 구성: 난이도별 플레이어 관중석, 20개 도시(권역·시장 크기), 권역 몫에 맞춘 나머지 구단 배치, 도시별 구장, 구단 이름 |
 | `engine/salary.py` | 선수 연봉: 리그 평균과 견준 기량·포지션(역할)·지난 시즌 WAR·연차(FA 8년)로 정하는 숫자 하나 (삭감 한도 30%), 구단 총액. 결과에는 영향 없음 |
 | `engine/play.py` | 타석 기록(화면 연출용): 결과와 맞는 투구 순서, 타구 위치, 타석 뒤 주자·홈인 주자. 타석 전 도루·견제사·폭투 기록(`Move`). 연출용 난수를 따로 써서 경기 결과는 바뀌지 않는다 |
 | `engine/game.py` | 이닝·아웃·주자·득점, 병살·희생플라이·낫아웃, 끝내기, 연장(정규 12회, 포스트시즌 15회), 강우 콜드·서스펜디드(멈춘 자리부터 이어서), 투수 체력·교체(원포인트 포함), 대타·대주자·대수비, 도루(이중 도루·홈 스틸)·희생번트·스퀴즈·히트 앤드 런, 견제사·폭투·포일·보크, 주루사, 수비 시프트, 비디오 판독, 승·패·세이브·홀드, 문자 중계 |
@@ -75,6 +79,7 @@ uv run tools/make_teams.py           # 시드 고정 재생성
 | `tools/make_teams.py` | 팀 풀 생성기 |
 | `ui/pygame_view.py` | 세로형 경기 진행 화면 (이닝별 점수판, 홈 구장 모양 그라운드와 주자 달리기, 투수·타자 카드, 중계 피드), 올스타 명단, 시즌 끝 시상식·순위·포스트시즌 화면 |
 | `ui/console_office.py` | 터미널에서 맡은 구단의 오프시즌 결정을 묻는다 (`--league --team`) |
+| `ui/console_setup.py` | 터미널에서 새 게임(난이도·연고지·구단 이름)을 고른다 |
 | `data/teams.json` | 팀 풀 10개 (가상 선수, 생성기 산출물) |
 
 UI는 `Game.play_next()`를 부를 때마다 타석 하나가 진행되고, 새 중계 문장 목록을 받는다. `Game(..., record_plays=True)`로 만들면 `game.last_play`에 그 타석의 기록(`engine/play.py`의 `Play`: 결과 종류, 짧은 결과 문구, 투구 수와 투구 순서, 공을 처리한 수비 위치, 타석 시작 때 상황)이 남는다. 시즌 시뮬레이션은 기록을 끈다.

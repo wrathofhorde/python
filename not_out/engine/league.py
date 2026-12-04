@@ -11,6 +11,7 @@ from .salary import money
 from .season import FIRST_SEASON, Season
 from .stats import BattingLine, PitchingLine
 from .team import Manager, Scout, Team
+from .world import Setup, build_league, format_setup
 
 SAVE_VERSION = 1
 
@@ -18,13 +19,15 @@ SAVE_VERSION = 1
 class League:
     def __init__(self, teams: list[dict], year: int = 1, seed: int | None = None,
                  history: list[dict] | None = None, scouts: list[dict] | None = None,
-                 managers: list[dict] | None = None) -> None:
+                 managers: list[dict] | None = None, player: dict | None = None) -> None:
         self.teams = teams  # 팀별 선수단 (Team.to_dict 형태). 시즌마다 여기서 Team을 새로 만든다
         self.year = year  # 다음에 치를 시즌
         self.seed = seed
         self.history = history or []
         self.scouts = scouts or []  # 구단에 속하지 않은 스카우트 풀
         self.managers = managers or []  # 구단에 속하지 않은 감독 풀
+        # 새 게임에서 플레이어가 맡은 구단 {"team": 약칭, "difficulty": 난이도, "city": 도시}. 기본 리그는 None
+        self.player = player
         self.last_report = ""  # 마지막으로 치른 시즌의 리포트 (keep_report일 때)
         # 구단 약칭별 오프시즌 결정 주체. 여기 없는 구단은 컴퓨터가 자동으로 정한다. 저장하지 않는다
         self.offices: dict[str, FrontOffice] = {}
@@ -32,21 +35,30 @@ class League:
     # ---------- 저장 ----------
 
     @classmethod
-    def new(cls, pool_path: str | Path, count: int | None = None, seed: int | None = None) -> "League":
+    def new(cls, pool_path: str | Path, count: int | None = None, seed: int | None = None,
+            setup: Setup | None = None) -> "League":
+        """setup이 없으면 기본 리그(풀 앞에서부터 count개 구단), 있으면 새 게임 구성 (`engine/world.py`)."""
         with open(pool_path, encoding="utf-8") as f:
             pool = json.load(f)
-        return cls(pool[:count] if count else pool, seed=seed)
+        if setup is None:
+            return cls(pool[:count] if count else pool, seed=seed)
+        teams = build_league(pool, setup, seed, count or len(pool))
+        return cls(teams, seed=seed, player={"team": setup.nickname, "difficulty": setup.difficulty,
+                                             "city": setup.city})
 
     @classmethod
     def load(cls, path: str | Path) -> "League":
         with open(path, encoding="utf-8") as f:
             d = json.load(f)
-        return cls(d["teams"], d["year"], d.get("seed"), d.get("history"), d.get("scouts"), d.get("managers"))
+        return cls(d["teams"], d["year"], d.get("seed"), d.get("history"), d.get("scouts"), d.get("managers"),
+                   d.get("player"))
 
     def save(self, path: str | Path) -> None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         d = {"version": SAVE_VERSION, "year": self.year, "seed": self.seed, "history": self.history,
              "scouts": self.scouts, "managers": self.managers, "teams": self.teams}
+        if self.player:
+            d["player"] = self.player
         Path(path).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
 
     # ---------- 진행 ----------
@@ -159,6 +171,10 @@ class League:
             "potential": round(sum(k.player.potential for k in picks) / n, 2),
             "error": round(sum(abs(k.seen_potential - k.player.potential) for k in picks) / n, 2),
         }
+
+    def format_setup(self) -> str:
+        """새 게임 리그 구성 (기본 리그면 빈 문자열)."""
+        return format_setup(self.teams, self.player) if self.player else ""
 
     def format_history(self) -> str:
         out = ["■ 리그 연혁",

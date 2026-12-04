@@ -115,6 +115,8 @@ class Team:
     slots: list[str] | None = None  # 타순별 수비 위치. 없으면 lineup 선수들의 주 포지션
     head: Manager | None = None  # 감독. 없으면 manager 성향의 이름 없는 감독
     scout: Scout = field(default_factory=Scout)
+    city: str = ""  # 연고지 도시. 비어 있으면 구단 이름의 첫 단어 (기본 리그)
+    ballpark: Ballpark | None = None  # 홈 구장. 없으면 도시의 기본 리그 구장 (새 게임은 구단마다 정해 둔다)
     _misjudged: dict = field(default_factory=dict, init=False, repr=False)
     record_log: list[dict] = field(default_factory=list)  # 최근 시즌 성적 [{year, rank, expect 전력 순위, wins}]
     # 드래프트 지명 기록 (해 → [{pick, round, seen 스카우트가 본 잠재력, last 떠날 때의 기량}])
@@ -170,8 +172,12 @@ class Team:
 
     @property
     def park(self) -> Ballpark:
-        """홈 구장 (구단 이름의 도시로 정한다)."""
-        return park_for(self.name)
+        """홈 구장. 새 게임 구단은 만들 때 정한 구장, 기본 리그는 구단 이름의 도시로 정한다."""
+        return self.ballpark if self.ballpark is not None else park_for(self.name)
+
+    @property
+    def home_city(self) -> str:
+        return self.city or (self.name.split()[0] if self.name else "")
 
     # ---------- 명단 ----------
 
@@ -456,6 +462,8 @@ class Team:
             head=Manager(**d["head"]) if d.get("head") else None,
             record_log=[dict(r) for r in d.get("record_log", [])],
             scout=Scout(**d["scout"]) if d.get("scout") else Scout(),
+            city=d.get("city", ""),
+            ballpark=_park_from(d["park"]) if d.get("park") else None,
             draft_log={k: [dict(r) for r in v] for k, v in d.get("draft_log", {}).items()},
             lineup=[Batter(**b) for b in d["lineup"]],  # JSON의 lineup은 주전 9명
             rotation=[Pitcher(**p) for p in d["rotation"]],
@@ -475,6 +483,8 @@ class Team:
             "record_log": [dict(r) for r in self.record_log],
             "scout": asdict(self.scout),
             "draft_log": {k: [dict(r) for r in v] for k, v in self.draft_log.items()},
+            **({"city": self.city} if self.city else {}),
+            **({"park": asdict(self.ballpark)} if self.ballpark is not None else {}),
             "rotation": [p.to_dict() for p in self.rotation],
             "lineup": [b.to_dict() for b in self.starters],
             "bullpen": [p.to_dict() for p in self.bullpen],
@@ -482,6 +492,11 @@ class Team:
             "farm": {"batters": [b.to_dict() for b in self.farm_batters],
                      "pitchers": [p.to_dict() for p in self.farm_pitchers]},
         }
+
+
+def _park_from(d: dict) -> Ballpark:
+    norm = d.get("norm")
+    return Ballpark(**{**d, "norm": tuple(norm) if norm else None})
 
 
 def load_teams(path: str | Path, count: int | None = None) -> list[Team]:
