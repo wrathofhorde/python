@@ -1546,6 +1546,13 @@ class GameView:
                     rows.append(("line",))
             rows.append(("text", "1~5위가 포스트시즌에 나가요", DIM))
             rows += [("text", t, DIM) for t in season.tiebreaks]
+            n, total = season.crowd_total()
+            rows.append(("gap",))
+            rows.append(("head", "관중", f"경기당 {total / max(1, n):,.0f}명"))
+            for t in sorted(season.teams, key=lambda t: -season.gates[t].avg):
+                g = season.gates[t]
+                rows.append(("text", f"    {t.short}  {g.avg:,.0f}명 · 점유율 {g.avg / t.park.capacity:.0%}"
+                             + (f" · 매진 {g.full}" if g.full else ""), TEXT))
             return rows
         if tab == "리그":
             return self._league_rows()
@@ -1599,6 +1606,8 @@ class GameView:
                 rows.append(("text", f"{h['season']}  우승 {h['champion']} ({h['record']})", ACCENT))
                 rows.append(("text", f"    정규 1위 {h['first']} {h['first_record']}", TEXT))
                 rows.append(("text", f"    경기당 {h['rpg']}점 · 타율 " + f"{h['avg']:.3f}".lstrip("0") + f" · ERA {h['era']:.2f}", DIM))
+                if "crowd_avg" in h:
+                    rows.append(("text", f"    관중 {h['crowd']:,}명 (경기당 {h['crowd_avg']:,}명)", DIM))
             rows.append(("gap",))
         if self.offseason is None:
             rows.append(("head", "오프시즌", ""))

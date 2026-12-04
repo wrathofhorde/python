@@ -8,7 +8,8 @@ from dataclasses import dataclass, field
 from .fmt import ljust, rjust, width
 from . import roster
 from .allstar import AllStar, all_star_break, all_star_date
-from . import allstar
+from . import allstar, attendance
+from .attendance import Gate
 from .farm import build_squad
 from .game import POSTSEASON_INNINGS, Game
 from .postseason import Postseason, date_label, postseason_games
@@ -254,6 +255,10 @@ class Season:
         self.makeups: dict[int, list[tuple[Team, Team]]] = {}  # 경기일별 더블헤더 1차전으로 붙인 경기
         self.park_lines: dict[Team, list[int]] = {t: [0, 0, 0] for t in teams}  # 홈 구장별 [경기, 득점, 홈런]
         self.called_log: dict[int, list[Game]] = {}  # 경기일별 비로 멈춘 경기 (강우 콜드·노게임)
+        self.crowd_rng = random.Random(None if seed is None else f"crowd-{seed}")  # 관중 (경기 결과와 따로)
+        self.gates: dict[Team, Gate] = {t: Gate() for t in teams}  # 구단별 홈 관중
+        self.crowd_of: dict[Game, int] = {}  # 경기별 관중 (서스펜디드 경기는 처음 시작한 날 관중)
+        self.crowd_days: list[list[int]] = []  # 경기일별 관중 목록
         self.suspend_log: dict[int, list[str]] = {}  # 경기일별 서스펜디드로 멈춘 경기 ("호크스 2:1 웨일즈 4회말")
         # 이어서 치를 서스펜디드 경기 (원정, 홈)별. 두 팀이 같은 구장에서 다음에 만날 때 먼저 이어서 치른다
         self.suspended: dict[tuple[Team, Team], list[Game]] = {}
@@ -377,6 +382,7 @@ class Season:
             else:
                 g = Game(away, home, seed=self.rng.randrange(2**31), doubleheader=second,
                          rain_after=self._rain_in_game(home, rate))
+                self._count_crowd(g, makeup=not second and (away, home) in self.makeups.get(self.day_idx, []))
             g.play_all()
             if g.suspended:  # 5회 전에 비로 멈췄다: 다음에 만날 때 그 자리부터 이어서 치른다
                 a, h = g.score
@@ -402,6 +408,17 @@ class Season:
         if self.day_idx == self.regular_days // 2:
             self.energy_mid = {x: x.energy for x in self.player_team}
         return games
+
+    def _count_crowd(self, g: Game, makeup: bool) -> None:
+        """경기 전에 관중을 센다 (그때까지의 순위로). 비로 멈춘 경기도 관중은 들어왔다."""
+        home = g.home
+        day = self.dates[self.day_idx]
+        n = attendance.crowd(self, g.away, home, day, makeup, opener=not self.gates[home].games, rng=self.crowd_rng)
+        self.gates[home].add(n, home.park.capacity, day.weekday())
+        self.crowd_of[g] = n
+        while len(self.crowd_days) <= self.day_idx:
+            self.crowd_days.append([])
+        self.crowd_days[self.day_idx].append(n)
 
     def _rain_in_game(self, home: Team, rate: float) -> int | None:
         """경기 중 비: 몇 번째 반 이닝을 마친 뒤 멈추는지. 비가 오지 않으면 None."""
@@ -1161,6 +1178,30 @@ class Season:
             f"{t.short} {t.park.left:g}·{t.park.center:g}·{t.park.right:g}/{t.park.wall:g}" for t in self.teams))
         return "\n".join(rows)
 
+    def crowd_total(self) -> tuple[int, int]:
+        """(홈 경기 수, 총관중) — 리그 전체 정규시즌."""
+        return sum(g.games for g in self.gates.values()), sum(g.total for g in self.gates.values())
+
+    def format_crowds(self) -> str:
+        """구단별 홈 관중 (경기당 많은 순)과 요일별 평균."""
+        w = max(width(t.name) for t in self.teams) + 2
+        rows = [ljust("구단", w) + " 관중석   홈경기     총관중   경기당  점유율  매진     최다"]
+        for t in sorted(self.teams, key=lambda t: -self.gates[t].avg):
+            g, cap = self.gates[t], t.park.capacity
+            rows.append(f"{ljust(t.name, w)}{cap:>7,} {g.games:>8} {g.total:>10,} {g.avg:>8,.0f}"
+                        f" {g.avg / cap:>7.0%} {g.full:>5} {g.best:>8,}")
+        n, total = self.crowd_total()
+        rows.append(f"  리그 전체: {n}경기 {total:,}명, 경기당 {total / max(1, n):,.0f}명")
+        days: dict[int, list[int]] = {}
+        for g in self.gates.values():
+            for d, (c, m) in g.by_day.items():
+                row = days.setdefault(d, [0, 0])
+                row[0] += c
+                row[1] += m
+        names = "월화수목금토일"
+        rows.append("  요일별 경기당: " + ", ".join(f"{names[d]} {m / c:,.0f}" for d, (c, m) in sorted(days.items())))
+        return "\n".join(rows)
+
     def format_report(self) -> str:
         n = len(self.teams)
         bar = "=" * 64
@@ -1199,6 +1240,9 @@ class Season:
             "",
             "■ 구장 (홈 경기 기준)",
             self.format_parks(),
+            "",
+            "■ 관중 (정규시즌 홈 경기)",
+            self.format_crowds(),
             "",
             "■ 구장 이동",
             self.format_travel(),

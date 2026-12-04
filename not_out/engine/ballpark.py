@@ -27,6 +27,7 @@ class Ballpark:
     center: float
     right: float
     wall: float  # 담장 높이 (m)
+    capacity: int = 20000  # 관중석 (명)
 
     def reach(self, side: str) -> float:
         """이 타석(L/R)의 타자가 넘겨야 하는 실질 거리. 기준 구장이면 100."""
@@ -59,18 +60,18 @@ class Ballpark:
                 f"담장 {self.wall:g}m)")
 
 
-# 도시별 홈 구장. 돔은 서울·울산·제주 세 곳
+# 도시별 홈 구장. 돔은 서울·울산·제주 세 곳. 마지막 숫자는 관중석
 PARKS: dict[str, Ballpark] = {
-    "서울": Ballpark("서울 돔", True, 99, 122, 99, 4.0),
-    "부산": Ballpark("부산 해안 야구장", False, 95, 118, 95, 6.0),  # 짧지만 담장이 높다
-    "인천": Ballpark("인천 항구 구장", False, 96, 120, 96, 2.5),  # 타자 친화
-    "대구": Ballpark("대구 팔각 구장", False, 99, 122, 99, 3.2),  # 좌중간·우중간이 얕은 팔각형이다
-    "광주": Ballpark("광주 필드", False, 99, 121, 97, 3.0),
-    "대전": Ballpark("대전 볼파크", False, 100, 122, 95, 7.0),  # 우측이 짧은 대신 높은 담장
-    "수원": Ballpark("수원 성곽 구장", False, 98, 120, 98, 4.0),
-    "울산": Ballpark("울산 돔", True, 101, 123, 101, 3.5),
-    "청주": Ballpark("청주 시민 구장", False, 97, 116, 97, 3.5),  # 가장 작은 구장
-    "제주": Ballpark("제주 돔", True, 102, 125, 102, 3.2),  # 가장 큰 구장
+    "서울": Ballpark("서울 돔", True, 99, 122, 99, 4.0, 25000),
+    "부산": Ballpark("부산 해안 야구장", False, 95, 118, 95, 6.0, 23000),  # 짧지만 담장이 높다
+    "인천": Ballpark("인천 항구 구장", False, 96, 120, 96, 2.5, 23000),  # 타자 친화
+    "대구": Ballpark("대구 팔각 구장", False, 99, 122, 99, 3.2, 24000),  # 좌중간·우중간이 얕은 팔각형이다
+    "광주": Ballpark("광주 필드", False, 99, 121, 97, 3.0, 20500),
+    "대전": Ballpark("대전 볼파크", False, 100, 122, 95, 7.0, 17000),  # 우측이 짧은 대신 높은 담장
+    "수원": Ballpark("수원 성곽 구장", False, 98, 120, 98, 4.0, 18500),
+    "울산": Ballpark("울산 돔", True, 101, 123, 101, 3.5, 18000),
+    "청주": Ballpark("청주 시민 구장", False, 97, 116, 97, 3.5, 10500),  # 가장 작은 구장
+    "제주": Ballpark("제주 돔", True, 102, 125, 102, 3.2, 16000),  # 가장 큰 구장
 }
 DEFAULT_PARK = Ballpark("기준 구장", False, BASE_CORNER, BASE_CENTER, BASE_CORNER, BASE_WALL)
 
