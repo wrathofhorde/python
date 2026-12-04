@@ -11,6 +11,7 @@ from .allstar import AllStar, all_star_break, all_star_date
 from . import allstar, attendance
 from .attendance import Gate
 from .farm import build_squad
+from .finance import format_ledgers
 from .game import POSTSEASON_INNINGS, Game
 from .postseason import Postseason, date_label, postseason_games
 from .player import Batter, Pitcher
@@ -1264,6 +1265,9 @@ class Season:
             "",
             "■ 연봉 (시즌 시작 명단, 공식으로 정한 값 · 아직 결과에 영향 없음)",
             self.format_payrolls(),
+            "",
+            "■ 구단 장부 (정규시즌, 아직 결과에 영향 없음)",
+            format_ledgers(self),
             "",
             "■ 구장 이동",
             self.format_travel(),

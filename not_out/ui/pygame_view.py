@@ -26,6 +26,7 @@ from engine import Game, load_teams
 from engine.awards import batting_awards, honor_awards, pitching_awards
 from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
 from engine.postseason import ROUNDS, date_label
+from engine.finance import ledgers, signed
 from engine.salary import money
 from engine.season import RAIN_LAST_HALF
 from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
@@ -1561,6 +1562,14 @@ class GameView:
             for t in sorted(season.teams, key=lambda t: -pays[t].total):
                 (x, v), = pays[t].top()
                 rows.append(("text", f"    {t.short}  {money(pays[t].total)} · 최고 {x.name} {money(v)}", TEXT))
+            books = ledgers(season)
+            rows.append(("gap",))
+            rows.append(("head", "구단 장부", f"흑자 {sum(b.profit > 0 for b in books.values())}개 구단"))
+            rows.append(("text", "수입(중계권 + 입장) − 지출(연봉 + 운영비) (아직 경기에는 영향 없음)", DIM))
+            for t in sorted(season.teams, key=lambda t: -books[t].profit):
+                b = books[t]
+                rows.append(("text", f"    {t.short}  {signed(b.profit)} · 수입 {money(b.income)} · 지출 {money(b.spending)}",
+                             TEXT if b.profit >= 0 else DIM))
             return rows
         if tab == "리그":
             return self._league_rows()
@@ -1618,6 +1627,9 @@ class GameView:
                     rows.append(("text", f"    관중 {h['crowd']:,}명 (경기당 {h['crowd_avg']:,}명)", DIM))
                 if "payroll" in h:
                     rows.append(("text", f"    연봉 구단 평균 {money(h['payroll'])}", DIM))
+                if "profits" in h:
+                    black = sum(v > 0 for v in h["profits"].values())
+                    rows.append(("text", f"    흑자 {black}개 구단 · 적자 {len(h['profits']) - black}개 구단", DIM))
             rows.append(("gap",))
         if self.offseason is None:
             rows.append(("head", "오프시즌", ""))

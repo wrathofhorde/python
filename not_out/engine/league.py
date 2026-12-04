@@ -5,6 +5,8 @@ from dataclasses import asdict
 import random
 from pathlib import Path
 
+from .finance import ledgers, signed
+from .fmt import rjust
 from .front_office import FrontOffice
 from .offseason import OffseasonReport, run_offseason
 from .salary import money
@@ -103,6 +105,9 @@ class League:
                                self.offices)
         self.scouts = [asdict(sc) for sc in pool]
         self.managers = [asdict(m) for m in bosses]
+        books = ledgers(season)
+        for t in teams:  # 수지를 구단 잔고에 쌓는다 (아직 표시만)
+            t.funds += books[t].profit
         row = self._row
         row.update(self._result(season, report))
         self.history.append(row)
@@ -153,6 +158,8 @@ class League:
             "crowds": {t.short: round(g.avg) for t, g in season.gates.items()},
             "payroll": round(sum(pr.total for pr in season.payrolls.values()) / len(season.payrolls)),  # 구단 평균 (만원)
             "payrolls": {t.short: pr.total for t, pr in season.payrolls.items()},
+            "profits": {t.short: b.profit for t, b in ledgers(season).items()},  # 구단별 수지 (만원)
+            "funds": {t.short: t.funds for t in season.teams},  # 시즌 뒤 구단 잔고
             "draft": {t.short: League._draft_row([k for k in report.picks if k.team is t]) for t in report.order},
             "scout_changes": [c.text() for c in report.scout_changes if c.new],
             "scout_renewals": sum(1 for c in report.scout_changes if not c.new),
@@ -175,6 +182,20 @@ class League:
     def format_setup(self) -> str:
         """새 게임 리그 구성 (기본 리그면 빈 문자열)."""
         return format_setup(self.teams, self.player) if self.player else ""
+
+    def format_finances(self) -> str:
+        """구단별 해마다의 수지와 지금 잔고 (장부를 넣은 뒤의 해만)."""
+        rows = [h for h in self.history if "profits" in h]
+        if not rows:
+            return ""
+        shorts = list(rows[-1]["funds"])
+        if self.player:  # 플레이어 구단을 맨 앞에
+            shorts.sort(key=lambda s: s != self.player["team"])
+        out = ["■ 구단 수지 (해마다, 아직 결과에 영향 없음)", " 연도 " + "".join(rjust(s, 9) for s in shorts)]
+        for h in rows:
+            out.append(f" {h['season']:>4} " + "".join(f"{signed(h['profits'].get(s, 0)):>9}" for s in shorts))
+        out.append("  잔고 " + "".join(f"{signed(rows[-1]['funds'].get(s, 0)):>9}" for s in shorts))
+        return "\n".join(out)
 
     def format_history(self) -> str:
         out = ["■ 리그 연혁",

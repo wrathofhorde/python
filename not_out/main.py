@@ -122,7 +122,8 @@ def run_league(years: int, teams: int, games: int, seed: int | None, new: bool, 
         league.save(save_path)
     print()
     print(league.format_history())
-    for review in (league.format_draft_review(), league.format_scout_review(), league.format_manager_review()):
+    for review in (league.format_finances(), league.format_draft_review(), league.format_scout_review(),
+                   league.format_manager_review()):
         if review:
             print()
             print(review)
