@@ -19,7 +19,7 @@ from pathlib import Path
 
 import config
 from engine import Game, Season, load_teams
-from engine.awards import format_awards
+from engine.awards import format_awards, format_honors
 from engine.league import League
 
 ROOT = Path(__file__).parent
@@ -40,6 +40,8 @@ def run_season(teams: int, games: int, seed: int | None, quiet: bool, save: bool
     if not quiet:
         print(f"\n■ {season.year} 시상 (부문별 1위)")
         print(format_awards(season))
+        print("  [MVP·신인왕·골든글러브]")
+        print(format_honors(season))
     post = season.play_postseason()
     if not quiet:
         print(f"\n■ {season.year} 포스트시즌")

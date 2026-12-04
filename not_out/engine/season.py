@@ -319,6 +319,7 @@ class Season:
         self.split_lines = {"same": BattingLine(), "opp": BattingLine()}  # 좌우 상성별 리그 타격
         self.errors = {t: 0 for t in teams}  # 팀 실책
         self.errors_by_pos: dict[str, int] = {}  # 실책이 나온 수비 위치
+        self.starts_at: Counter[tuple[Batter, str]] = Counter()  # (타자, 수비 위치)별 선발 출장 (DH 포함). 골든글러브용
         self.look_lines = [BattingLine(), BattingLine(), BattingLine()]  # 한 경기에서 같은 투수를 몇 번째 만났는지별
         self.start_lines: dict[Pitcher, PitchingLine] = defaultdict(PitchingLine)  # 선발로 나선 경기만
         self.depth_lines: dict[tuple[int, int], BattingLine] = defaultdict(BattingLine)  # 선발의 (구종 수, 대결 횟수)별 피타격
@@ -584,6 +585,9 @@ class Season:
         self.errors[g.home] += g.stats[1].errors
         for pos, n in g.errors_by_pos.items():
             self.errors_by_pos[pos] = self.errors_by_pos.get(pos, 0) + n
+        for side in g.lineage:
+            for chain in side:
+                self.starts_at[chain[0]] += 1  # 타순 자리의 첫 선수와 그날 수비 위치
         half = 0 if self.day_idx < self.regular_days // 2 else 1
         for b, line in g.batting_lines.items():
             self.batting[b].add(line)

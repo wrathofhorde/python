@@ -82,6 +82,7 @@ class Batter(_Body):
     pro_years: int = 5  # 프로 연차
     draft_year: int = 0  # 지명된 해 (0이면 드래프트 이전부터 있던 선수)
     draft_pick: int = 0  # 그해 전체 지명 순번
+    first_pa: int = 0  # 지난 시즌까지 1군 타석 (리그에서 쌓은 것만. 신인왕 자격)
     style: str = ""  # 타자 유형: 파워형 / 컨택형 / 균형형. 성장할 때 어느 능력치가 더 오르는지
     legs: str = ""  # 주력 등급: 빠름 / 보통 / 느림. 주력이 오르는 폭과 떨어지기 시작하는 나이
     energy: float = field(default=100.0, repr=False)  # 시즌 체력
@@ -147,6 +148,7 @@ class Pitcher(_Body):
     pro_years: int = 5  # 프로 연차
     draft_year: int = 0  # 지명된 해 (0이면 드래프트 이전부터 있던 선수)
     draft_pick: int = 0  # 그해 전체 지명 순번
+    first_outs: int = 0  # 지난 시즌까지 1군에서 잡은 아웃 (리그에서 쌓은 것만. 신인왕 자격)
     energy: float = field(default=100.0, repr=False)  # 시즌 체력
     # 이전 경기에서 넘어온 피로(공 개수 단위). 하루 쉴 때마다 recovery만큼 회복
     tired: float = field(default=0.0, repr=False)

@@ -323,6 +323,11 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
     for team in teams:
         first = was_first[team] = set(team.batters) | set(team.all_pitchers)
         players: list[Batter | Pitcher] = team.org_batters + team.org_pitchers
+        for x in players:  # 1군 기록을 쌓는다 (신인왕 자격)
+            if isinstance(x, Batter):
+                x.first_pa += season.batting[x].pa if x in season.batting else 0
+            else:
+                x.first_outs += season.pitching[x].outs if x in season.pitching else 0
         for x in players:
             before = x.overall
             develop(x, _usage(x, season), rng, develop_factor(team))

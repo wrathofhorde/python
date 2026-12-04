@@ -23,7 +23,7 @@ import pygame
 from pygame import freetype, gfxdraw
 
 from engine import Game, load_teams
-from engine.awards import batting_awards, pitching_awards
+from engine.awards import batting_awards, honor_awards, pitching_awards
 from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
 from engine.postseason import ROUNDS, date_label
 from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
@@ -272,7 +272,7 @@ class GameView:
     def _open_season(self, season) -> None:
         """정규시즌을 마친 시즌의 시상식 화면을 처음부터 연다."""
         self.season = season
-        self.awards = (batting_awards(season), pitching_awards(season))
+        self.awards = (batting_awards(season), pitching_awards(season), honor_awards(season))
         self.hall, self.hall_tab, self.hall_scroll = True, 0, 0
         self.post_iter = None  # 포스트시즌 경기를 하나씩 내주는 생성기
         self.post_next = None  # 다음에 치를 포스트시즌 경기 (아직 안 치름)
@@ -1464,15 +1464,17 @@ class GameView:
 
     @property
     def hall_tabs(self) -> tuple[str, ...]:
-        base = ("순위", "투수", "타자", "포스트시즌")
+        base = ("순위", "수상", "투수", "타자", "포스트시즌")
         return base + ("리그",) if self.league is not None else base
 
     def _hall_rows(self) -> list[tuple]:
         """지금 탭의 줄. ("head", 제목, 오른쪽 작은 글씨) / ("award", AwardRow) / ("text", 글, 색) / ("cols", 칸들, 색)."""
         season, tab = self.season, self.hall_tabs[self.hall_tab]
         rows: list[tuple] = []
-        if tab in ("타자", "투수"):
-            for c in self.awards[0 if tab == "타자" else 1]:
+        if tab in ("타자", "투수", "수상"):
+            if tab == "수상":
+                rows.append(("text", "투표 대신 WAR(대체 선수보다 팀에 더한 승수)로 뽑아요", DIM))
+            for c in self.awards[{"타자": 0, "투수": 1, "수상": 2}[tab]]:
                 w = c.winner
                 rows.append(("head", c.title, c.note))
                 if w is None:
@@ -1648,10 +1650,12 @@ class GameView:
                 a = row[1]
                 first = a.rank == 1
                 color = ACCENT if first else TEXT
-                s.blit(self.f_tiny.render(f"{a.rank}", True, color if first else DIM), (x0 + 2, ry + 5))
+                lt = self.f_tiny.render(a.label or f"{a.rank}", True, color if first else DIM)
+                s.blit(lt, (x0 + 2, ry + 5))
+                nx = x0 + (max(24, lt.get_width() + 10) if a.label else 24)  # 골든글러브는 순위 대신 자리
                 nt = self.f_small.render(a.player.name, True, color)
-                s.blit(nt, (x0 + 24, ry + 3))
-                s.blit(self.f_tiny.render(a.team.short, True, DIM), (x0 + 28 + nt.get_width(), ry + 5))
+                s.blit(nt, (nx, ry + 3))
+                s.blit(self.f_tiny.render(a.team.short, True, DIM), (nx + 4 + nt.get_width(), ry + 5))
                 vt = (self.f_mid_b if first else self.f_small).render(a.value, True, color)
                 s.blit(vt, (x1 - vt.get_width(), ry + 3))
                 dt_ = self.f_tiny.render(a.detail, True, DIM)
