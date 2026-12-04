@@ -1,7 +1,9 @@
 """오프시즌: 시즌이 끝난 뒤 선수단을 한 해 뒤로 넘긴다.
 
-순서는 1) 성장·노쇠  2) 나이·연차 +1  3) 은퇴·방출  4) 신인 드래프트  5) 1군·2군 재편.
-팀 구성(포지션·역할별 인원)은 그대로 유지한다: 팀은 나간 선수와 같은 포지션·역할의 신인만 지명한다.
+순서는 1) 성장·노쇠  2) 나이·연차 +1, 계약 연수 −1  3) 은퇴·방출  4) 스토브리그(구단별 돈 결정)
+5) FA 시장  6) 감독·스카우트  7) 신인 드래프트  8) 1군·2군 재편.
+팀 구성(포지션·역할별 인원)은 그대로 유지한다: 팀은 나간 선수와 같은 포지션·역할의 신인만 지명하고,
+FA는 같은 자리의 빈자리를 채우거나 같은 자리의 가장 약한 선수를 내보내고 들어온다.
 """
 
 import math
@@ -10,13 +12,14 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from .awards import war_table
-from .club import club_view, finish_building, force_cuts, start_expansion, update_fans
+from .club import (FA_LEVELS, FUNDS_FLOOR, SALARY_CAP, ClubView, FaLook, FaMove, FreeAgent, attraction, chance, club_view,
+                   finish_building, force_cuts, free_agent, open_market, pick_offer, start_expansion, update_fans)
 from .finance import TICKETS, Ledger, ledgers, signed
 from .fmt import ljust
-from .salary import money
+from .salary import MIN_SALARY, money
 from .front_office import AUTO, Candidate, DraftTurn, FrontOffice
 from .newplayer import COLLEGE_AGE, amateur_line, rookie_batter, rookie_pitcher
-from .player import Batter, Pitcher
+from .player import FA_YEARS, Batter, Pitcher, contract_years
 from .managers import ManagerChange, develop_factor, log_season, manage_managers
 from .scouting import ScoutChange, log_departure, log_pick, manage_scouts, trim_log
 from .team import Manager, Scout, Team
@@ -115,7 +118,9 @@ class OffseasonReport:
     manager_changes: list[ManagerChange] = field(default_factory=list)
     books: dict[Team, Ledger] = field(default_factory=dict)  # 지난 시즌 장부 (결산한 값)
     money_cuts: list[tuple[Team, Batter | Pitcher, int]] = field(default_factory=list)  # 연봉 정리로 내보낸 선수, 예상 연봉
-    news: list[tuple[Team, str]] = field(default_factory=list)  # 구단 소식 (결산·팬층·입장권·증축·안전장치)
+    news: list[tuple[Team, str]] = field(default_factory=list)  # 구단 소식 (결산·팬층·입장권·증축·안전장치·FA)
+    fa_moves: list[FaMove] = field(default_factory=list)  # FA 시장 결과 (몸값 순)
+    renewed: int = 0  # 1군이 아니어서 시장에 나가지 않고 원소속 구단과 다시 계약한 FA 자격 선수
 
     def news_of(self, team: Team) -> list[str]:
         return [text for t, text in self.news if t is team]
@@ -137,6 +142,16 @@ class OffseasonReport:
         out.append("  [크게 하락] " + ", ".join(f"{c.player.name}({c.team.short} {c.player.age}세 {c.before:.0f}→{c.after:.0f})" for c in down))
         for t, x, pay in self.money_cuts:
             out.append(f"  [연봉 정리] {who(t, x)} 예상 연봉 {money(pay)}")
+        if self.fa_moves:
+            moved = [m for m in self.fa_moves if m.moved]
+            gone = [m for m in self.fa_moves if m.team is None]
+            out.append(f"  [FA 시장] {len(self.fa_moves)}명 — 이적 {len(moved)}, 잔류"
+                       f" {len(self.fa_moves) - len(moved) - len(gone)}, 미계약 {len(gone)}."
+                       f" 계약금 {money(sum(m.bonus for m in self.fa_moves))},"
+                       f" 보상금 {money(sum(m.compensation for m in self.fa_moves))}."
+                       f" 2군 FA 자격 선수 {self.renewed}명은 원소속 구단과 재계약")
+            for m in moved:
+                out.append("    " + m.text())
         for t in self.order or list(self.books):
             if self.news_of(t):
                 out.append(f"  [구단 소식] {t.short} — " + " · ".join(self.news_of(t)))
@@ -334,10 +349,13 @@ def _settle(team: Team, season: "Season", book: Ledger, report: OffseasonReport)
 
 
 def _stove_league(team: Team, season: "Season", book: Ledger, players: list[Batter | Pitcher], vacancies: int,
-                  office: FrontOffice, report: OffseasonReport) -> list[tuple[Batter | Pitcher, int]]:
-    """연봉 정리·입장권 가격·증축 결정. 내보낼 선수와 그 예상 연봉을 돌려준다."""
-    view = club_view(team, season, book, players, vacancies)
-    chosen = [x for x in office.trim_payroll(team, view) if x in view.pay]  # 남아 있는 선수만 (은퇴·방출된 선수는 뺀다)
+                  office: FrontOffice, report: OffseasonReport,
+                  leaving: list[Batter | Pitcher]) -> tuple[ClubView, list[tuple[Batter | Pitcher, int]]]:
+    """연봉 정리·입장권 가격·증축 결정. 돈 사정과, 내보낼 선수와 그 예상 연봉을 돌려준다.
+    leaving(FA 시장에 나갈 선수)은 남는다고 보고 연봉에 세되 정리 대상에서는 뺀다."""
+    view = club_view(team, season, book, players, vacancies, leaving=leaving)
+    # 남아 있는 선수만 (은퇴·방출된 선수와 FA 시장에 나갈 선수는 뺀다)
+    chosen = [x for x in office.trim_payroll(team, view) if x in view.pay and x not in view.leaving]
     out = force_cuts(view, list(dict.fromkeys(chosen)))
     if view.must_cut:
         report.news.append((team, f"안전장치: {view.cut_reason} — 연봉 정리 {len(out)}명"))
@@ -347,7 +365,125 @@ def _stove_league(team: Team, season: "Season", book: Ledger, players: list[Batt
         team.ticket = ticket
     if view.can_expand and office.decide_expansion(team, view):
         report.news.append((team, start_expansion(team)))
-    return [(x, view.pay[x]) for x in out]
+    return view, [(x, view.pay[x]) for x in out]
+
+
+def _remove(team: Team, x: Batter | Pitcher) -> None:
+    for group in (team.starters, team.bench, team.farm_batters, team.rotation, team.bullpen, team.farm_pitchers):
+        if x in group:
+            group.remove(x)
+
+
+def _fa_look(team: Team, fa: FreeAgent, view: ClubView, open_keys: list[tuple[str, str]],
+             signed: set) -> FaLook | None:
+    """이 구단이 이 FA를 데려올 수 있으면 그 계산을, 없으면 None.
+    자리: 같은 자리의 빈자리가 있으면 채우고, 없으면 같은 자리에서 가장 약한 선수(입단 4년차부터, 이번 시장에서
+    계약한 선수 빼고)를 내보낸다. 그 선수가 FA보다 낫거나 없으면 못 데려온다.
+    돈: 연봉 총액 상한 안이고, 계약금 없음 조건의 보상금을 내도 잔고가 바닥(−100억) 위여야 한다.
+    잔고가 이미 바닥 아래면 쓸 수 있는 돈 안에서만 데려온다 (안전장치와 같은 기준)."""
+    if fa.released and team is fa.origin:
+        return None
+    drop = None
+    if fa.key not in open_keys:
+        same = [y for y in team.org_batters + team.org_pitchers
+                if _vacancy_key(y) == fa.key and y not in signed and y.pro_years > PROTECTED_YEARS]
+        if not same:
+            return None
+        drop = min(same, key=future_value)
+        if drop.overall >= fa.player.overall:
+            return None
+    payroll = view.payroll + fa.salary - (view.pay[drop] if drop is not None else MIN_SALARY)
+    if payroll > SALARY_CAP or (view.funds < FUNDS_FLOOR and payroll > view.budget):
+        return None
+    play = chance(team, fa)
+    look = FaLook(team, fa, view, payroll, drop, play, attraction(team, fa, play))
+    return look if look.affordable("없음") else None
+
+
+def _ask_offers(order: list[Team], fa: FreeAgent, market: list[FreeAgent], views: dict[Team, ClubView],
+                vacancies: dict[Team, list[tuple[str, str]]], signed: set,
+                offices: dict[str, FrontOffice]) -> list[tuple[FaLook, str]]:
+    """구단마다 이 FA에게 낼 조건을 묻는다 (데려올 수 있는 구단만)."""
+    levels = list(FA_LEVELS)
+    offers: list[tuple[FaLook, str]] = []
+    for team in order:
+        look = _fa_look(team, fa, views[team], vacancies[team], signed)
+        if look is None:
+            continue
+        level = offices.get(team.short, AUTO).offer_fa(team, look, market)
+        if level is None:
+            continue
+        if level not in FA_LEVELS:
+            raise ValueError(f"{team.short}: FA 계약금 단계는 {', '.join(levels)} 중 하나 ({level})")
+        while not look.affordable(level):  # 낼 수 없으면 한 단계씩 낮춘다 ("없음"은 _fa_look에서 확인했다)
+            level = levels[levels.index(level) - 1]
+        offers.append((look, level))
+    return offers
+
+
+def _free_agency(order: list[Team], pool: list[FreeAgent], views: dict[Team, ClubView],
+                 vacancies: dict[Team, list[tuple[str, str]]], offices: dict[str, FrontOffice],
+                 report: OffseasonReport) -> None:
+    """FA 시장: 몸값이 높은 선수부터 한 명씩, 지명 순서(그해 순위의 역순)로 구단마다 조건을 묻고 선수가 한 곳을 고른다.
+    아무 구단도 조건을 내지 않았는데 보상금이 걸린 선수면 보상금 없이 한 번 더 묻는다.
+    계약하면 그 구단의 2군에 넣고(1군은 마지막에 다시 뽑는다), 빈자리를 하나 쓰거나 같은 자리 선수를 내보낸다."""
+    for team in order:
+        open_market(views[team])
+    market = sorted(pool, key=lambda f: -f.value)
+    signed: set = set()
+    stays: dict[Team, list[str]] = {}  # 잔류한 선수는 구단마다 한 줄로 모아 소식에 남긴다
+    for fa in market:
+        x = fa.player
+        offers = _ask_offers(order, fa, market, views, vacancies, signed, offices)
+        if not offers and fa.has_compensation:
+            fa.waived = True
+            offers = _ask_offers(order, fa, market, views, vacancies, signed, offices)
+        got = pick_offer(offers)
+        if got is None:
+            report.fa_moves.append(FaMove(x, fa.origin, None, released=fa.released))
+            if not fa.released:
+                if x.draft_year:
+                    log_departure(fa.origin, x)
+                report.news.append((fa.origin, f"FA {x.name} 미계약 — 리그를 떠남"))
+            continue
+        look, level = got
+        team, view = look.team, look.view
+        bonus, comp = fa.bonus(level), look.compensation
+        team.funds -= bonus + comp
+        view.funds -= bonus + comp
+        if comp:
+            fa.origin.funds += comp
+            views[fa.origin].funds += comp
+        if look.drop is None:
+            vacancies[team].remove(fa.key)
+            view.rookies -= 1
+        else:
+            d = look.drop
+            _remove(team, d)
+            del view.pay[d]
+            report.released.append((team, d))
+            if d.draft_year:
+                log_departure(team, d)
+        view.pay[x] = fa.salary
+        (team.farm_batters if isinstance(x, Batter) else team.farm_pitchers).append(x)
+        x.contract = fa.years
+        signed.add(x)
+        move = FaMove(x, fa.origin, team, level, bonus, comp, fa.salary, fa.years, fa.released, len(offers))
+        report.fa_moves.append(move)
+        deal = f"{move.years}년 연봉 {money(move.salary)}" + (f", 계약금 {money(bonus)}" if bonus else "")
+        if not move.moved:
+            stays.setdefault(team, []).append(f"{x.name}({move.years}년" + (f" 계약금 {money(bonus)}" if bonus else "") + ")")
+            continue
+        if not fa.released and x.draft_year:
+            log_departure(fa.origin, x)
+        dropped = f", {look.drop.name} 방출" if look.drop is not None else ""
+        report.news.append((team, f"FA {x.name} 영입 — {fa.origin.short}에서 ({deal}"
+                                  + (f", 보상금 {money(comp)}" if comp else "") + f"{dropped})"))
+        if not fa.released:
+            report.news.append((fa.origin, f"FA {x.name} {team.short}로 이적" + (f" — 보상금 +{money(comp)}" if comp else "")))
+    for team in order:
+        if team in stays:
+            report.news.append((team, "FA 잔류 " + ", ".join(stays[team])))
 
 
 def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year: int,
@@ -369,6 +505,8 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
     was_first: dict[Team, set] = {}
     vacancies: dict[Team, list[tuple[str, str]]] = {}
     war = war_table(season)
+    fa_pool: list[FreeAgent] = []
+    views: dict[Team, ClubView] = {}
     for team in teams:
         _settle(team, season, books[team], report)
         first = was_first[team] = set(team.batters) | set(team.all_pitchers)
@@ -385,6 +523,8 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
             develop(x, _usage(x, season), rng, develop_factor(team))
             x.age += 1
             x.pro_years += 1
+            if x.contract > 0:
+                x.contract -= 1
             report.changes.append(Change(x, team, before, x.overall))
 
         gone: list[Batter | Pitcher] = []
@@ -400,21 +540,35 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
         for x in cuts[:max(0, TURNOVER - len(gone))]:
             gone.append(x)
             report.released.append((team, x))
-        for x, pay in _stove_league(team, season, books[team], [x for x in players if x not in gone], len(gone),
-                                    offices.get(team.short, AUTO), report):
+        # 계약이 끝난 FA 자격 선수: 그 시즌 1군이었으면 시장에 나가고, 아니면 원소속 구단과 다시 계약한다
+        leaving = []
+        for x in players:
+            if x not in gone and x.pro_years >= FA_YEARS and x.contract == 0:
+                if x in first:
+                    leaving.append(x)
+                else:
+                    x.contract = contract_years(x.age)
+                    report.renewed += 1
+        level = season.talent_level
+        fa_pool += [free_agent(x, team, level) for x in leaving]
+        view, money_out = _stove_league(team, season, books[team], [x for x in players if x not in gone],
+                                        len(gone), offices.get(team.short, AUTO), report, leaving)
+        views[team] = view
+        for x, pay in money_out:
             gone.append(x)
             report.released.append((team, x))
             report.money_cuts.append((team, x, pay))
+            fa_pool.append(free_agent(x, team, level, released=True))
         for x in gone:
             if x.draft_year:
                 log_departure(team, x)
-            for group in (team.starters, team.bench, team.farm_batters, team.rotation, team.bullpen, team.farm_pitchers):
-                if x in group:
-                    group.remove(x)
-        vacancies[team] = [_vacancy_key(x) for x in gone]
+        for x in gone + leaving:
+            _remove(team, x)
+        vacancies[team] = [_vacancy_key(x) for x in gone + leaving]
 
-    # 감독·스카우트 평가와 교체 후 신인 드래프트: 그해 순위가 낮은 팀부터
+    # FA 시장, 감독·스카우트 평가와 교체 후 신인 드래프트: 그해 순위가 낮은 팀부터
     order = [s.team for s in reversed(ranked)]
+    _free_agency(order, fa_pool, views, vacancies, offices, report)
     report.manager_changes = manage_managers(order, manager_pool, rng, used, year, offices)
     report.scout_changes = manage_scouts(teams, order, scout_pool, rng, used, year, offices)
     run_draft(order, vacancies, rng, used, year, report, offices)
@@ -424,5 +578,6 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
     for team in teams:
         rebuild_roster(team)
         now_first = set(team.batters) | set(team.all_pitchers)
-        report.promoted += [(team, x) for x in now_first if x not in was_first[team]]
+        joined = {m.player for m in report.fa_moves if m.team is team}  # FA로 온 선수는 2군에서 올라온 게 아니다
+        report.promoted += [(team, x) for x in now_first if x not in was_first[team] and x not in joined]
     return report

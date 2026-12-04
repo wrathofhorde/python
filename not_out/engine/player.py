@@ -24,6 +24,24 @@ STYLE_GAP = 6  # 파워가 컨택보다 이만큼 높으면 파워형, 반대면
 FAST_SPEED = 62  # 주력이 이 이상이면 빠름
 SLOW_SPEED = 40  # 이 이하면 느림
 
+# ---- 계약 (FA) ----
+FA_YEARS = 8  # 프로 이 연차부터 FA 자격: 계약이 끝나면 FA 시장에 나온다 (`engine/club.py`)
+CONTRACT_YEARS = [(30, 4), (33, 3)]  # FA 계약 연수: (이 나이 이하, 연수). 그보다 많으면 2년
+OLD_CONTRACT = 2
+
+
+def contract_years(age: int) -> int:
+    """FA 계약 연수 (계약하는 오프시즌의 나이로)."""
+    return next((n for limit, n in CONTRACT_YEARS if age <= limit), OLD_CONTRACT)
+
+
+def first_contract(age: int, pro_years: int) -> int:
+    """리그 시작 전부터 있던 FA 자격 선수의 남은 계약 연수. 한 해에 몰려 FA가 되지 않게 나이·연차로 나눈다
+    (난수 없이). FA 자격 전이면 0."""
+    if pro_years < FA_YEARS:
+        return 0
+    return 1 + (age + pro_years) % contract_years(age)
+
 
 def batter_style(contact: int, power: int) -> str:
     diff = power - contact
@@ -85,6 +103,7 @@ class Batter(_Body):
     first_pa: int = 0  # 지난 시즌까지 1군 타석 (리그에서 쌓은 것만. 신인왕 자격)
     last_salary: int = 0  # 지난 시즌 연봉 (만원, 0이면 리그에서 받은 적 없음. 삭감 한도)
     last_war: float = 0.0  # 지난 시즌 1군 WAR (연봉의 성적 가치)
+    contract: int = -1  # 남은 계약 시즌 수 (FA 자격 선수만. 0이면 이번 오프시즌에 FA, −1이면 리그 시작 때 정한다)
     style: str = ""  # 타자 유형: 파워형 / 컨택형 / 균형형. 성장할 때 어느 능력치가 더 오르는지
     legs: str = ""  # 주력 등급: 빠름 / 보통 / 느림. 주력이 오르는 폭과 떨어지기 시작하는 나이
     energy: float = field(default=100.0, repr=False)  # 시즌 체력
@@ -99,6 +118,8 @@ class Batter(_Body):
             self.style = batter_style(self.contact, self.power)
         if not self.legs:
             self.legs = leg_grade(self.speed)
+        if self.contract < 0:
+            self.contract = first_contract(self.age, self.pro_years)
 
     @property
     def value(self) -> int:
@@ -153,6 +174,7 @@ class Pitcher(_Body):
     first_outs: int = 0  # 지난 시즌까지 1군에서 잡은 아웃 (리그에서 쌓은 것만. 신인왕 자격)
     last_salary: int = 0  # 지난 시즌 연봉 (만원, 0이면 리그에서 받은 적 없음. 삭감 한도)
     last_war: float = 0.0  # 지난 시즌 1군 WAR (연봉의 성적 가치)
+    contract: int = -1  # 남은 계약 시즌 수 (FA 자격 선수만. 0이면 이번 오프시즌에 FA, −1이면 리그 시작 때 정한다)
     energy: float = field(default=100.0, repr=False)  # 시즌 체력
     # 이전 경기에서 넘어온 피로(공 개수 단위). 하루 쉴 때마다 recovery만큼 회복
     tired: float = field(default=0.0, repr=False)
@@ -160,6 +182,10 @@ class Pitcher(_Body):
     spot: bool = field(default=False, repr=False)  # 오늘 대체 선발로 나서는 불펜 투수
     out_until: int = field(default=0, repr=False)  # 말소 후 다시 등록할 수 있는 날
     resting: bool = field(default=False, repr=False)  # 휴식 차원에서 2군에 내려가 있는지
+
+    def __post_init__(self) -> None:
+        if self.contract < 0:
+            self.contract = first_contract(self.age, self.pro_years)
 
     @property
     def value(self) -> int:

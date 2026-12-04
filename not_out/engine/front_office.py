@@ -1,6 +1,6 @@
 """구단 프런트: 오프시즌에 구단이 내리는 결정.
 
-오프시즌의 결정 자리는 일곱 곳이다.
+오프시즌의 결정 자리는 여덟 곳이다.
 1) 감독: 평가 결과(유임·재계약·해임·만료)를 따를지
 2) 새 감독: 감독 풀에서 누구를 데려올지
 3) 스카우트: 평가 결과를 따를지, 새 스카우트로 누구를 데려올지
@@ -8,6 +8,7 @@
 5) 연봉 정리: 고액 선수를 내보낼지 (`engine/club.py`)
 6) 입장권 가격: 할인·보통·인상
 7) 구장 증축: 잔고로 관중석을 늘릴지
+8) FA: 시장에 나온 선수마다 조건(계약금 단계)을 낼지 (`engine/club.py`)
 
 `FrontOffice`는 컴퓨터 구단의 자동 판단이다. 플레이어가 맡은 구단은 이 클래스를 이어받아 원하는 자리만
 바꿔 끼운다 (`League.offices`, `run_offseason(offices=...)`). 이 모듈의 메서드는 난수를 쓰지 않는다:
@@ -20,7 +21,7 @@ from typing import TYPE_CHECKING
 from .team import Manager, Scout, Team
 
 if TYPE_CHECKING:
-    from .club import ClubView
+    from .club import ClubView, FaLook, FreeAgent
     from .offseason import Prospect
 
 # 평가 결과. 계약 기간 중이면 "유임" 또는 "해임", 계약이 끝났으면 "재계약" 또는 "만료"(결별)
@@ -97,6 +98,13 @@ class FrontOffice:
         """관중석 증축을 시작할지 (view.can_expand일 때만 묻는다). 자동은 잔고가 넉넉하고 관중이 찰 때."""
         from .club import auto_expand
         return auto_expand(view)
+
+    def offer_fa(self, team: Team, look: "FaLook", market: list["FreeAgent"]) -> str | None:
+        """FA 한 명에게 낼 계약금 단계 ("없음"·"보통"·"높음"), 내지 않으면 None. market은 이번 시장의 FA 전체
+        (몸값 순, 이 순서대로 한 명씩 계약한다). 엔진은 자리·총액 상한·잔고 한도(−100억)를 넘지 않는 구단에만 묻고,
+        고른 단계의 계약금을 낼 수 없으면 낼 수 있는 단계로 낮춘다. 자동은 주전으로 쓸 선수에게, 잔고가 넉넉한 만큼."""
+        from .club import auto_offer
+        return auto_offer(look)
 
 
 AUTO = FrontOffice()

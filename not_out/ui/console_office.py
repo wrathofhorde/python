@@ -1,7 +1,7 @@
 """터미널에서 한 구단의 오프시즌 결정을 직접 내린다 (`uv run main.py --league --team 호크스`).
 
 엔진의 `FrontOffice`(자동 판단)를 이어받아 스토브리그의 돈 결정(연봉 정리·입장권 가격·구장 증축),
-감독·스카우트 평가와 드래프트 지명을 묻는다.
+FA 조건(계약금 단계), 감독·스카우트 평가와 드래프트 지명을 묻는다.
 아무것도 입력하지 않고 Enter를 누르면 자동 판단(프런트 추천, 평판 1위, 스카우트 평가 1위)을 따른다.
 플레이어에게는 구단이 아는 값만 보여 준다: 감독의 육성·운영 능력, 스카우트의 실력, 신인의 실제 잠재력은 감춘다.
 """
@@ -9,7 +9,7 @@
 from collections import Counter
 from typing import Callable
 
-from engine.club import EXPANSION_COST, EXPANSION_SEATS, ClubView
+from engine.club import EXPANSION_COST, EXPANSION_SEATS, FA_LEVELS, ClubView, FaLook, FreeAgent
 from engine.finance import TICKETS, signed
 from engine.front_office import EXPIRE, FIRE, KEEP, RENEW, Candidate, DraftTurn, FrontOffice, Verdict
 from engine.salary import money
@@ -18,6 +18,7 @@ from engine.newplayer import COLLEGE_AGE
 from engine.team import Manager, Scout, Team
 
 SHOW_CANDIDATES = 10  # 지명 차례마다 보여 주는 후보 수 (스카우트 평가 순)
+SHOW_FA = 20  # FA 시장에서 보여 주는 선수 수 (몸값 순, 우리 구단 선수는 모두)
 ROLE_NAMES = {"SP": "선발", "RP": "불펜"}
 
 
@@ -26,6 +27,8 @@ class ConsoleOffice(FrontOffice):
         self.ask, self.say = ask, say
         self.delegate_draft = False  # 이번 드래프트의 남은 지명을 스카우트에게 맡겼는지
         self.draft_year = 0
+        self.fa_market: list | None = None  # 지금 계획을 세운 FA 시장
+        self.fa_plan: dict = {}  # FA별로 고른 계약금 단계 (None = 조건을 내지 않음). 없는 선수는 프런트 추천
 
     # ---------- 입력 ----------
 
@@ -121,6 +124,47 @@ class ConsoleOffice(FrontOffice):
             if text in ("y", "n"):
                 return text == "y"
             self.say("  y 또는 n을 누르세요.")
+
+    # ---------- FA ----------
+
+    def offer_fa(self, team: Team, look: FaLook, market: list[FreeAgent]) -> str | None:
+        """시장이 열리고 처음 물을 때 FA 목록을 한 번 보여 주고 선수별 조건을 받아 둔다. 고르지 않은 선수는 프런트 추천."""
+        if self.fa_market is not market:
+            self.fa_market = market
+            self.fa_plan = self._plan_fa(team, look, market[market.index(look.fa):])
+        if look.fa in self.fa_plan:
+            return self.fa_plan[look.fa]
+        return super().offer_fa(team, look, market)
+
+    def _plan_fa(self, team: Team, look: FaLook, market: list[FreeAgent]) -> dict:
+        view = look.view
+        names = list(FA_LEVELS)
+        shown = [f for f in market if f.origin is team] + [f for f in market if f.origin is not team][:SHOW_FA]
+        shown.sort(key=lambda f: -f.value)
+        self.say(f"\n■ {team.name} FA 시장 — 잔고 {signed(view.funds)}, 다음 시즌 예상 연봉 {money(view.payroll)}"
+                 f" / 쓸 수 있는 돈 {money(view.budget)}")
+        self.say("  연봉은 공식 그대로(협상 없음)이고, 조건은 계약금 단계만 내요: "
+                 + ", ".join(f"{i} {n}(시장 가치 ×{FA_LEVELS[n]:g})" for i, n in enumerate(names, 1))
+                 + ". 계약금·보상금은 잔고에서 바로 나가요.")
+        self.say("  선수는 계약금과 구단 매력(출전 기회, 시장 크기·팬층, 원소속 구단 잔류 가산)을 보고 한 곳을 골라요."
+                 " 몸값 순서로 한 명씩 계약하고, 자리·연봉 총액 상한·잔고가 안 되는 선수에게는 조건을 낼 수 없어요.")
+        for i, f in enumerate(shown, 1):
+            x = f.player
+            kind = POSITION_NAMES.get(x.position, x.position) if hasattr(x, "position") else ROLE_NAMES.get(x.role, "마무리")
+            where = "우리 구단" if f.origin is team else f.origin.short + (" 방출" if f.released else "")
+            comp = f.compensation(team)
+            self.say(f"    {i:>2}) {x.name}  {kind} {x.age}세  기량 {x.overall:.0f}  지난 WAR {x.last_war:+.1f}  ({where})"
+                     f"  연봉 {money(f.salary)} {f.years}년  계약금 보통 {money(f.bonus('보통'))}·높음 {money(f.bonus('높음'))}"
+                     + (f"  보상금 {money(comp)}" if comp else ""))
+        while True:
+            text = self.ask("  조건 (예: 3:2 5:1 7:0 — 번호:단계, 0 = 조건 안 냄, 나머지와 Enter = 프런트 추천) ").strip()
+            if not text:
+                return {}
+            pairs = [t.split(":") for t in text.split()]
+            if all(len(p) == 2 and p[0].isdigit() and 1 <= int(p[0]) <= len(shown) and p[1] in ("0", "1", "2", "3")
+                   for p in pairs):
+                return {shown[int(a) - 1]: (names[int(b) - 1] if b != "0" else None) for a, b in pairs}
+            self.say(f"  번호(1~{len(shown)}):단계(0~3)를 띄어 쓰거나 Enter를 누르세요.")
 
     # ---------- 감독 ----------
 

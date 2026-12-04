@@ -9,8 +9,13 @@
    안전장치: 연봉 총액 상한을 넘거나 잔고가 바닥(−100억) 아래면 꼭 줄여야 한다.
 5) 입장권 가격: 할인·보통·인상.
 6) 구장 증축: 잔고로 관중석 3,000석을 늘린다 (한 시즌 공사 뒤 다음 해부터).
+7) FA 시장: 10개 구단의 1~6이 끝난 뒤 한 번 열린다 (`engine/offseason.py`의 `_free_agency`).
+   계약이 끝난 FA 자격 선수(프로 8년차부터, 그 시즌 1군)와 연봉 정리로 풀린 선수가 나온다.
+   구단은 계약금 단계(없음·보통·높음)를 골라 조건을 내고, 선수는 계약금과 구단 매력(출전 기회·시장 크기와 팬층,
+   원소속 구단이면 잔류 가산)을 보고 한 곳을 고른다. 연봉은 공식 그대로이고 협상은 없다.
+   계약금은 잔고에서 한 번 나가고 연봉 총액에는 세지 않는다. 다른 구단이 데려가면 원소속 구단에 보상금을 준다.
 
-결정(4~6)은 `FrontOffice`가 내린다: 컴퓨터 구단은 이 모듈의 자동 규칙, 플레이어 구단은 터미널·GUI에서.
+결정(4~7)은 `FrontOffice`가 내린다: 컴퓨터 구단은 이 모듈의 자동 규칙, 플레이어 구단은 터미널·GUI에서.
 난수를 쓰지 않는다. 금액 단위는 만원.
 """
 
@@ -19,9 +24,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
+from .attendance import market
 from .finance import BROADCAST, OPERATING, TICKETS, Ledger
-from .player import Batter, Pitcher
-from .salary import MIN_SALARY, market_value, money, salary
+from .player import FA_YEARS, Batter, Pitcher, contract_years
+from .salary import CUT_LIMIT, MIN_SALARY, UNIT, market_value, money, salary
 from .team import Team
 
 if TYPE_CHECKING:
@@ -53,6 +59,21 @@ AUTO_RAISE_OCCUPANCY = 0.92  # 이 이상 차면 인상
 AUTO_KEEP_RAISE = 0.8  # 이미 인상했으면 이 이상 차는 동안 그대로
 AUTO_DISCOUNT_OCCUPANCY = 0.5  # 이 아래이고 잔고가 있으면 할인
 
+# FA
+FA_LEVELS = {"없음": 0.0, "보통": 0.5, "높음": 1.0}  # 계약금 단계: 시장 가치(연봉 1년치)의 이 배율, 잔고에서 한 번
+# 다른 구단이 데려가면 원소속 구단에 지난해 연봉의 이 배율을 보상금으로 (연봉 정리로 풀린 선수는 없음).
+# 보상금 때문에 아무 구단도 조건을 내지 않은 선수는 보상금 없이 한 번 더 묻는다
+COMPENSATION = 1.5
+# 선수가 보는 구단 매력 (계약금 높음이 +1.0)
+PLAY_WEIGHT = 0.6  # 그 자리 주전이 보이면 +0.6, 주전 경쟁·백업이면 +0.3
+MARKET_WEIGHT = 0.5  # 시장 크기(팬층 포함)가 평균(0.6)보다 0.1 크면 +0.05
+STAY_WEIGHT = 0.25  # 원소속 구단 잔류 가산
+PITCHER_SLOTS = {"SP": 5, "RP": 4}  # 출전 기회를 볼 때의 주전 자리 수 (타자는 그 포지션의 선발 자리 수)
+BACKUP_SLOTS = {"B": 1, "SP": 2, "RP": 4}  # 그 뒤로 주전 경쟁·백업으로 보는 자리 수
+# 컴퓨터 구단
+AUTO_FA_RESERVE = 300000  # 계약금·보상금을 내고도 잔고가 30억 남아야 돈을 쓴다
+AUTO_FA_DRAW = 3  # 쓸 수 있는 돈을 넘는 연봉은 (남는 잔고의 1/3)까지만
+
 
 @dataclass
 class ClubView:
@@ -67,6 +88,9 @@ class ClubView:
     must_cut: int = 0  # 안전장치: 이만큼은 꼭 줄여야 한다
     cut_reason: str = ""
     released: list[Batter | Pitcher] = field(default_factory=list)
+    # 계약이 끝나 FA 시장에 나갈 선수. 연봉 정리 때는 남는다고 보고 세지만(정리 대상은 아니다), 시장이 열리면 뺀다
+    leaving: list[Batter | Pitcher] = field(default_factory=list)
+    allowed: int = 0  # FA 시장에서 감당할 적자: 연봉 정리 뒤 FA가 모두 남는다고 본 예상 적자 (없으면 0)
 
     @property
     def payroll(self) -> int:
@@ -85,7 +109,8 @@ class ClubView:
 
     def candidates(self) -> list[Batter | Pitcher]:
         """연봉 정리 대상 (1.5억 이상), 몸값에 비해 기량이 처지는 선수부터."""
-        xs = [x for x, v in self.pay.items() if v >= TRIM_MIN_SALARY and x not in self.released]
+        xs = [x for x, v in self.pay.items()
+              if v >= TRIM_MIN_SALARY and x not in self.released and x not in self.leaving]
         return sorted(xs, key=lambda x: -(self.pay[x] - market_value(x, self.level)))
 
     def overpaid(self, x: Batter | Pitcher) -> int:
@@ -153,13 +178,16 @@ def update_fans(team: Team, season: Season) -> float:
 
 
 def club_view(team: Team, season: Season, book: Ledger, players: list[Batter | Pitcher], rookies: int,
-              pay: dict[Batter | Pitcher, int] | None = None, funds: int | None = None) -> ClubView:
-    """스토브리그에서 볼 돈 사정. pay가 없으면 다음 시즌 예상 연봉을 계산한다 (성장·노쇠를 반영한 뒤에 부른다)."""
+              pay: dict[Batter | Pitcher, int] | None = None, funds: int | None = None,
+              leaving: list[Batter | Pitcher] | None = None) -> ClubView:
+    """스토브리그에서 볼 돈 사정. pay가 없으면 다음 시즌 예상 연봉을 계산한다 (성장·노쇠를 반영한 뒤에 부른다).
+    leaving: 계약이 끝나 FA 시장에 나갈 선수 (players에 들어 있어야 한다)."""
     gate = season.gates[team]
     occ = gate.avg / season.capacity[team] if gate.games else 0.0
     level = season.talent_level
     pay = pay if pay is not None else {x: salary(x, level) for x in players}
-    view = ClubView(team, book, team.funds if funds is None else funds, occ, pay, rookies, level)
+    view = ClubView(team, book, team.funds if funds is None else funds, occ, pay, rookies, level,
+                    leaving=list(leaving or []))
     if view.payroll > SALARY_CAP:
         view.must_cut, view.cut_reason = view.payroll - SALARY_CAP, f"연봉 총액 상한 {money(SALARY_CAP)} 초과"
     if view.funds < FUNDS_FLOOR and view.deficit > view.must_cut:
@@ -172,8 +200,10 @@ def preview_view(team: Team, season: Season) -> ClubView:
     실제 결정은 오프시즌에서 성장·노쇠를 반영한 예상 연봉으로 다시 따진다."""
     from .finance import ledgers
     book = ledgers(season)[team]
-    pay = dict(season.payrolls[team].pay)
-    return club_view(team, season, book, list(pay), 0, pay, team.funds + book.profit)
+    pr = season.payrolls[team]
+    pay = dict(pr.pay)
+    leaving = [x for x in fa_preview([team], season) if x.player in pr.first]  # 계약이 끝나 FA 시장에 나갈 1군 선수
+    return club_view(team, season, book, list(pay), 0, pay, team.funds + book.profit, [f.player for f in leaving])
 
 
 def force_cuts(view: ClubView, chosen: list[Batter | Pitcher]) -> list[Batter | Pitcher]:
@@ -188,7 +218,179 @@ def force_cuts(view: ClubView, chosen: list[Batter | Pitcher]) -> list[Batter | 
     return view.released
 
 
+def open_market(view: ClubView) -> None:
+    """FA 시장이 열릴 때: 감당할 적자를 적어 두고, 시장에 나간 선수를 연봉에서 빼 빈자리(최저 연봉)로 센다."""
+    view.allowed = max(0, view.deficit)
+    for x in view.leaving:
+        view.pay.pop(x, None)
+        view.rookies += 1
+    view.funds = view.team.funds  # 증축 공사비를 뺀 지금 잔고
+
+
 def start_expansion(team: Team) -> str:
     team.funds -= EXPANSION_COST
     team.building = EXPANSION_SEATS
     return (f"관중석 {EXPANSION_SEATS:,}석 증축 시작 (공사비 {money(EXPANSION_COST)}, 한 시즌 뒤 완공)")
+
+
+# ---------- FA ----------
+
+def _round(won: float) -> int:
+    return round(won / UNIT) * UNIT
+
+
+@dataclass(eq=False)
+class FreeAgent:
+    """FA 시장에 나온 선수."""
+    player: Batter | Pitcher
+    origin: Team  # 원소속 구단
+    salary: int  # 다음 시즌 연봉 (공식, 어느 구단에 가도 같다)
+    value: int  # 시장 가치 (계약금의 기준)
+    released: bool = False  # 연봉 정리로 풀린 선수: 보상금이 없고 원소속 구단은 다시 데려가지 않는다
+    waived: bool = False  # 첫 번째로 물었을 때 조건이 없어 보상금 없이 다시 묻는 중
+
+    @property
+    def years(self) -> int:
+        return contract_years(self.player.age)
+
+    @property
+    def key(self) -> tuple[str, str]:
+        x = self.player
+        return ("B", x.position) if isinstance(x, Batter) else ("P", "SP" if x.is_starter else "RP")
+
+    def bonus(self, level: str) -> int:
+        return _round(self.value * FA_LEVELS[level])
+
+    @property
+    def has_compensation(self) -> bool:
+        return not self.released and not self.waived and self.player.last_salary > 0
+
+    def compensation(self, team: Team) -> int:
+        if not self.has_compensation or team is self.origin:
+            return 0
+        return _round(COMPENSATION * self.player.last_salary)
+
+
+def free_agent(x: Batter | Pitcher, origin: Team, level: float, released: bool = False) -> FreeAgent:
+    return FreeAgent(x, origin, salary(x, level), _round(market_value(x, level)), released)
+
+
+def fa_preview(teams: list[Team], season: Season) -> list[FreeAgent]:
+    """오프시즌 전에 미리 보는 FA (화면의 스토브리그용): 이번 시즌 1군 선수 중 이번 오프시즌에 계약이 끝나는 FA 자격 선수.
+    연봉은 지금 기량으로 어림한 값이다. 실제 시장은 성장·노쇠·은퇴와 연봉 정리 뒤에 열린다."""
+    level = season.talent_level
+    out = []
+    for t in teams:
+        for x in t.batters + t.all_pitchers:
+            if x.pro_years + 1 >= FA_YEARS and x.contract <= 1:
+                now = season.payrolls[t].pay.get(x, 0) if t in season.payrolls else 0
+                value = _round(market_value(x, level))
+                out.append(FreeAgent(x, t, max(value, _round(CUT_LIMIT * now)), value))
+    return sorted(out, key=lambda f: -f.value)
+
+
+def chance(team: Team, fa: FreeAgent) -> float:
+    """출전 기회: 그 자리에서 이 선수보다 나은 동료가 주전 자리 수보다 적으면 1(주전),
+    백업 자리까지 안이면 0.5(주전 경쟁·백업), 그보다 많으면 0."""
+    x = fa.player
+    if isinstance(x, Batter):
+        mates = [b for b in team.org_batters if b.position == x.position and b is not x]
+        slots, backup = team.slot_positions.count(x.position) or 1, BACKUP_SLOTS["B"]
+    else:
+        mates = [p for p in team.org_pitchers if p.is_starter == x.is_starter and p is not x]
+        slots, backup = PITCHER_SLOTS[fa.key[1]], BACKUP_SLOTS[fa.key[1]]
+    better = sum(1 for y in mates if y.overall > x.overall)
+    return 1.0 if better < slots else 0.5 if better < slots + backup else 0.0
+
+
+def attraction(team: Team, fa: FreeAgent, play: float) -> float:
+    """계약금을 빼고 선수가 보는 구단 매력: 출전 기회 + 시장 크기와 팬층 + 원소속 구단 잔류 가산."""
+    return PLAY_WEIGHT * play + MARKET_WEIGHT * (market(team) - 0.6) + (STAY_WEIGHT if team is fa.origin else 0.0)
+
+
+@dataclass
+class FaLook:
+    """한 구단이 FA 한 명을 데려온다면 (엔진이 계산해 `FrontOffice.offer_fa`에 넘긴다)."""
+    team: Team
+    fa: FreeAgent
+    view: ClubView  # 우리 구단 돈 사정 (잔고는 시장에서 쓴 돈을 뺀 지금 값)
+    payroll: int  # 데려오면 다음 시즌 예상 연봉 총액
+    drop: Batter | Pitcher | None  # 자리를 비우려 내보낼 같은 자리의 가장 약한 선수 (빈자리가 있으면 None)
+    play: float  # 출전 기회 (0, 0.5, 1)
+    attract: float  # 계약금을 뺀 우리 구단 매력
+
+    @property
+    def compensation(self) -> int:
+        return self.fa.compensation(self.team)
+
+    def cost(self, level: str) -> int:
+        """잔고에서 바로 나가는 돈: 계약금 + 보상금."""
+        return self.fa.bonus(level) + self.compensation
+
+    def affordable(self, level: str) -> bool:
+        """잔고에서 나갈 돈이 없거나, 내고도 잔고가 바닥(−100억) 위면."""
+        cost = self.cost(level)
+        return cost == 0 or self.view.funds - cost >= FUNDS_FLOOR
+
+    def score(self, level: str) -> float:
+        """이 조건을 받은 선수가 보는 점수."""
+        return self.attract + FA_LEVELS[level]
+
+
+@dataclass
+class FaMove:
+    """FA 한 명의 결과."""
+    player: Batter | Pitcher
+    origin: Team
+    team: Team | None  # 계약한 구단 (없으면 미계약으로 리그를 떠남)
+    level: str = ""
+    bonus: int = 0
+    compensation: int = 0
+    salary: int = 0
+    years: int = 0
+    released: bool = False
+    offers: int = 0  # 조건을 낸 구단 수
+
+    @property
+    def moved(self) -> bool:
+        return self.team is not None and self.team is not self.origin
+
+    def text(self) -> str:
+        x = self.player
+        kind = x.position if isinstance(x, Batter) else x.role
+        who = f"{x.name}({kind} {x.age}세 기량 {x.overall:.0f}, {self.origin.short}{' 방출' if self.released else ''})"
+        if self.team is None:
+            return f"{who} 미계약 — 리그를 떠남 (조건 {self.offers}곳)"
+        deal = f"{self.years}년, 연봉 {money(self.salary)}, 계약금 {self.level}" + (f" {money(self.bonus)}" if self.bonus else "")
+        if not self.moved:
+            return f"{who} 잔류 — {deal} (조건 {self.offers}곳)"
+        comp = f", 보상금 {money(self.compensation)}" if self.compensation else ""
+        return f"{who} → {self.team.short} — {deal}{comp} (조건 {self.offers}곳)"
+
+
+def auto_offer(look: FaLook) -> str | None:
+    """컴퓨터 구단: 주전으로 쓸 선수(원소속 구단은 주전 경쟁까지)이면, 잔고가 넉넉한 만큼 높은 계약금을 낸다.
+    쓸 수 있는 돈을 넘는 연봉은 연봉 정리 때 받아들인 적자(FA가 모두 남는다고 본 값)나
+    남는 잔고의 1/3 가운데 큰 쪽까지만 감당한다."""
+    if look.play < (0.5 if look.team is look.fa.origin else 1.0):
+        return None
+    over = look.payroll - look.view.budget - look.view.allowed
+    for level in reversed(list(FA_LEVELS)):
+        cost = look.cost(level)
+        left = look.view.funds - cost
+        if cost and left < AUTO_FA_RESERVE:
+            continue
+        if over > 0 and over + look.view.allowed > max(0, left) / AUTO_FA_DRAW:
+            continue
+        return level
+    return None
+
+
+def pick_offer(looks: list[tuple[FaLook, str]]) -> tuple[FaLook, str] | None:
+    """선수가 고르는 조건: 점수가 가장 높은 곳. 같으면 원소속 구단, 그다음은 먼저 낸 구단 (지명 순서)."""
+    best = None
+    for look, level in looks:
+        key = (look.score(level), look.team is look.fa.origin)
+        if best is None or key > best[0]:
+            best = (key, look, level)
+    return None if best is None else (best[1], best[2])

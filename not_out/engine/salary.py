@@ -13,7 +13,7 @@
 
 지금은 표시만 한다: 시즌을 시작할 때 구단별로 한 번 계산해 두고(`Season.payrolls`), 경기 결과·난수에는 영향이 없다.
 지난해 연봉과 WAR은 오프시즌에 선수에 적어 둔다 (`last_salary`, `last_war`).
-(나중에 구단 총액 상한·방출·FA·트레이드의 기준으로 쓴다.)
+(구단 총액 상한·연봉 정리·FA 계약의 기준이다. FA 자격(`FA_YEARS`)은 `engine/player.py`에 있다.)
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .player import Batter, Pitcher
+from .player import FA_YEARS, Batter, Pitcher
 from .team import Team
 
 MIN_SALARY = 3000  # 최저 연봉 (만원)
@@ -34,7 +34,6 @@ POSITION_BONUS = {"C": 6, "SS": 5, "2B": 3, "CF": 3, "3B": 1, "LF": 0, "RF": 0, 
 WAR_PRICE = 17000  # 지난 시즌 WAR 1승의 값 (만원). 1군 선수 전체로 보면 기량 가치와 합이 비슷해지는 값
 PERFORMANCE_WEIGHT = 0.5  # 시장 가치에서 성적 가치의 비중
 CUT_LIMIT = 0.7  # 지난해 연봉의 이 비율 아래로는 깎지 않는다
-FA_YEARS = 8  # 이 연차부터 FA 자격: 시장 가치를 그대로 받는다
 PRE_FA_SHARE = 0.6  # FA 전에는 (시장 가치 − 최저)의 이 비율 × 연차/FA_YEARS만 얹는다
 UNIT = 100  # 반올림 단위 (만원)
 
