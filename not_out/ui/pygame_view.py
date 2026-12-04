@@ -95,32 +95,85 @@ WALL_PX, WALL_PX_PER_METER = 5, 0.8  # 담장 두께: 기준 높이 3m에서 5�
 
 
 # 글자 크기 기준: 가장 작은 글씨 13px, 읽는 글씨(중계·기록) 15px, 이름·버튼 18px
+# 글꼴은 저장소에 넣어 둔 무료 글꼴(SIL OFL)을 쓴다. 본문은 도현체, 제목·이름·버튼·숫자 강조는 블랙한산스.
+# 두 글꼴에 없는 기호(·, →, —, ■, ▼ 등)는 고딕 A1로, 그래도 없으면 애플 SD 고딕 Neo로 그린다
+FONT_DIR = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+GAME_FONTS = {"regular": "DoHyeon-Regular.ttf", "medium": "DoHyeon-Regular.ttf",
+              "semibold": "BlackHanSans-Regular.ttf", "bold": "BlackHanSans-Regular.ttf"}
+FALLBACK_FONTS = {"regular": "GothicA1-Medium.ttf", "medium": "GothicA1-Medium.ttf",
+                  "semibold": "GothicA1-Bold.ttf", "bold": "GothicA1-Bold.ttf"}
 # 애플 SD 고딕 Neo는 한 파일(.ttc)에 굵기가 여러 개 들어 있어 번호로 고른다
 SD_GOTHIC = "/System/Library/Fonts/AppleSDGothicNeo.ttc"
 SD_WEIGHTS = {"regular": 0, "medium": 2, "semibold": 4, "bold": 6}
 
 
-class _FaceFont:
-    """pygame.freetype 글꼴을 pygame.font.Font처럼 쓰게 감싼다 (render, size, get_height)."""
+def _face(path: str, size: int, index: int = 0) -> freetype.Font:
+    f = freetype.Font(path, size, font_index=index)
+    f.pad = True  # 글자마다 높이가 들쭉날쭉하지 않게 줄 높이로 맞춘다
+    f.antialiased = True
+    return f
 
-    def __init__(self, path: str, size: int, index: int):
-        self.f = freetype.Font(path, size, font_index=index)
-        self.f.pad = True  # 글자마다 높이가 들쭉날쭉하지 않게 줄 높이로 맞춘다
-        self.f.antialiased = True
+
+class _FaceFont:
+    """pygame.freetype 글꼴을 pygame.font.Font처럼 쓰게 감싼다 (render, size, get_height).
+    fallbacks: 첫 글꼴에 없는 글자를 차례로 찾아 그릴 글꼴들. 글자 줄(baseline)은 첫 글꼴에 맞춘다."""
+
+    def __init__(self, path: str, size: int, index: int = 0, fallbacks: list[tuple[str, int]] = ()):
+        self.f = _face(path, size, index)
+        self.chain = [self.f] + [_face(p, size, i) for p, i in fallbacks]
+        self.pick: dict[str, freetype.Font] = {}  # 글자 → 그릴 글꼴
+
+    def _font_for(self, ch: str) -> freetype.Font:
+        f = self.pick.get(ch)
+        if f is None:
+            f = next((x for x in self.chain if x.get_metrics(ch)[0] is not None), self.f)
+            self.pick[ch] = f
+        return f
+
+    def _runs(self, text: str) -> list[tuple[freetype.Font, str]]:
+        """같은 글꼴로 그릴 글자끼리 묶는다."""
+        runs: list[tuple[freetype.Font, str]] = []
+        for ch in text:
+            f = self._font_for(ch)
+            if runs and runs[-1][0] is f:
+                runs[-1] = (f, runs[-1][1] + ch)
+            else:
+                runs.append((f, ch))
+        return runs
 
     def render(self, text: str, antialias: bool, color) -> pygame.Surface:
         if not text:
             return pygame.Surface((1, self.get_height()), pygame.SRCALPHA)
-        return self.f.render(text, color)[0]
+        runs = self._runs(text)
+        if len(runs) == 1 and runs[0][0] is self.f:
+            return self.f.render(text, color)[0]
+        out = pygame.Surface(self.size(text), pygame.SRCALPHA)
+        x, base = 0, self.f.get_sized_ascender()
+        for f, part in runs:
+            surf = f.render(part, color)[0]
+            out.blit(surf, (x, base - f.get_sized_ascender()))
+            x += f.get_rect(part).width
+        return out
 
     def size(self, text: str) -> tuple[int, int]:
-        return self.f.get_rect(text).size if text else (0, self.get_height())
+        if not text:
+            return (0, self.get_height())
+        return (sum(f.get_rect(part).width for f, part in self._runs(text)), self.get_height())
 
     def get_height(self) -> int:
         return self.f.get_sized_height()
 
 
+FONT_FILES: dict[str, str] = {}  # 굵기 → 글꼴 파일. 비어 있지 않으면 GAME_FONTS 대신 쓴다 (글꼴 비교용)
+
+
 def _font(size: int, weight: str = "regular"):
+    main = FONT_FILES.get(weight) or str(FONT_DIR / GAME_FONTS[weight])
+    if Path(main).exists():
+        fallbacks = [(str(FONT_DIR / FALLBACK_FONTS[weight]), 0)]
+        if Path(SD_GOTHIC).exists():
+            fallbacks.append((SD_GOTHIC, SD_WEIGHTS[weight]))
+        return _FaceFont(main, size, 0, [(p, i) for p, i in fallbacks if Path(p).exists()])
     if Path(SD_GOTHIC).exists():
         return _FaceFont(SD_GOTHIC, size, SD_WEIGHTS[weight])
     bold = weight in ("semibold", "bold")
@@ -1411,24 +1464,23 @@ class GameView:
 
     @property
     def hall_tabs(self) -> tuple[str, ...]:
-        base = ("타자", "투수", "순위", "포스트시즌")
+        base = ("순위", "투수", "타자", "포스트시즌")
         return base + ("리그",) if self.league is not None else base
 
     def _hall_rows(self) -> list[tuple]:
         """지금 탭의 줄. ("head", 제목, 오른쪽 작은 글씨) / ("award", AwardRow) / ("text", 글, 색) / ("cols", 칸들, 색)."""
-        season, tab = self.season, self.hall_tab
+        season, tab = self.season, self.hall_tabs[self.hall_tab]
         rows: list[tuple] = []
-        if tab < 2:
-            for c in self.awards[tab]:
+        if tab in ("타자", "투수"):
+            for c in self.awards[0 if tab == "타자" else 1]:
                 w = c.winner
-                head = c.prize if c.title in c.prize else f"{c.title} · {c.prize}"
-                rows.append(("head", head, c.note))
+                rows.append(("head", c.title, c.note))
                 if w is None:
                     rows.append(("text", "    기록 없음", DIM))
                 rows += [("award", r) for r in c.rows]
                 rows.append(("gap",))
             return rows
-        if tab == 2:
+        if tab == "순위":
             ranked = season.ranked()
             top = ranked[0]
             rows.append(("cols", ["", "팀", "경기", "승", "패", "무", "승률", "차"], DIM))
@@ -1442,7 +1494,7 @@ class GameView:
             rows.append(("text", "1~5위가 포스트시즌에 나가요", DIM))
             rows += [("text", t, DIM) for t in season.tiebreaks]
             return rows
-        if tab == 4:
+        if tab == "리그":
             return self._league_rows()
         post = season.postseason
         if post is None:  # 시작 전: 대진
@@ -1668,7 +1720,7 @@ class GameView:
         if what == "start" and self.post_iter is None:
             self.post_iter = self.season.postseason_games(record_plays=True)
             self._next_post_game()
-            self.hall_tab, self.hall_scroll = 3, 0
+            self.hall_tab, self.hall_scroll = self.hall_tabs.index("포스트시즌"), 0
         elif what == "watch" and self.post_next is not None:
             self._set_game(self.post_next)
             self.hall = False
@@ -1680,7 +1732,7 @@ class GameView:
         elif what == "sim" and self.post_next is not None:
             self.post_next.play_all()
             self._next_post_game()
-            self.hall_tab = 3
+            self.hall_tab = self.hall_tabs.index("포스트시즌")
             self.hall_scroll = 10 ** 6  # 맨 아래(방금 결과와 다음 경기)로
 
     def _do_busy(self) -> None:
@@ -1688,7 +1740,7 @@ class GameView:
         what, self.busy, self.busy_shown = self.busy[0], None, False
         if what == "offseason":
             self.offseason = self.league.finish_year(self.season)
-            self.hall_tab, self.hall_scroll = 4, 0
+            self.hall_tab, self.hall_scroll = self.hall_tabs.index("리그"), 0
         elif what == "next":
             old = self.season
             season = self.league.begin_year(old.games_per_team, old.farm_games)
@@ -1702,7 +1754,7 @@ class GameView:
     def _back_to_hall(self) -> None:
         """포스트시즌 경기를 다 본 뒤: 결과를 넣고 포스트시즌 탭으로 돌아간다."""
         self._next_post_game()
-        self.hall, self.hall_tab, self.hall_scroll = True, 3, 10 ** 6
+        self.hall, self.hall_tab, self.hall_scroll = True, self.hall_tabs.index("포스트시즌"), 10 ** 6
 
     # ---------- 입력 ----------
 

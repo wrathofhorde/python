@@ -36,7 +36,7 @@ ROUNDS = [
 ]
 EXTRA_GAMES = 3  # 무승부가 나와 승부가 안 나면 이만큼 더 치른다 (위 순위 팀 홈)
 LEADER_PA = 10  # 포스트시즌 타율 순위에 드는 최소 타석
-LEADER_OUTS = 18  # 평균자책 순위에 드는 최소 아웃 (6이닝)
+LEADER_OUTS = 18  # 방어율 순위에 드는 최소 아웃 (6이닝)
 
 
 def date_label(d: dt.date) -> str:
@@ -162,7 +162,7 @@ class Postseason:
                                                   lambda x: f"{b[x].avg:.3f} ({b[x].ab}타수 {b[x].h}안타)"),
             "     홈런: " + top([x for x in bat if bat[x].hr], lambda x: (b[x].hr, b[x].rbi), lambda x: f"{b[x].hr}개"),
             "     타점: " + top([x for x in bat if bat[x].rbi], lambda x: (b[x].rbi, b[x].hr), lambda x: f"{b[x].rbi}점"),
-            f"     평균자책 ({LEADER_OUTS // 3}이닝 이상): " + top(
+            f"     방어율 ({LEADER_OUTS // 3}이닝 이상): " + top(
                 arms, lambda x: p[x].era, lambda x: f"{p[x].era:.2f} ({p[x].innings}이닝)", reverse=False),
             "     승리: " + top([x for x in pit if pit[x].wins], lambda x: (p[x].wins, -p[x].era),
                                lambda x: f"{p[x].wins}승"),
