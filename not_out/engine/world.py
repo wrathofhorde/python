@@ -8,6 +8,7 @@
 나머지 9개 구단은 권역별 몫(수도권 2~4팀, 영남 2~5팀 …)을 지키며 다른 도시에 흩어 놓는다. 플레이어가 고른
 도시도 그 권역의 몫을 하나 차지하므로, 고른 곳에 따라 권역별 구단 배치가 달라진다.
 컴퓨터 구단의 관중석은 도시 규모(시장 크기)에 흔들림을 더해 정하고, 선수단(data/teams.json의 10개)은 무작위로 나눈다.
+어려움이면 플레이어 구단은 연봉 총액이 가장 작은 선수단을 받는다 (전력은 약하지만 첫해 적자가 작다).
 
 기본 리그(서울 호크스 ~ 제주 오션스, 난이도 없이 `--season` 등으로 돌릴 때)는 이 모듈을 거치지 않고 그대로다.
 같은 시드 + 같은 선택이면 같은 리그가 만들어진다.
@@ -64,11 +65,12 @@ NICKNAMES: list[tuple[str, str]] = [
 class Difficulty:
     capacity: int  # 플레이어 구단의 관중석 (관중 수입의 상한)
     market: float  # 플레이어 구단의 시장 크기 (연고지 도시와 상관없이 이 값으로 관중이 온다)
+    cheap_roster: bool = False  # 플레이어 구단이 연봉 총액이 가장 작은 선수단을 받는다
 
 
 # 경기당 관중(평균적인 날): 쉬움 약 22,500명 (서울급), 보통 약 13,400명 (리그 중간), 어려움 약 6,700명 (제주급)
 DIFFICULTIES: dict[str, Difficulty] = {
-    "쉬움": Difficulty(25000, 1.0), "보통": Difficulty(18000, 0.65), "어려움": Difficulty(11000, 0.35),
+    "쉬움": Difficulty(25000, 1.0), "보통": Difficulty(18000, 0.65), "어려움": Difficulty(11000, 0.35, cheap_roster=True),
 }
 DIFFICULTY_KEYS = {"easy": "쉬움", "normal": "보통", "hard": "어려움"}  # 명령줄용
 
@@ -157,6 +159,10 @@ def build_league(pool: list[dict], setup: Setup, seed: int | None, count: int = 
     rosters = [dict(t) for t in pool[:count]]
     rng.shuffle(rosters)
     level = DIFFICULTIES[setup.difficulty]
+    if level.cheap_roster:
+        pay = _roster_payrolls(rosters)
+        k = min(range(len(rosters)), key=lambda i: pay[i])
+        rosters[0], rosters[k] = rosters[k], rosters[0]
     capacity = [level.capacity] + [capacity_for(c, rng) for c in cities[1:]]
     parks = [replace(city_park(c), capacity=n) for c, n in zip(cities, capacity)]
     norm = league_norm(parks)
@@ -167,6 +173,15 @@ def build_league(pool: list[dict], setup: Setup, seed: int | None, count: int = 
         teams.append(roster)
     teams[0]["market"] = level.market  # 플레이어 구단: 도시 대신 난이도의 시장 크기
     return teams
+
+
+def _roster_payrolls(rosters: list[dict]) -> list[int]:
+    """선수단마다 첫 시즌 연봉 총액 (리그 평균 기량 기준)."""
+    from .salary import league_level, payroll
+    from .team import Team
+    teams = [Team.from_dict(d) for d in rosters]
+    level = league_level(teams)
+    return [payroll(t, level).total for t in teams]
 
 
 def expected_crowd(market: float, capacity: int) -> int:

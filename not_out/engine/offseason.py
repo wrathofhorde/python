@@ -403,7 +403,7 @@ def _fa_look(team: Team, fa: FreeAgent, view: ClubView, open_keys: list[tuple[st
         if drop.overall >= fa.player.overall:
             return None
     payroll = view.payroll + fa.salary - (view.pay[drop] if drop is not None else MIN_SALARY)
-    if payroll > SALARY_CAP or (view.funds < FUNDS_FLOOR and payroll > view.budget):
+    if payroll > SALARY_CAP or (view.funds < FUNDS_FLOOR and payroll > view.limit):
         return None
     play = chance(team, fa)
     look = FaLook(team, fa, view, payroll, drop, play, attraction(team, fa, play))

@@ -197,7 +197,7 @@ class TradeDesk:
             payroll -= view.pay.get(drop, 0)
         if payroll > SALARY_CAP:
             return payroll, drop, f"{team.short} 연봉 총액이 상한 {money(SALARY_CAP)}을 넘어요"
-        if team.funds < FUNDS_FLOOR and payroll > view.payroll and payroll > view.budget:
+        if team.funds < FUNDS_FLOOR and payroll > view.payroll and payroll > view.limit:
             return payroll, drop, f"{team.short} 잔고가 바닥 아래라 연봉을 늘릴 수 없어요"
         return payroll, drop, ""
 

@@ -42,7 +42,10 @@ FAN_MIN, FAN_MAX = -0.2, 0.4
 
 # 연봉
 SALARY_CAP = 1200000  # 구단 연봉 총액 상한 120억
-FUNDS_FLOOR = -1000000  # 잔고가 이보다 적으면(−100억) 예산 안으로 연봉을 줄여야 한다
+FUNDS_FLOOR = -1000000  # 잔고가 이보다 적으면(−100억) 예산 안으로 연봉을 줄이고 빚을 조금씩 갚아야 한다
+REPAY_SHARE = 0.1  # 바닥 아래면 바닥까지 모자란 돈의 이 비율을 해마다 갚는다 (연봉을 그만큼 덜 쓴다)
+REPAY_MIN = 30000  # 갚는 돈은 적어도 3억
+UNIT_REPAY = 1000  # 1,000만원 단위
 TRIM_MIN_SALARY = 15000  # 1.5억 이상 받는 선수만 연봉 정리 대상
 AUTO_SAFE_FUNDS = 300000  # 컴퓨터 구단: 잔고가 30억 넘게 있으면 적자가 예상돼도 정리하지 않는다
 AUTO_MAX_CUTS = 3  # 컴퓨터 구단이 스스로 정리하는 최대 인원 (안전장치로 줄일 때는 제한 없음)
@@ -104,13 +107,23 @@ class ClubView:
         return BROADCAST + self.book.gate_home + self.book.gate_away - OPERATING
 
     @property
+    def repay(self) -> int:
+        """바닥 아래면 다음 시즌에 갚을 돈 (바닥까지 모자란 돈의 1/10, 적어도 3억). 바닥 위면 0."""
+        return repayment(self.funds)
+
+    @property
+    def limit(self) -> int:
+        """바닥 아래일 때 다음 시즌 연봉의 한도: 쓸 수 있는 돈 − 갚을 돈."""
+        return self.budget - self.repay
+
+    @property
     def deficit(self) -> int:
         return self.payroll - self.budget
 
-    def candidates(self) -> list[Batter | Pitcher]:
-        """연봉 정리 대상 (1.5억 이상), 몸값에 비해 기량이 처지는 선수부터."""
+    def candidates(self, least: int = TRIM_MIN_SALARY) -> list[Batter | Pitcher]:
+        """연봉 정리 대상 (예상 연봉 least 이상, 보통 1.5억), 몸값에 비해 기량이 처지는 선수부터."""
         xs = [x for x, v in self.pay.items()
-              if v >= TRIM_MIN_SALARY and x not in self.released and x not in self.leaving]
+              if v >= least and x not in self.released and x not in self.leaving]
         return sorted(xs, key=lambda x: -(self.pay[x] - market_value(x, self.level)))
 
     def overpaid(self, x: Batter | Pitcher) -> int:
@@ -125,13 +138,16 @@ class ClubView:
 # ---------- 자동 규칙 (컴퓨터 구단, FrontOffice의 기본값) ----------
 
 def auto_trim(view: ClubView) -> list[Batter | Pitcher]:
-    """예상 적자가 있고 잔고가 넉넉하지 않으면, 몸값보다 기량이 처지는 고액 선수를 3명까지 내보낸다."""
+    """예상 적자가 있고 잔고가 넉넉하지 않으면, 몸값보다 기량이 처지는 고액 선수를 3명까지 내보낸다.
+    잔고가 0 아래(빚)이면 몸값만큼 하는 FA 자격 선수도 내보낸다 (FA 전 유망주는 남긴다)."""
     target = view.deficit if view.funds < AUTO_SAFE_FUNDS else 0
     out: list[Batter | Pitcher] = []
     cut = 0
     for x in view.candidates():
-        if cut >= target or len(out) >= AUTO_MAX_CUTS or view.overpaid(x) <= 0:
+        if cut >= target or len(out) >= AUTO_MAX_CUTS:
             break
+        if view.overpaid(x) <= 0 and (view.funds >= 0 or x.pro_years < FA_YEARS):
+            continue
         out.append(x)
         cut += view.pay[x] - MIN_SALARY
     return out
@@ -190,8 +206,9 @@ def club_view(team: Team, season: Season, book: Ledger, players: list[Batter | P
                     leaving=list(leaving or []))
     if view.payroll > SALARY_CAP:
         view.must_cut, view.cut_reason = view.payroll - SALARY_CAP, f"연봉 총액 상한 {money(SALARY_CAP)} 초과"
-    if view.funds < FUNDS_FLOOR and view.deficit > view.must_cut:
-        view.must_cut, view.cut_reason = view.deficit, f"잔고 {money(-view.funds)} 적자 (한도 {money(-FUNDS_FLOOR)})"
+    if view.funds < FUNDS_FLOOR and view.payroll - view.limit > view.must_cut:
+        view.must_cut = view.payroll - view.limit
+        view.cut_reason = f"잔고 {money(-view.funds)} 적자 (한도 {money(-FUNDS_FLOOR)}, 해마다 {money(view.repay)}씩 갚기)"
     return view
 
 
@@ -207,15 +224,27 @@ def preview_view(team: Team, season: Season) -> ClubView:
 
 
 def force_cuts(view: ClubView, chosen: list[Batter | Pitcher]) -> list[Batter | Pitcher]:
-    """고른 선수를 내보내고, 안전장치에 걸렸는데 모자라면 정리 대상 순서대로 더 내보낸다."""
+    """고른 선수를 내보내고, 안전장치에 걸렸는데 모자라면 정리 대상 순서대로 더 내보낸다.
+    잔고가 바닥 아래면 1.5억 아래 선수도 대상이다 (최저 연봉보다 많이 받는 FA 자격 선수).
+    FA 자격 전 선수(연봉이 시장 가치보다 싼 유망주)는 안전장치로 내보내지 않는다 (플레이어가 고르면 나간다).
+    유망주를 다 내보내면 성적·관중이 함께 무너져 더 깊이 빠지기 때문이다."""
     view.released = list(chosen)
     if not view.must_cut:
         return view.released
-    for x in view.candidates():
-        if view.payroll <= SALARY_CAP and (view.funds >= FUNDS_FLOOR or view.deficit <= 0):
+    least = TRIM_MIN_SALARY if view.funds >= FUNDS_FLOOR else MIN_SALARY + 1
+    for x in view.candidates(least):
+        if view.payroll <= SALARY_CAP and (view.funds >= FUNDS_FLOOR or view.payroll <= view.limit):
             break
-        view.released.append(x)
+        if x.pro_years >= FA_YEARS:
+            view.released.append(x)
     return view.released
+
+
+def repayment(funds: int) -> int:
+    """잔고가 바닥 아래면 해마다 갚을 돈, 아니면 0."""
+    if funds >= FUNDS_FLOOR:
+        return 0
+    return max(REPAY_MIN, round((FUNDS_FLOOR - funds) * REPAY_SHARE / UNIT_REPAY) * UNIT_REPAY)
 
 
 def open_market(view: ClubView) -> None:
