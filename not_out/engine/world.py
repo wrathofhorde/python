@@ -8,7 +8,8 @@
 나머지 9개 구단은 권역별 몫(수도권 2~4팀, 영남 2~5팀 …)을 지키며 다른 도시에 흩어 놓는다. 플레이어가 고른
 도시도 그 권역의 몫을 하나 차지하므로, 고른 곳에 따라 권역별 구단 배치가 달라진다.
 컴퓨터 구단의 관중석은 도시 규모(시장 크기)에 흔들림을 더해 정하고, 선수단(data/teams.json의 10개)은 무작위로 나눈다.
-어려움이면 플레이어 구단은 연봉 총액이 가장 작은 선수단을 받는다 (전력은 약하지만 첫해 적자가 작다).
+어려움이면 플레이어 구단이 받은 선수단의 비싼 FA 자격 선수를 젊은 유망주로 바꿔 연봉을 쓸 수 있는 돈에 맞춘다
+(첫해는 약하지만 몇 년 뒤 큰다).
 
 기본 리그(서울 호크스 ~ 제주 오션스, 난이도 없이 `--season` 등으로 돌릴 때)는 이 모듈을 거치지 않고 그대로다.
 같은 시드 + 같은 선택이면 같은 리그가 만들어진다.
@@ -65,12 +66,12 @@ NICKNAMES: list[tuple[str, str]] = [
 class Difficulty:
     capacity: int  # 플레이어 구단의 관중석 (관중 수입의 상한)
     market: float  # 플레이어 구단의 시장 크기 (연고지 도시와 상관없이 이 값으로 관중이 온다)
-    cheap_roster: bool = False  # 플레이어 구단이 연봉 총액이 가장 작은 선수단을 받는다
+    prospects: bool = False  # 플레이어 구단의 비싼 FA 자격 선수를 젊은 유망주로 바꿔 연봉을 쓸 수 있는 돈에 맞춘다
 
 
 # 경기당 관중(평균적인 날): 쉬움 약 22,500명 (서울급), 보통 약 13,400명 (리그 중간), 어려움 약 6,700명 (제주급)
 DIFFICULTIES: dict[str, Difficulty] = {
-    "쉬움": Difficulty(25000, 1.0), "보통": Difficulty(18000, 0.65), "어려움": Difficulty(11000, 0.35, cheap_roster=True),
+    "쉬움": Difficulty(25000, 1.0), "보통": Difficulty(18000, 0.65), "어려움": Difficulty(11000, 0.35, prospects=True),
 }
 DIFFICULTY_KEYS = {"easy": "쉬움", "normal": "보통", "hard": "어려움"}  # 명령줄용
 
@@ -159,10 +160,8 @@ def build_league(pool: list[dict], setup: Setup, seed: int | None, count: int = 
     rosters = [dict(t) for t in pool[:count]]
     rng.shuffle(rosters)
     level = DIFFICULTIES[setup.difficulty]
-    if level.cheap_roster:
-        pay = _roster_payrolls(rosters)
-        k = min(range(len(rosters)), key=lambda i: pay[i])
-        rosters[0], rosters[k] = rosters[k], rosters[0]
+    if level.prospects:
+        rosters[0] = _prospect_roster(rosters, rng)
     capacity = [level.capacity] + [capacity_for(c, rng) for c in cities[1:]]
     parks = [replace(city_park(c), capacity=n) for c, n in zip(cities, capacity)]
     norm = league_norm(parks)
@@ -175,13 +174,45 @@ def build_league(pool: list[dict], setup: Setup, seed: int | None, count: int = 
     return teams
 
 
-def _roster_payrolls(rosters: list[dict]) -> list[int]:
-    """선수단마다 첫 시즌 연봉 총액 (리그 평균 기량 기준)."""
-    from .salary import league_level, payroll
+PROSPECT_PAYROLL = 360000  # 유망주 선수단의 첫 시즌 연봉 총액 목표 (어려움 구단이 쓸 수 있는 돈 약 36억)
+PROSPECT_AGES = (21, 24)  # 바꿔 넣는 유망주 나이
+PROSPECT_DROP = (8, 12)  # 지금 기량은 바꾼 선수보다 능력치마다 이만큼 낮고
+PROSPECT_ROOM = (6, 12)  # 잠재력은 바꾼 선수의 지금 기량보다 이만큼 높다
+
+
+def _prospect_roster(rosters: list[dict], rng: random.Random) -> dict:
+    """rosters[0](플레이어 구단)의 FA 자격 선수를 연봉이 높은 순서로 젊은 유망주로 바꿔,
+    첫 시즌 연봉 총액이 PROSPECT_PAYROLL 아래가 될 때까지. 자리(포지션·역할·1군/2군)는 그대로다."""
+    from .newplayer import MAX_POTENTIAL, make_name
+    from .player import FA_YEARS, Batter
+    from .salary import league_level, salary
     from .team import Team
     teams = [Team.from_dict(d) for d in rosters]
     level = league_level(teams)
-    return [payroll(t, level).total for t in teams]
+    team = teams[0]
+    used = {x.name for t in teams for x in t.org_batters + t.org_pitchers}
+    xs = team.org_batters + team.org_pitchers
+    total = sum(salary(x, level) for x in xs)
+    for x in sorted([x for x in xs if x.pro_years >= FA_YEARS], key=lambda x: -salary(x, level)):
+        if total <= PROSPECT_PAYROLL:
+            break
+        before = salary(x, level)
+        old = x.overall
+        drop = rng.randint(*PROSPECT_DROP)
+        if isinstance(x, Batter):
+            x.contact, x.power, x.eye = (max(20, v - drop) for v in (x.contact, x.power, x.eye))
+        else:
+            x.stuff, x.control = (max(20, v - drop) for v in (x.stuff, x.control))
+        x.age = rng.randint(*PROSPECT_AGES)
+        x.pro_years = min(FA_YEARS - 1, max(1, x.age - 20))
+        x.potential = min(MAX_POTENTIAL, round(old + rng.randint(*PROSPECT_ROOM)))
+        x.contract, x.last_salary, x.last_war = 0, 0, 0.0
+        x.name = make_name(rng, used)
+        used.add(x.name)
+        total += salary(x, level) - before
+    d = team.to_dict()
+    d.update({k: v for k, v in rosters[0].items() if k not in d})
+    return d
 
 
 def expected_crowd(market: float, capacity: int) -> int:
