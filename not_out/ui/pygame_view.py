@@ -29,10 +29,13 @@ from engine.postseason import ROUNDS, date_label
 from engine.club import EXPANSION_COST, EXPANSION_SEATS, FA_LEVELS, MAX_CAPACITY, fa_preview, preview_view
 from engine.finance import TICKETS, ledgers, signed
 from engine.front_office import AUTO, FrontOffice
+from engine.league import League
+from engine.world import CITIES, DIFFICULTIES, NICKNAMES, REGIONS, Setup, expected_crowd
 from engine.trade import CASH_MAX, PLAYER_TRADES, TradeOffer, control_years, desk_of
 from engine.salary import MIN_SALARY
 from engine.salary import money
 from engine.season import RAIN_LAST_HALF
+from ui.gui_save import GuiSave
 from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
 
 W, H = 390, 844  # iPhone 14 정도의 논리 해상도
@@ -227,12 +230,20 @@ def _entry_color(entry: str) -> tuple[int, int, int]:
 
 
 class GameView:
-    def __init__(self, data_path: Path, seed: int | None, star=None, season=None, league=None, rain: bool = False):
+    def __init__(self, data_path: Path, seed: int | None, star=None, season=None, league=None, rain: bool = False,
+                 menu: dict | None = None):
         """star: 올스타전(engine.allstar.AllStar). 있으면 선발 결과 화면부터 보여 주고, 경기 시작을 누르면 올스타전을 치른다.
         season: 정규시즌을 마친 engine.season.Season. 있으면 시상식 화면부터 보여 주고 포스트시즌으로 넘어간다.
         league: season을 만든 engine.league.League. 있으면 포스트시즌 뒤 오프시즌 → 다음 시즌으로 이어 간다.
-        rain: 보통 경기(새 경기)마다 야외 구장이면 경기 중에 비가 와서 멈춘다 (멈추는 시점은 무작위)."""
+        rain: 보통 경기(새 경기)마다 야외 구장이면 경기 중에 비가 와서 멈춘다 (멈추는 시점은 무작위).
+        menu: 시즌 모드 시작 화면 {"teams", "games", "farm_games", "seed", "setup", "save"(경로, 없으면 기본)}.
+            있으면 이어 하기 / 새 게임 화면부터 보여 주고, 진행을 saves/gui.json에 저장한다.
+            setup(새 게임 구성)이 있으면 시작 화면 없이 바로 새 게임."""
         self.data_path = data_path
+        self.menu = menu
+        self.save = (GuiSave(menu["save"]) if menu.get("save") else GuiSave()) if menu is not None else None
+        self.replaying = False  # 저장한 진행 기록을 다시 따라가는 중 (그동안은 기록하지 않는다)
+        self.title: dict | None = None  # 시작 화면·새 게임 화면
         self.rain = rain
         self.seed = seed
         self.star = star
@@ -265,7 +276,12 @@ class GameView:
         self._park = None
         self._field_bg = self._build_field_bg(FIELD_AREA)  # 그라운드 배경과 좌표(self._geo)
         self.drag, self.dragged, self.now = None, False, 0
-        if star is None and season is None:
+        if menu is not None:
+            if menu.get("setup") is not None:
+                self._start_new(menu["setup"])
+            else:
+                self.title = {"step": "home", "rects": []}
+        elif star is None and season is None:
             self.new_game()  # 올스타전은 경기 시작을 누를 때, 포스트시즌은 경기 보기를 누를 때 만든다
 
     def new_game(self) -> None:
@@ -646,6 +662,10 @@ class GameView:
     # ---------- 그리기 ----------
 
     def draw(self, s: pygame.Surface) -> None:
+        if self.title is not None:
+            self._draw_title(s)
+            self._draw_busy(s)
+            return
         if self.picking:
             self._draw_star(s)
             return
@@ -658,12 +678,7 @@ class GameView:
                 self._draw_hall(s)
             if self.popup is not None and self.busy is None:
                 self._draw_popup(s)
-            if self.busy is not None:
-                shade = pygame.Surface((W, H), pygame.SRCALPHA)
-                shade.fill((0, 0, 0, 160))
-                s.blit(shade, (0, 0))
-                self._pill(s, self.busy[1], (W // 2, H // 2), BG, ACCENT, self.f_big)
-                self.busy_shown = True
+            self._draw_busy(s)
             return
         self.sc = self._scene()
         s.fill(BG)
@@ -677,6 +692,15 @@ class GameView:
             self._draw_cards(s)
             self._draw_feed(s, self.feed_rect)
         self._draw_buttons(s)
+
+    def _draw_busy(self, s: pygame.Surface) -> None:
+        if self.busy is None:
+            return
+        shade = pygame.Surface((W, H), pygame.SRCALPHA)
+        shade.fill((0, 0, 0, 160))
+        s.blit(shade, (0, 0))
+        self._pill(s, self.busy[1], (W // 2, H // 2), BG, ACCENT, self.f_big)
+        self.busy_shown = True
 
     # ---------- 비 ----------
 
@@ -1852,6 +1876,7 @@ class GameView:
         if what == "start" and self.post_iter is None:
             self.post_iter = self.season.postseason_games(record_plays=True)
             self._next_post_game()
+            self._log({"e": "start"})
             self.hall_tab, self.hall_scroll = self.hall_tabs.index("포스트시즌"), 0
         elif what == "watch" and self.post_next is not None:
             self._set_game(self.post_next)
@@ -1867,6 +1892,7 @@ class GameView:
         elif what == "sim" and self.post_next is not None:
             self.post_next.play_all()
             self._next_post_game()
+            self._log({"e": "game"})
             self.hall_tab = self.hall_tabs.index("포스트시즌")
             self.hall_scroll = 10 ** 6  # 맨 아래(방금 결과와 다음 경기)로
 
@@ -2049,6 +2075,8 @@ class GameView:
 
     def _stove_done(self) -> None:
         st = self.stove
+        self._log({"e": "stove", "release": [x.name for x in st["release"]], "ticket": st["ticket"],
+                   "expand": st["expand"], "plan": [[self._owner(x), x.name, v] for x, v in st["plan"].items()]})
         plan = {x: (None if v == "안 냄" else v) for x, v in st["plan"].items()}
         self.league.offices[self.player_team.short] = GuiOffice(list(st["release"]), st["ticket"], st["expand"], plan)
         self.stove = None
@@ -2182,18 +2210,12 @@ class GameView:
             if r.collidepoint(ev.pos):
                 self._trade_done()
                 return True
-        tr, team = self.trade, self.player_team
-        desk = tr["desk"]
+        tr = self.trade
         for r, (kind, value) in tr["rects"]:
             if not r.collidepoint(ev.pos):
                 continue
             if kind in ("accept", "reject"):
-                offer = tr["offers"][value]
-                if kind == "reject":
-                    tr["answered"][value] = "거절했어요"
-                else:
-                    why = desk.check(offer, auto=True)
-                    tr["answered"][value] = ("안 됨: " + why) if why else "성사: " + desk.execute(offer, "받음").text()
+                self._trade_answer(value, kind == "accept")
             elif kind == "partner":
                 tr["partner"], tr["theirs"], tr["msg"] = value, None, ""
             elif kind in ("theirs", "ours"):
@@ -2201,13 +2223,31 @@ class GameView:
             elif kind == "cash":
                 tr["cash"] = max(-CASH_MAX, min(CASH_MAX, tr["cash"] + value))
             elif kind == "propose" and tr["theirs"] is not None and tr["ours"] is not None:
-                ok, msg = desk.propose(TradeOffer(team, tr["ours"], tr["partner"], tr["theirs"], tr["cash"]))
-                tr["ok"], tr["msg"] = ok, ("성사: " if ok else "안 됨: ") + msg
-                if ok:
-                    tr["theirs"] = tr["ours"] = None
-                    tr["cash"] = 0
+                self._trade_propose(tr["partner"], tr["theirs"], tr["ours"], tr["cash"])
             return True
         return True
+
+    def _trade_answer(self, i: int, accept: bool) -> None:
+        tr = self.trade
+        if i in tr["answered"] or not 0 <= i < len(tr["offers"]):
+            return
+        if accept:
+            offer = tr["offers"][i]
+            why = tr["desk"].check(offer, auto=True)
+            tr["answered"][i] = ("안 됨: " + why) if why else "성사: " + tr["desk"].execute(offer, "받음").text()
+        else:
+            tr["answered"][i] = "거절했어요"
+        self._log({"e": "accept" if accept else "reject", "i": i})
+
+    def _trade_propose(self, partner, theirs, ours, cash: int) -> None:
+        tr = self.trade
+        ok, msg = tr["desk"].propose(TradeOffer(self.player_team, ours, partner, theirs, cash))
+        tr["ok"], tr["msg"] = ok, ("성사: " if ok else "안 됨: ") + msg
+        if ok:
+            tr["theirs"] = tr["ours"] = None
+            tr["cash"] = 0
+            self._log({"e": "propose", "partner": partner.short, "theirs": theirs.name, "ours": ours.name,
+                       "cash": cash})
 
     def _trade_done(self) -> None:
         self.off_state.player_done = True
@@ -2247,6 +2287,8 @@ class GameView:
                 self.offseason = self.league.finish_year(self.season)
             else:
                 self.offseason, self.off_state = self.league.end_offseason(self.off_state), None
+            if self.save is not None:  # 다음 해 시작 상태로 저장 (기록은 비운다)
+                self.save.start_year(self.league, self.season.games_per_team, self.season.farm_games)
             self.hall_tab, self.hall_scroll = self.hall_tabs.index("리그"), 0
             team = self.player_team
             if team is not None:
@@ -2263,6 +2305,15 @@ class GameView:
             season = self.league.begin_year(old.games_per_team, old.farm_games)
             season.play_regular_season()
             self._open_season(season)
+        elif what in ("season", "resume"):
+            # 새 게임의 첫 시즌, 또는 저장한 해의 시즌을 처음부터 다시 돌린 뒤 기록대로 따라간다
+            season = self.league.begin_year(self.save.games, self.save.farm_games)
+            season.play_regular_season()
+            self.title = None
+            self._open_season(season)
+            if what == "resume" and self.save.log:
+                self._replay(self.save.log)
+                self.popup = ("이어 하기", [f"{self.season.year} 시즌, 저장한 곳에서 이어요."])
 
     def _next_post_game(self) -> None:
         """앞 경기 결과를 시리즈에 넣고 다음 포스트시즌 경기를 꺼낸다. 다 끝났으면 None."""
@@ -2271,6 +2322,7 @@ class GameView:
     def _back_to_hall(self) -> None:
         """포스트시즌 경기를 다 본 뒤: 결과를 넣고 포스트시즌 탭으로 돌아간다."""
         self._next_post_game()
+        self._log({"e": "game"})
         self.hall, self.hall_tab, self.hall_scroll = True, self.hall_tabs.index("포스트시즌"), 10 ** 6
 
     # ---------- 입력 ----------
@@ -2278,6 +2330,8 @@ class GameView:
     def handle(self, ev: pygame.event.Event) -> bool:
         if ev.type == pygame.QUIT:
             return False
+        if self.title is not None:
+            return self._handle_title(ev)
         if self.picking:
             return self._handle_star(ev)
         if self.hall:
@@ -2367,7 +2421,7 @@ class GameView:
         self.now = now
         if self.busy is not None and self.busy_shown:
             self._do_busy()
-        if self.picking or self.hall:
+        if self.picking or self.hall or self.title is not None:
             return
         if self.star is not None and self.game.is_over and self.star.mvp is None:
             self.star.finish()  # MVP는 경기가 끝나자마자 뽑아 둔다 (연출이 남아 있어도)
@@ -2379,6 +2433,179 @@ class GameView:
             self.auto = False
             if self.game.called and self.rain_from is None:
                 self.rain_from = now
+
+    # ---------- 저장과 이어 하기 ----------
+
+    def _log(self, event: dict) -> None:
+        if self.save is not None and not self.replaying:
+            self.save.add(event)
+
+    def _owner(self, x) -> str:
+        return next((t.short for t in self.season.teams if x in t.org_batters + t.org_pitchers), "")
+
+    def _player(self, short: str, name: str):
+        for t in self.season.teams:
+            if short and t.short != short:
+                continue
+            for x in t.org_batters + t.org_pitchers:
+                if x.name == name:
+                    return x
+        return None
+
+    def _replay(self, log: list[dict]) -> None:
+        """저장한 진행 기록을 다시 따라간다. 시뮬레이션은 시드로 정해져서 처음과 같은 결과가 나온다."""
+        self.replaying = True
+        try:
+            for e in log:
+                kind = e.get("e")
+                if kind == "start":
+                    self._hall_action("start")
+                elif kind == "game" and self.post_next is not None:
+                    self.post_next.play_all()
+                    self._next_post_game()
+                elif kind == "stove" and self.player_team is not None:
+                    self._open_stove()
+                    st, mine = self.stove, self.player_team.short
+                    st["release"] = {x for x in (self._player(mine, n) for n in e["release"]) if x is not None}
+                    st["ticket"], st["expand"] = e["ticket"], e["expand"]
+                    st["plan"] = {x: v for x, v in ((self._player(o, n), v) for o, n, v in e["plan"]) if x is not None}
+                    self._stove_done()
+                    self._do_busy()  # FA 시장까지 진행하고 트레이드 화면을 연다
+                elif kind in ("accept", "reject") and self.trade is not None:
+                    self._trade_answer(e["i"], kind == "accept")
+                elif kind == "propose" and self.trade is not None:
+                    partner = next((t for t in self.season.teams if t.short == e["partner"]), None)
+                    theirs, ours = self._player(e["partner"], e["theirs"]), self._player(self.player_team.short, e["ours"])
+                    if partner is not None and theirs is not None and ours is not None:
+                        self._trade_propose(partner, theirs, ours, e["cash"])
+            if self.post_iter is not None:
+                self.hall_tab, self.hall_scroll = self.hall_tabs.index("포스트시즌"), 10 ** 6
+        finally:
+            self.replaying = False
+            if self.trade is not None:
+                self.trade["msg"] = ""
+
+    def _start_new(self, setup: Setup | None) -> None:
+        """새 게임: 리그를 만들고 첫 해 시작 상태로 저장한 뒤 정규시즌을 진행한다 (setup이 없으면 기본 리그)."""
+        m = self.menu
+        seed = m.get("seed")
+        if seed is None:
+            seed = random.randrange(2 ** 31)  # 이어 할 때 같은 시즌을 다시 돌리려면 시드가 있어야 한다
+        self.league = League.new(self.data_path, m.get("teams"), seed=seed, setup=setup)
+        self.save.start_year(self.league, m["games"], m.get("farm_games"))
+        self.title = {"step": "wait", "rects": []}
+        self.busy = ("season", "정규시즌을 진행하는 중...")
+
+    def _continue(self) -> None:
+        self.league = self.save.read()
+        self.title = {"step": "wait", "rects": []}
+        self.busy = ("resume", "저장한 곳까지 다시 진행하는 중...")
+
+    # ---------- 시작 화면·새 게임 ----------
+
+    def _draw_title(self, s: pygame.Surface) -> None:
+        t = self.title
+        s.fill(BG)
+        rects: list = []
+        step = t["step"]
+
+        def button(r: pygame.Rect, label: str, what, sub: str = "", color=CARD, chip=None) -> None:
+            pygame.draw.rect(s, color, r, border_radius=10)
+            x = r.x + 14
+            if chip is not None:
+                pygame.draw.rect(s, chip, (x, r.centery - 7, 14, 14), border_radius=3)
+                x += 22
+            if sub:
+                s.blit(self.f_big.render(label, True, TEXT), (x, r.y + 10))
+                for k, line in enumerate(_wrap(sub, self.f_tiny, r.right - 14 - x)[:3]):
+                    s.blit(self.f_tiny.render(line, True, DIM), (x, r.y + 36 + k * 18))
+            else:
+                img = self.f_mid_b.render(label, True, TEXT)
+                s.blit(img, (x, r.centery - img.get_height() // 2))
+            rects.append((r, what))
+
+        def heading(text: str, sub: str = "") -> int:
+            s.blit(self.f_title.render(text, True, ACCENT), (16, 16))
+            y = 52
+            for line in _wrap(sub, self.f_tiny, W - 32):
+                s.blit(self.f_tiny.render(line, True, DIM), (16, y))
+                y += 18
+            return y + 8
+
+        if step in ("home", "wait"):
+            img = self.f_title.render("낫아웃", True, ACCENT)
+            s.blit(img, img.get_rect(center=(W // 2, 220)))
+            sub = self.f_small.render("야구 구단 운영 시뮬레이션", True, DIM)
+            s.blit(sub, sub.get_rect(center=(W // 2, 256)))
+            if step == "home":
+                y = 380
+                if self.save.exists:
+                    button(pygame.Rect(16, y, W - 32, 76), "이어 하기", "continue", self.save.summary(), BTN)
+                    y += 90
+                note = "새 리그를 만들어요. 저장은 한 칸이라 이어 하던 게임은 지워져요." if self.save.exists else "새 리그를 만들어요."
+                button(pygame.Rect(16, y, W - 32, 76), "새 게임", "new", note)
+        elif step == "difficulty":
+            y = heading("새 게임 — 난이도", "플레이어 구단의 구장 관중석과 관중 규모가 정해져요. 연고지 도시와는 상관없어요.")
+            from ui.console_setup import TIPS
+            for d, lv in DIFFICULTIES.items():
+                crowd = round(expected_crowd(lv.market, lv.capacity), -2)
+                button(pygame.Rect(16, y, W - 32, 96), d, ("difficulty", d),
+                       f"관중석 {lv.capacity:,}석 · 경기당 약 {crowd:,}명. {TIPS[d]}")
+                y += 106
+        elif step == "city":
+            y = heading(f"연고지 도시 ({t['difficulty']})", "어느 도시를 골라도 관중은 난이도대로 와요. 권역에 따라 나머지 구단 배치가 달라져요.")
+            cw = (W - 32 - 8) // 2
+            for region in REGIONS:
+                s.blit(self.f_tiny.render(region, True, DIM), (16, y))
+                y += 18
+                cities = [c for c in CITIES if c.region == region]
+                for k, c in enumerate(cities):
+                    r = pygame.Rect(16 + (k % 2) * (cw + 8), y + (k // 2) * 34, cw, 30)
+                    button(r, c.name + (" (돔)" if c.dome else ""), ("city", c.name))
+                y += ((len(cities) + 1) // 2) * 34 + 4
+        elif step == "name":
+            y = heading(f"구단 이름 ({t['city']} ○○)", f"{t['difficulty']} · 팀 컬러가 따라와요.")
+            cw = (W - 32 - 8) // 2
+            for k, (nick, color) in enumerate(NICKNAMES):
+                r = pygame.Rect(16 + (k % 2) * (cw + 8), y + (k // 2) * 40, cw, 34)
+                rgb = tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
+                button(r, nick, ("name", nick), chip=rgb)
+        if step in ("difficulty", "city", "name"):
+            button(pygame.Rect(16, BTN_Y, 110, BTN_H), "뒤로", "back", color=BTN_ALT)
+        t["rects"] = rects
+
+    def _handle_title(self, ev: pygame.event.Event) -> bool:
+        t = self.title
+        if self.busy is not None or t["step"] == "wait":
+            return True
+        if ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE:
+            if t["step"] == "home":
+                return False
+            self._title_back()
+            return True
+        if ev.type != pygame.MOUSEBUTTONUP or ev.button != 1:
+            return True
+        for r, what in t["rects"]:
+            if not r.collidepoint(ev.pos):
+                continue
+            if what == "continue":
+                self._continue()
+            elif what == "new":
+                t["step"] = "difficulty"
+            elif what == "back":
+                self._title_back()
+            elif what[0] == "difficulty":
+                t["difficulty"], t["step"] = what[1], "city"
+            elif what[0] == "city":
+                t["city"], t["step"] = what[1], "name"
+            elif what[0] == "name":
+                self._start_new(Setup(t["difficulty"], t["city"], what[1]))
+            return True
+        return True
+
+    def _title_back(self) -> None:
+        t = self.title
+        t["step"] = {"difficulty": "home", "city": "difficulty", "name": "city"}.get(t["step"], "home")
 
 
 class GuiOffice(FrontOffice):
@@ -2408,7 +2635,8 @@ def _star_pos(pos: str) -> str:
     return {"SP": "선발", "RP": "중간", "CL": "마무리"}.get(pos, POS_SHORT.get(pos, pos))
 
 
-def run_gui(data_path: Path, seed: int | None = None, star=None, season=None, league=None, rain: bool = False) -> None:
+def run_gui(data_path: Path, seed: int | None = None, star=None, season=None, league=None, rain: bool = False,
+            menu: dict | None = None) -> None:
     """star: 올스타전(engine.allstar.AllStar)을 주면 선발 결과 화면부터 시작한다.
     season: 정규시즌을 마친 시즌을 주면 시상식 화면부터 시작해 포스트시즌으로 넘어간다.
     league: 그 시즌을 만든 리그. 주면 포스트시즌 뒤 오프시즌 → 다음 시즌으로 이어 간다."""
@@ -2416,7 +2644,7 @@ def run_gui(data_path: Path, seed: int | None = None, star=None, season=None, le
     pygame.display.set_caption("낫아웃")
     screen = pygame.display.set_mode((W, H))
     clock = pygame.time.Clock()
-    view = GameView(data_path, seed, star, season, league, rain)
+    view = GameView(data_path, seed, star, season, league, rain, menu)
     running = True
     while running:
         for ev in pygame.event.get():

@@ -12,7 +12,7 @@ uv run main.py --league --years 3 --save   # 해마다 시즌 리포트를 resul
 
 리그는 해마다 `saves/league.json`에 저장된다. `--seed`를 주면 같은 결과가 재현된다.
 
-GUI(`uv run main.py --gui --season`)로도 해마다 이어 갈 수 있다. 새 리그(저장하지 않음)의 정규시즌을 진행해 [시상식](league.md#시즌-시상) 화면에서 시작하고, 포스트시즌이 끝나면 "오프시즌 진행" → "리그" 탭에 리그 연혁(해마다 우승·정규 1위·경기당 득점·타율·ERA)과 오프시즌 리포트(은퇴·성장·하락·감독 교체·드래프트)가 나온다. "다음 해 시즌 진행"을 누르면 다음 해 정규시즌을 진행하고 그 시즌 시상식부터 다시 본다. 엔진은 `League.begin_year`(시즌 만들기) → 정규시즌·포스트시즌 → `League.finish_year`(오프시즌)로 나눠 부르고, `play_year`도 같은 순서라 같은 시드면 결과가 같다 (2년 리그 출력으로 확인).
+GUI(`uv run main.py --gui --season`)로도 해마다 이어 갈 수 있다. 시작 화면에서 이어 하기나 새 게임(난이도 → 도시 → 구단 이름)을 고르면 정규시즌을 진행해 [시상식](league.md#시즌-시상) 화면에서 시작하고, 포스트시즌이 끝나면 "오프시즌 진행" → "리그" 탭에 리그 연혁(해마다 우승·정규 1위·경기당 득점·타율·ERA)과 오프시즌 리포트(은퇴·성장·하락·감독 교체·드래프트)가 나온다. "다음 해 시즌 진행"을 누르면 다음 해 정규시즌을 진행하고 그 시즌 시상식부터 다시 본다. 엔진은 `League.begin_year`(시즌 만들기) → 정규시즌·포스트시즌 → `League.finish_year`(오프시즌)로 나눠 부르고, `play_year`도 같은 순서라 같은 시드면 결과가 같다 (2년 리그 출력으로 확인).
 
 ## 잠재력
 
@@ -215,7 +215,7 @@ GUI(`uv run main.py --gui --season`)로도 해마다 이어 갈 수 있다. 새 
 uv run main.py --league --years 3 --new --team 호크스   # 호크스를 맡아 오프시즌마다 직접 결정 (Enter = 자동 판단)
 ```
 
-엔진에서는 `FrontOffice`(자동 판단)를 이어받아 바꿀 메서드만 다시 쓰고, `League.offices`에 구단 약칭으로 넣는다. 여기 없는 구단은 자동이다. 맡은 구단은 저장하지 않아서 이어 할 때마다 `--team`을 준다.
+엔진에서는 `FrontOffice`(자동 판단)를 이어받아 바꿀 메서드만 다시 쓰고, `League.offices`에 구단 약칭으로 넣는다. 여기 없는 구단은 자동이다. `--team`으로 맡은 구단은 저장 파일(`player`)에 남아서 다음부터는 `--team` 없이 이어 간다. 다른 구단을 맡으려면 `--team`을 다시 준다.
 
 `FrontOffice`(`decide_manager`, `choose_manager`, `decide_scout`, `choose_scout`, `choose_pick`, `trim_payroll`, `choose_ticket`, `decide_expansion`, `offer_fa`, `propose_trades`, `answer_trade`), `Verdict`, `Candidate`, `DraftTurn` — `engine/front_office.py`
 `League.offices` — `engine/league.py`, 터미널 입력 — `ui/console_office.py`
@@ -269,4 +269,4 @@ uv run main.py --league --years 3 --new --team 호크스   # 호크스를 맡아
 - 통산 기록과 수상
 - 여러 명이 얽힌 트레이드·지명권 트레이드, 시즌 중 트레이드, 외국인 선수, 다년 계약의 연봉 고정 (FA 계약 중에도 연봉은 해마다 공식으로 다시 매긴다)
 - 보직·포지션 변경, 타순 조정
-- 플레이어의 구단 운영 화면: 감독·스카우트·드래프트 결정은 지금 터미널(`--league --team`)에서만 내린다. GUI 시즌 모드(`--gui --season`)에는 스토브리그(연봉 정리·입장권·증축, FA 조건)와 트레이드 화면만 있고, 새 게임 고르기와 맡은 구단의 저장은 아직 없다. 감독의 경기 운영(성향·작전)에 플레이어가 끼어드는 자리도 아직 없다.
+- 플레이어의 구단 운영 화면: 감독·스카우트·드래프트 결정은 지금 터미널(`--league --team`)에서만 내린다. GUI 시즌 모드(`--gui --season`)에는 새 게임 고르기, 스토브리그(연봉 정리·입장권·증축, FA 조건), 트레이드 화면과 저장(`saves/gui.json`)이 있고, 감독·스카우트·드래프트 결정 화면은 아직 없다. 감독의 경기 운영(성향·작전)에 플레이어가 끼어드는 자리도 아직 없다.

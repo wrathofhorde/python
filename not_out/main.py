@@ -13,7 +13,7 @@
     uv run main.py --gui         # 세로형 pygame 화면
     uv run main.py --gui --allstar   # 전반기를 진행한 뒤 올스타전 (선발 결과 → 경기 → MVP)
     uv run main.py --gui --rain      # 보통 경기마다 야외 구장이면 경기 중 비 (강우 콜드·서스펜디드 연출)
-    uv run main.py --gui --season    # 정규시즌 → 시상식(부문별 1~10위)·순위 → 포스트시즌을 한 경기씩 → 오프시즌 → 다음 시즌 (저장 안 함)
+    uv run main.py --gui --season    # 시작 화면(이어 하기 / 새 게임) → 정규시즌 → 시상식·포스트시즌 한 경기씩 → 오프시즌 → 다음 시즌 (saves/gui.json에 저장)
 """
 
 import argparse
@@ -108,6 +108,8 @@ def run_league(years: int, teams: int, games: int, seed: int | None, new: bool, 
         if short is None:
             raise SystemExit(f"구단을 찾을 수 없습니다: {my_team} (가능: {', '.join(t['short'] for t in league.teams)})")
         league.offices[short] = ConsoleOffice()
+        if not league.player or league.player.get("team") != short:  # 맡은 구단을 저장 파일에 남긴다
+            league.player = {**(league.player or {}), "team": short}
         print(f"{short} 구단을 맡습니다. 오프시즌마다 감독·스카우트 평가와 드래프트 지명을 묻습니다.")
     for _ in range(years):
         year = league.year
@@ -224,20 +226,16 @@ def main() -> None:
     elif args.gui:
         from ui.pygame_view import run_gui
 
-        star = season = league = None
-        if args.season:  # 새 리그(저장하지 않음)의 정규시즌을 끝까지 진행한다. 시상식부터는 화면에서 본다
-            league = League.new(DATA, args.teams, seed=args.seed, setup=setup)
-            if league.player:
-                print(league.format_setup())
-            season = league.begin_year(args.games, config.FARM_GAMES_PER_TEAM)
-            print("정규시즌을 진행하는 중...")
-            season.play_regular_season()
+        star = season = league = menu = None
+        if args.season:  # 시작 화면(이어 하기 / 새 게임). 명령줄로 새 게임 구성을 주면 바로 새 게임
+            menu = {"teams": args.teams, "games": args.games, "farm_games": config.FARM_GAMES_PER_TEAM,
+                    "seed": args.seed, "setup": setup}
         elif args.allstar:  # 전반기를 진행하고 올스타를 뽑는다. 경기는 화면에서 치른다
             season = Season(load_teams(DATA, args.teams), args.games, seed=args.seed,
                             farm_games=config.FARM_GAMES_PER_TEAM, auto_all_star=False)
             print("전반기를 진행하는 중...")
             star = season.play_until_all_star()
-        run_gui(DATA, args.seed, star, season, league, args.rain)
+        run_gui(DATA, args.seed, star, season, league, args.rain, menu)
     else:
         run_text(args.seed)
 

@@ -1,19 +1,24 @@
 """여러 해에 걸친 리그: 시즌 → 오프시즌을 되풀이하고, 선수단을 파일로 저장한다."""
 
 import json
-from dataclasses import asdict
 import random
+from dataclasses import asdict
 from pathlib import Path
 
 from .finance import signed
 from .fmt import rjust
 from .front_office import FrontOffice
-from .offseason import OffseasonReport, OffseasonState, finish_offseason, start_offseason
+from .offseason import (
+    OffseasonReport,
+    OffseasonState,
+    finish_offseason,
+    start_offseason,
+)
 from .salary import money
 from .season import FIRST_SEASON, Season
 from .stats import BattingLine, PitchingLine
-from .trade import trade_window
 from .team import Manager, Scout, Team
+from .trade import trade_window
 from .world import Setup, build_league, format_setup
 
 SAVE_VERSION = 1
@@ -52,17 +57,24 @@ class League:
     @classmethod
     def load(cls, path: str | Path) -> "League":
         with open(path, encoding="utf-8") as f:
-            d = json.load(f)
+            return cls.from_dict(json.load(f))
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "League":
+        """저장 형태(to_dict)에서. 모르는 키(GUI 진행 기록 등)는 읽지 않는다."""
         return cls(d["teams"], d["year"], d.get("seed"), d.get("history"), d.get("scouts"), d.get("managers"),
                    d.get("player"))
 
-    def save(self, path: str | Path) -> None:
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    def to_dict(self) -> dict:
         d = {"version": SAVE_VERSION, "year": self.year, "seed": self.seed, "history": self.history,
              "scouts": self.scouts, "managers": self.managers, "teams": self.teams}
         if self.player:
             d["player"] = self.player
-        Path(path).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+        return d
+
+    def save(self, path: str | Path) -> None:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(json.dumps(self.to_dict(), ensure_ascii=False, indent=1), encoding="utf-8")
 
     # ---------- 진행 ----------
 
@@ -193,7 +205,7 @@ class League:
 
     def format_setup(self) -> str:
         """새 게임 리그 구성 (기본 리그면 빈 문자열)."""
-        return format_setup(self.teams, self.player) if self.player else ""
+        return format_setup(self.teams, self.player) if self.player and "difficulty" in self.player else ""
 
     def format_finances(self) -> str:
         """구단별 해마다의 수지와 지금 잔고 (장부를 넣은 뒤의 해만)."""
