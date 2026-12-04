@@ -9,6 +9,7 @@
     uv run main.py --sim 1000    # 1000경기 돌려서 밸런스 통계
     uv run main.py --gui         # 세로형 pygame 화면
     uv run main.py --gui --allstar   # 전반기를 진행한 뒤 올스타전 (선발 결과 → 경기 → MVP)
+    uv run main.py --gui --season    # 정규시즌을 진행한 뒤 시상식(부문별 1~10위)·순위 → 포스트시즌을 한 경기씩
 """
 
 import argparse
@@ -17,6 +18,7 @@ from pathlib import Path
 
 import config
 from engine import Game, Season, load_teams
+from engine.awards import format_awards
 from engine.league import League
 
 ROOT = Path(__file__).parent
@@ -34,6 +36,9 @@ def run_season(teams: int, games: int, seed: int | None, quiet: bool, save: bool
         games_today = season.play_day()
         if not quiet:
             print(season.format_day(day, games_today))
+    if not quiet:
+        print(f"\n■ {season.year} 시상 (부문별 1위)")
+        print(format_awards(season))
     post = season.play_postseason()
     if not quiet:
         print(f"\n■ {season.year} 포스트시즌")
@@ -134,7 +139,7 @@ def main() -> None:
     p.add_argument("--sim", type=int, metavar="N", help="N경기 일괄 시뮬레이션")
     p.add_argument("--gui", action="store_true", help="세로형 pygame 화면으로 실행")
     p.add_argument("--allstar", action="store_true", help="--gui에서 전반기를 진행하고 올스타전을 본다")
-    p.add_argument("--season", action="store_true", help="시즌 진행")
+    p.add_argument("--season", action="store_true", help="시즌 진행 (--gui와 함께 쓰면 시즌 끝 시상식·포스트시즌 화면)")
     p.add_argument("--teams", type=int, default=config.NUM_TEAMS, help=f"시즌 팀 수 (기본 {config.NUM_TEAMS})")
     p.add_argument("--games", type=int, default=config.GAMES_PER_TEAM, help=f"팀당 경기 수 (기본 {config.GAMES_PER_TEAM})")
     p.add_argument("--quiet", action="store_true", help="시즌 일자별 결과 생략")
@@ -146,20 +151,26 @@ def main() -> None:
 
     if args.league:
         run_league(args.years, args.teams, args.games, args.seed, args.new, args.save)
-    elif args.season:
+    elif args.season and not args.gui:
         run_season(args.teams, args.games, args.seed, args.quiet, args.save)
     elif args.sim:
         run_sim(args.sim, args.seed)
     elif args.gui:
         from ui.pygame_view import run_gui
 
-        star = None
-        if args.allstar:  # 전반기를 진행하고 올스타를 뽑는다. 경기는 화면에서 치른다
+        star = season = None
+        if args.season:  # 정규시즌을 끝까지 진행한다. 시상식과 포스트시즌은 화면에서 본다
+            season = Season(load_teams(DATA, args.teams), args.games, seed=args.seed,
+                            farm_games=config.FARM_GAMES_PER_TEAM)
+            print("정규시즌을 진행하는 중...")
+            while not season.is_over:
+                season.play_day()
+        elif args.allstar:  # 전반기를 진행하고 올스타를 뽑는다. 경기는 화면에서 치른다
             season = Season(load_teams(DATA, args.teams), args.games, seed=args.seed,
                             farm_games=config.FARM_GAMES_PER_TEAM, auto_all_star=False)
             print("전반기를 진행하는 중...")
             star = season.play_until_all_star()
-        run_gui(DATA, args.seed, star)
+        run_gui(DATA, args.seed, star, season)
     else:
         run_text(args.seed)
 

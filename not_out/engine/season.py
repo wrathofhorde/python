@@ -11,7 +11,7 @@ from .allstar import AllStar, all_star_break, all_star_date
 from . import allstar
 from .farm import build_squad
 from .game import POSTSEASON_INNINGS, Game
-from .postseason import Postseason, date_label, play_postseason
+from .postseason import Postseason, date_label, postseason_games
 from .player import Batter, Pitcher
 from .stats import BattingLine, PitchingLine
 from .team import KEY_FIELDING, KEY_POSITIONS, MANAGER_STYLES, Team
@@ -437,11 +437,20 @@ class Season:
     def play_postseason(self) -> Postseason:
         """정규시즌이 끝난 뒤: 1위·5위 동률이면 타이브레이커, 그다음 포스트시즌."""
         if self.postseason is None:
-            self._tiebreakers()
-            rng = random.Random(self.rng.randrange(2**31))
-            start = self._tiebreak_day() + dt.timedelta(days=2) if self.tiebreaks else self.dates[-1] + dt.timedelta(days=2)
-            self.postseason = play_postseason(self.final_order, start, rng)
+            for g in self.postseason_games():
+                g.play_all()
         return self.postseason
+
+    def postseason_games(self, record_plays: bool = False):
+        """포스트시즌 경기를 하나씩 내준다 (화면에서 한 경기씩 볼 때). 받은 쪽이 경기를 치른다.
+        시작하자마자 self.postseason이 생기고, 경기가 끝날 때마다 결과가 쌓인다."""
+        if self.postseason is not None:
+            return
+        self._tiebreakers()
+        rng = random.Random(self.rng.randrange(2**31))
+        start = self._tiebreak_day() + dt.timedelta(days=2) if self.tiebreaks else self.dates[-1] + dt.timedelta(days=2)
+        self.postseason = Postseason()
+        yield from postseason_games(self.postseason, self.final_order, start, rng, record_plays)
 
     def _tiebreakers(self) -> None:
         """KBO처럼 1위와 5위(포스트시즌 마지막 자리)에서 승률이 같으면 단판 타이브레이커로 가린다.

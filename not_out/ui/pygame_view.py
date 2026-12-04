@@ -5,6 +5,10 @@
 조작: 화면 탭/스페이스 = 다음 타석, I = 이닝 끝까지, A = 자동 진행 토글,
       E = 경기 끝까지, R = 새 경기, ESC = 종료
       중계 피드는 마우스 휠이나 끌어서 지난 문장을 본다.
+
+새 경기는 홈 팀을 10개 구단 차례로 돌린다. 그라운드는 홈 구장 모양(담장 거리·높이, 돔)을 따른다.
+시즌 모드(season)는 정규시즌이 끝난 상태에서 시작한다: 시상식(부문별 1~10위)과 순위를 본 뒤
+포스트시즌을 한 경기씩 보거나 결과만 낸다.
 """
 
 from pathlib import Path
@@ -18,7 +22,9 @@ import pygame
 from pygame import freetype, gfxdraw
 
 from engine import Game, load_teams
+from engine.awards import batting_awards, pitching_awards
 from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
+from engine.postseason import ROUNDS, date_label
 from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
 
 W, H = 390, 844  # iPhone 14 정도의 논리 해상도
@@ -46,6 +52,8 @@ CHANGE = (120, 180, 255)  # 투수 교체·대타 같은 운영 문장
 GRASS_A = (52, 128, 74)  # 외야 잔디 (깎은 결 두 가지 색)
 GRASS_B = (46, 116, 67)
 FOUL_GRASS = (40, 98, 60)
+DOME_ROOF = (58, 66, 80)  # 돔 구장: 담장 밖 관중석 자리를 지붕 색으로
+DOME_RIM = (120, 132, 150)
 WALL = (24, 62, 84)
 WALL_TOP = (240, 214, 90)
 TRACK = (128, 96, 66)
@@ -149,11 +157,22 @@ def _entry_color(entry: str) -> tuple[int, int, int]:
 
 
 class GameView:
-    def __init__(self, data_path: Path, seed: int | None, star=None):
-        """star: 올스타전(engine.allstar.AllStar). 있으면 선발 결과 화면부터 보여 주고, 경기 시작을 누르면 올스타전을 치른다."""
+    def __init__(self, data_path: Path, seed: int | None, star=None, season=None):
+        """star: 올스타전(engine.allstar.AllStar). 있으면 선발 결과 화면부터 보여 주고, 경기 시작을 누르면 올스타전을 치른다.
+        season: 정규시즌을 마친 engine.season.Season. 있으면 시상식 화면부터 보여 주고 포스트시즌으로 넘어간다."""
         self.data_path = data_path
         self.seed = seed
         self.star = star
+        self.season = season
+        self.hall = season is not None  # 시즌 끝 화면 (시상식·순위·포스트시즌)
+        self.hall_tab = 0  # 0 타자, 1 투수, 2 순위, 3 포스트시즌
+        self.hall_scroll = 0
+        self.post_iter = None  # 포스트시즌 경기를 하나씩 내주는 생성기
+        self.post_next = None  # 다음에 치를 포스트시즌 경기 (아직 안 치름)
+        self.hall_btns: list[tuple[pygame.Rect, str]] = []
+        if season is not None:
+            self.awards = (batting_awards(season), pitching_awards(season))
+        self.game_no = 0
         self.picking = star is not None  # 올스타 선발 결과 화면
         self.star_tab = 0  # 선발 결과 화면: 0 원정 군, 1 홈 군
         self.star_scroll = 0
@@ -173,24 +192,37 @@ class GameView:
         self._park = None
         self._field_bg = self._build_field_bg(FIELD_AREA)  # 그라운드 배경과 좌표(self._geo)
         self.drag, self.dragged, self.now = None, False, 0
-        if star is None:
-            self.new_game()  # 올스타전은 경기 시작을 누를 때 만든다
+        if star is None and season is None:
+            self.new_game()  # 올스타전은 경기 시작을 누를 때, 포스트시즌은 경기 보기를 누를 때 만든다
 
     def new_game(self) -> None:
         if self.star is not None:
             if self.star.game is not None:
                 return  # 올스타전은 한 번만
-            self.game = self.star.new_game(record_plays=True)
-        else:
-            away, home = load_teams(self.data_path, 2)
-            self.game = Game(away, home, seed=self.seed, record_plays=True)
+            self._set_game(self.star.new_game(record_plays=True))
+            return
+        if self.season is not None:
+            return  # 포스트시즌 경기는 시즌 끝 화면에서 고른다
+        # 홈 팀을 차례로 돌려 구장이 바뀌게 한다. 원정 팀은 나머지에서 고른다
+        teams = load_teams(self.data_path)
+        rng = random.Random(self.seed)
+        if self.game_no == 0:
+            self.first_home = rng.randrange(len(teams))
+        home = teams[(self.first_home + self.game_no) % len(teams)]
+        away = rng.choice([t for t in teams if t is not home])
+        self.game_no += 1
+        self._set_game(Game(away, home, seed=self.seed, record_plays=True))
+        self.seed = None if self.seed is None else self.seed + 1
+
+    def _set_game(self, game: Game) -> None:
+        """보여 줄 경기를 바꾸고 화면 상태를 처음으로 돌린다."""
+        self.game = game
         if self.game.park is not self._park:  # 구장마다 담장 모양이 다르다
             self._park = self.game.park
             self._field_bg = self._build_field_bg(FIELD_AREA)
         self.box_tab = 0  # 경기 뒤 기록표: 0 원정, 1 홈, 2 중계
         self.box_scroll = 0  # 기록표를 내린 줄 수
         self.tab_rects: list[pygame.Rect] = []
-        self.seed = None if self.seed is None else self.seed + 1
         self.feed: list[str] = list(self.game.log)
         self.latest_from = 0  # 마지막 진행으로 새로 들어온 문장의 시작 위치
         self.auto = False
@@ -518,6 +550,9 @@ class GameView:
         if self.picking:
             self._draw_star(s)
             return
+        if self.hall:
+            self._draw_hall(s)
+            return
         self.sc = self._scene()
         s.fill(BG)
         self._draw_top(s)
@@ -534,7 +569,7 @@ class GameView:
         g = self.sc
         title = self.f_title.render("낫아웃", True, ACCENT)
         s.blit(title, (16, 12))
-        sub = self.f_tiny.render("NOT OUT", True, DIM)
+        sub = self.f_tiny.render(self._top_sub(), True, DIM)
         s.blit(sub, (16 + title.get_width() + 8, 20))
         label = "경기 종료" if g.is_over else f"{g.label} · {g.batting.short} 공격"
         chip = self.f_mid_b.render(label, True, BG)
@@ -544,12 +579,21 @@ class GameView:
         pygame.draw.rect(s, OUT_OFF if g.is_over else ACCENT, r, border_radius=r.height // 2)
         s.blit(chip, chip.get_rect(center=r.center))
 
+    def _top_sub(self) -> str:
+        """맨 위 제목 옆 작은 글씨: 포스트시즌이면 시리즈와 몇 차전, 아니면 구장 이름과 돔·야외."""
+        post = self.season.postseason if self.season is not None else None
+        if post is not None and post.series:
+            s = post.series[-1]
+            return f"{s.name} {s.game_no}차전"  # 보고 있는 경기는 다음 경기를 꺼낼 때 시리즈에 들어간다
+        park = self.game.park
+        return f"{park.name} · {'돔' if park.dome else '야외'}"
+
     def _draw_linescore(self, s: pygame.Surface) -> None:
         g = self.sc
         area = pygame.Rect(16, LINE_Y, W - 32, LINE_H)
         pygame.draw.rect(s, PANEL, area, border_radius=12)
         n = max(9, len(g.stats[0].line), len(g.stats[1].line))
-        name_w, rhe_w = 62, 28
+        name_w, rhe_w = 70, 28  # 이름 칸: 네 글자 팀 이름(블레이즈)까지
         inn_x = area.x + 10 + name_w
         inn_w = (area.right - 10 - 3 * rhe_w - inn_x) / n
         rhe_x = area.right - 10 - 3 * rhe_w
@@ -676,10 +720,15 @@ class GameView:
             gfxdraw.filled_circle(surf, round(c[0]), round(c[1]), r, color)
             gfxdraw.aacircle(surf, round(c[0]), round(c[1]), r, color)
 
-        # 관중석과 파울 지역
-        surf.fill(FOUL_GRASS)  # 담장 바깥까지 배경 전체를 초록으로
+        # 관중석과 파울 지역. 야외 구장은 담장 바깥까지 초록, 돔은 담장 바깥을 지붕 색으로
+        park = self._park
+        dome = park is not None and park.dome
+        surf.fill(DOME_ROOF if dome else FOUL_GRASS)
         fan_out = self._fan(geo, extra=14)
-        poly([(fan_out[1][0] - 40, hy + 40)] + fan_out[1:] + [(fan_out[-1][0] + 40, hy + 40)], FOUL_GRASS)
+        foul = [(fan_out[1][0] - 40, hy + 40)] + fan_out[1:] + [(fan_out[-1][0] + 40, hy + 40)]
+        poly(foul, FOUL_GRASS)
+        if dome:
+            pygame.draw.aalines(surf, DOME_RIM, False, fan_out[1:])
         # 워닝 트랙과 외야 잔디 (부채꼴 조각마다 깎은 결 무늬)
         poly(self._fan(geo), TRACK)
         hxf, hyf = geo["home"]
@@ -732,6 +781,12 @@ class GameView:
         # 타석
         for sign in (1, -1):
             pygame.draw.rect(surf, LINE, (hx + sign * 10 - (8 if sign < 0 else 0), hy - 8, 8, 14), 1)
+        if park is not None:
+            # 담장 거리 (좌·중·우, m). 구장 이름은 맨 위 줄에 쓴다
+            for t, dist in ((-40, park.left), (0, park.center), (40, park.right)):
+                lab = self.f_tiny.render(f"{dist:g}", True, LINE)
+                x, y = ring_pt(t, 1.0, -geo["wall"] - 12)
+                surf.blit(lab, lab.get_rect(center=(round(x), round(y))))
         self._geo = geo
         # 둥근 모서리: 흰 둥근 사각형과 겹쳐 바깥을 투명하게
         out = pygame.Surface(area.size, pygame.SRCALPHA)
@@ -1188,7 +1243,8 @@ class GameView:
     def _draw_buttons(self, s: pygame.Surface) -> None:
         over = self.sc.is_over
         for rect, label, color in (
-            (self.btn_next, ("명단 보기" if self.star else "새 경기") if over else "다음 타석", BTN),
+            (self.btn_next, ("명단 보기" if self.star else "포스트시즌" if self.season else "새 경기") if over
+             else "다음 타석", BTN),
             (self.btn_inning, "이닝 끝", BTN_ALT),
             (self.btn_auto, "정지" if self.auto else "자동", OUT_ON if self.auto else BTN_ALT),
         ):
@@ -1334,6 +1390,246 @@ class GameView:
         self.picking = False
         self.drag = None
 
+    # ---------- 시즌 끝: 시상식·순위·포스트시즌 ----------
+
+    HALL_TABS = ("타자", "투수", "순위", "포스트시즌")
+
+    def _hall_rows(self) -> list[tuple]:
+        """지금 탭의 줄. ("head", 제목, 오른쪽 작은 글씨) / ("award", AwardRow) / ("text", 글, 색) / ("cols", 칸들, 색)."""
+        season, tab = self.season, self.hall_tab
+        rows: list[tuple] = []
+        if tab < 2:
+            for c in self.awards[tab]:
+                w = c.winner
+                head = c.prize if c.title in c.prize else f"{c.title} · {c.prize}"
+                rows.append(("head", head, c.note))
+                if w is None:
+                    rows.append(("text", "    기록 없음", DIM))
+                rows += [("award", r) for r in c.rows]
+                rows.append(("gap",))
+            return rows
+        if tab == 2:
+            ranked = season.ranked()
+            top = ranked[0]
+            rows.append(("cols", ["", "팀", "경기", "승", "패", "무", "승률", "차"], DIM))
+            for i, st in enumerate(ranked, 1):
+                gb = season.games_behind(st, top)
+                rows.append(("cols", [str(i), st.team.short, str(st.games), str(st.w), str(st.l), str(st.t),
+                                      f"{st.pct:.3f}"[1:] if st.pct < 1 else "1.000", f"{gb:g}" if gb else "-"],
+                             ACCENT if i <= 5 else TEXT))
+                if i == 5 and len(ranked) > 5:
+                    rows.append(("line",))
+            rows.append(("text", "1~5위가 포스트시즌에 나가요", DIM))
+            rows += [("text", t, DIM) for t in season.tiebreaks]
+            return rows
+        post = season.postseason
+        if post is None:  # 시작 전: 대진
+            order = [st.team for st in season.ranked()]
+            n = min(5, len(order))
+            rows.append(("text", "정규시즌 순위대로 계단식으로 올라가요", DIM))
+            climber = f"{n}위 {order[n - 1].short}"
+            for r in ROUNDS:
+                if r.seed >= n:
+                    continue
+                rows.append(("head", r.name, f"{r.need}승" + (" (4위 1승 안고 시작)" if r.tie_to_high else "")))
+                rows.append(("text", f"    {r.seed}위 {order[r.seed - 1].name} 대 {climber}", TEXT))
+                climber = f"{r.name} 승자"
+            return rows
+        rows += [("text", t, DIM) for t in season.tiebreaks]
+        for sr in post.series:
+            if len(rows) > 1:
+                rows.append(("gap",))
+            rows.append(("head", sr.name, sr.score() if sr.winner else sr.status()))
+            rows.append(("text", f"    {sr.high_rank}위 {sr.high.name} 대 {sr.low_rank}위 {sr.low.name}", TEXT))
+            rows += [("text", f"    {g.text()}", DIM) for g in sr.games]
+            if sr.winner is not None:
+                done = "우승" if sr is post.series[-1] and post.champion is not None else "진출"
+                rows.append(("text", f"    → {sr.winner.name} {done}", ACCENT))
+            if sr.mvp is not None:
+                rows.append(("text", f"    MVP {sr.mvp.name} ({sr.club[sr.mvp].short}) {sr.line_of(sr.mvp).mvp_text()}",
+                             TEXT))
+        g = self.post_next
+        if g is not None:
+            sr = post.series[-1]
+            rows.append(("gap",))
+            rows.append(("text", f"다음: {sr.name} {sr.game_no}차전 {date_label(sr.next_day)}", ACCENT))
+            rows.append(("text", f"    {g.away.short} 대 {g.home.short} ({g.park.name})", TEXT))
+        if post.champion is not None:
+            rows.append(("gap",))
+            rows.append(("head", f"{post.champion.name} 우승", ""))
+            for line in post.format_leaders()[1:]:  # "부문: 1위, 2위, 3위"를 한 줄씩
+                what, _, who = line.strip().partition(": ")
+                rows.append(("text", f"포스트시즌 {what}", ACCENT))
+                rows += [("text", f"    {i}. {x}", TEXT) for i, x in enumerate(who.split(", "), 1)]
+        return rows
+
+    def _wrap_rows(self, rows: list[tuple], width: int) -> list[tuple]:
+        """길어서 넘치는 글 줄은 들여 쓴 채로 여러 줄로 나눈다."""
+        out = []
+        for row in rows:
+            if row[0] != "text" or self.f_small.size(row[1])[0] <= width:
+                out.append(row)
+                continue
+            text = row[1]
+            indent = text[:len(text) - len(text.lstrip())] + "    "
+            parts = _wrap(text, self.f_small, width - self.f_small.size(indent)[0], first_width=width)
+            out.append(("text", parts[0], row[2]))
+            out += [("text", indent + p.lstrip(), row[2]) for p in parts[1:]]
+        return out
+
+    def _hall_buttons(self) -> list[tuple[str, str, tuple]]:
+        """(할 일, 글씨, 색). 할 일: start / watch / sim / none."""
+        if self.post_iter is None:
+            return [("start", "포스트시즌 시작", BTN)]
+        if self.post_next is not None:
+            return [("watch", "경기 보기", BTN), ("sim", "결과만", BTN_ALT)]
+        return [("none", "포스트시즌 끝", (44, 52, 64))]
+
+    def _draw_hall(self, s: pygame.Surface) -> None:
+        season = self.season
+        s.fill(BG)
+        title = self.f_title.render(f"{season.year} 시즌 시상식", True, ACCENT)
+        s.blit(title, (16, 12))
+        post = season.postseason
+        state = ("정규시즌 끝" if post is None else f"{post.champion.short} 우승" if post.champion
+                 else "포스트시즌")
+        chip = self.f_mid_b.render(state, True, BG)
+        r = chip.get_rect().inflate(20, 8)
+        r.topright = (W - 16, 12)
+        pygame.draw.rect(s, ACCENT if post is None or post.champion else BALL_ON, r, border_radius=r.height // 2)
+        s.blit(chip, chip.get_rect(center=r.center))
+
+        area = pygame.Rect(16, LINE_Y, W - 32, BTN_Y - 10 - LINE_Y)
+        pygame.draw.rect(s, PANEL, area, border_radius=12)
+        y = area.y + 12
+        n = len(self.HALL_TABS)
+        tw = (area.width - 24 - 6 * (n - 1)) // n
+        self.tab_rects = []
+        for i, label in enumerate(self.HALL_TABS):
+            tr = pygame.Rect(area.x + 12 + i * (tw + 6), y, tw, 32)
+            self.tab_rects.append(tr)
+            pygame.draw.rect(s, BTN if i == self.hall_tab else CARD, tr, border_radius=10)
+            font = self.f_mid_b if self.f_mid_b.size(label)[0] < tw - 8 else self.f_tiny
+            lt = font.render(label, True, TEXT)
+            s.blit(lt, lt.get_rect(center=tr.center))
+        y += 44
+
+        body = pygame.Rect(area.x, y, area.width, area.bottom - 8 - y)
+        rows = self._wrap_rows(self._hall_rows(), body.width - 28)
+        row_h = 24
+        visible = body.height // row_h
+        self.hall_scroll = max(0, min(self.hall_scroll, len(rows) - visible))
+        prev = s.get_clip()
+        s.set_clip(body)
+        ry = body.y
+        x0, x1 = body.x + 14, body.right - 14
+        for row in rows[self.hall_scroll:self.hall_scroll + visible + 1]:
+            kind = row[0]
+            if kind == "head":
+                s.blit(self.f_mid_b.render(row[1], True, ACCENT), (x0, ry + 2))
+                if row[2]:
+                    t = self.f_tiny.render(row[2], True, DIM)
+                    s.blit(t, (x1 - t.get_width(), ry + 5))
+                pygame.draw.line(s, CARD, (x0, ry + row_h - 1), (x1, ry + row_h - 1))
+            elif kind == "award":
+                a = row[1]
+                first = a.rank == 1
+                color = ACCENT if first else TEXT
+                s.blit(self.f_tiny.render(f"{a.rank}", True, color if first else DIM), (x0 + 2, ry + 5))
+                nt = self.f_small.render(a.player.name, True, color)
+                s.blit(nt, (x0 + 24, ry + 3))
+                s.blit(self.f_tiny.render(a.team.short, True, DIM), (x0 + 28 + nt.get_width(), ry + 5))
+                vt = (self.f_mid_b if first else self.f_small).render(a.value, True, color)
+                s.blit(vt, (x1 - vt.get_width(), ry + 3))
+                dt_ = self.f_tiny.render(a.detail, True, DIM)
+                s.blit(dt_, (x1 - 62 - dt_.get_width(), ry + 5))
+            elif kind == "text":
+                s.blit(self.f_small.render(row[1], True, row[2]), (x0, ry + 3))
+            elif kind == "cols":
+                xs = (0, 26, 112, 150, 182, 214, 244, 300)  # 순위, 팀, 경기, 승, 패, 무, 승률, 게임차
+                for j, (cx, txt) in enumerate(zip(xs, row[1])):
+                    font = self.f_mid_b if j == 1 and row[2] is not DIM else self.f_small
+                    s.blit(font.render(txt, True, row[2]), (x0 + cx, ry + 3))
+            elif kind == "line":
+                pygame.draw.line(s, OUT_ON, (x0, ry + row_h // 2), (x1, ry + row_h // 2))
+            ry += row_h
+        s.set_clip(prev)
+        if self.hall_scroll + visible < len(rows):
+            self._pill(s, "▼ 아래로 더 있어요", (body.centerx, body.bottom - 10), BG, DIM, self.f_tiny)
+
+        # 버튼
+        btns = self._hall_buttons()
+        gap = 8
+        widths = [W - 32] if len(btns) == 1 else [220, W - 32 - 220 - gap]
+        x = 16
+        self.hall_btns = []
+        for (what, label, color), bw in zip(btns, widths):
+            rect = pygame.Rect(x, BTN_Y, bw, BTN_H)
+            pygame.draw.rect(s, color, rect, border_radius=14)
+            t = self.f_big.render(label, True, TEXT if what != "none" else FAINT)
+            s.blit(t, t.get_rect(center=rect.center))
+            self.hall_btns.append((rect, what))
+            x += bw + gap
+
+    def _handle_hall(self, ev: pygame.event.Event) -> bool:
+        if ev.type == pygame.KEYDOWN:
+            if ev.key == pygame.K_ESCAPE:
+                return False
+            if ev.key in (pygame.K_SPACE, pygame.K_RETURN):
+                self._hall_action(self._hall_buttons()[0][0])
+            elif ev.key == pygame.K_s:
+                self._hall_action("sim")
+            elif ev.key in (pygame.K_LEFT, pygame.K_RIGHT):
+                step = 1 if ev.key == pygame.K_RIGHT else -1
+                self.hall_tab, self.hall_scroll = (self.hall_tab + step) % len(self.HALL_TABS), 0
+        elif ev.type == pygame.MOUSEWHEEL:
+            self.hall_scroll -= ev.y * 2
+        elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+            self.drag = (ev.pos[1], self.hall_scroll, True)
+            self.dragged = False
+        elif ev.type == pygame.MOUSEMOTION and self.drag is not None:
+            dy = ev.pos[1] - self.drag[0]
+            if abs(dy) > DRAG_SLOP:
+                self.dragged = True
+            if self.dragged:
+                self.hall_scroll = self.drag[1] - dy // 24
+        elif ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
+            dragged, self.drag = self.dragged, None
+            if dragged:
+                return True
+            for i, r in enumerate(self.tab_rects):
+                if r.collidepoint(ev.pos):
+                    self.hall_tab, self.hall_scroll = i, 0
+            for rect, what in self.hall_btns:
+                if rect.collidepoint(ev.pos):
+                    self._hall_action(what)
+        return True
+
+    def _hall_action(self, what: str) -> None:
+        """start: 포스트시즌 대진으로. watch: 다음 경기를 화면으로 본다. sim: 다음 경기 결과만 낸다."""
+        if what == "start" and self.post_iter is None:
+            self.post_iter = self.season.postseason_games(record_plays=True)
+            self._next_post_game()
+            self.hall_tab, self.hall_scroll = 3, 0
+        elif what == "watch" and self.post_next is not None:
+            self._set_game(self.post_next)
+            self.hall = False
+            self.drag = None
+        elif what == "sim" and self.post_next is not None:
+            self.post_next.play_all()
+            self._next_post_game()
+            self.hall_tab = 3
+            self.hall_scroll = 10 ** 6  # 맨 아래(방금 결과와 다음 경기)로
+
+    def _next_post_game(self) -> None:
+        """앞 경기 결과를 시리즈에 넣고 다음 포스트시즌 경기를 꺼낸다. 다 끝났으면 None."""
+        self.post_next = next(self.post_iter, None)
+
+    def _back_to_hall(self) -> None:
+        """포스트시즌 경기를 다 본 뒤: 결과를 넣고 포스트시즌 탭으로 돌아간다."""
+        self._next_post_game()
+        self.hall, self.hall_tab, self.hall_scroll = True, 3, 10 ** 6
+
     # ---------- 입력 ----------
 
     def handle(self, ev: pygame.event.Event) -> bool:
@@ -1341,6 +1637,8 @@ class GameView:
             return False
         if self.picking:
             return self._handle_star(ev)
+        if self.hall:
+            return self._handle_hall(ev)
         if ev.type == pygame.KEYDOWN:
             if ev.key == pygame.K_ESCAPE:
                 return False
@@ -1352,7 +1650,7 @@ class GameView:
                 self.finish_inning()
             elif ev.key == pygame.K_e:
                 self.finish_game()
-            elif ev.key == pygame.K_r and self.star is None:
+            elif ev.key == pygame.K_r and self.star is None and self.season is None:
                 self.new_game()
         elif ev.type == pygame.MOUSEWHEEL:
             if self._box_open() and self.box_tab < 2:
@@ -1406,15 +1704,17 @@ class GameView:
             self.step()
 
     def _after_game(self) -> None:
-        """경기 뒤 다음 버튼: 보통은 새 경기, 올스타전이면 선발 결과 화면(결과·MVP)으로."""
-        if self.star is None:
+        """경기 뒤 다음 버튼: 보통은 새 경기, 올스타전이면 선발 결과 화면(결과·MVP)으로, 포스트시즌이면 시즌 끝 화면으로."""
+        if self.season is not None:
+            self._back_to_hall()
+        elif self.star is None:
             self.new_game()
         else:
             self.picking, self.star_scroll = True, 0
 
     def update(self, now: int) -> None:
         self.now = now
-        if self.picking:
+        if self.picking or self.hall:
             return
         if self.star is not None and self.game.is_over and self.star.mvp is None:
             self.star.finish()  # MVP는 경기가 끝나자마자 뽑아 둔다 (연출이 남아 있어도)
@@ -1430,13 +1730,14 @@ def _star_pos(pos: str) -> str:
     return {"SP": "선발", "RP": "중간", "CL": "마무리"}.get(pos, POS_SHORT.get(pos, pos))
 
 
-def run_gui(data_path: Path, seed: int | None = None, star=None) -> None:
-    """star: 올스타전(engine.allstar.AllStar)을 주면 선발 결과 화면부터 시작한다."""
+def run_gui(data_path: Path, seed: int | None = None, star=None, season=None) -> None:
+    """star: 올스타전(engine.allstar.AllStar)을 주면 선발 결과 화면부터 시작한다.
+    season: 정규시즌을 마친 시즌을 주면 시상식 화면부터 시작해 포스트시즌으로 넘어간다."""
     pygame.init()
     pygame.display.set_caption("낫아웃")
     screen = pygame.display.set_mode((W, H))
     clock = pygame.time.Clock()
-    view = GameView(data_path, seed, star)
+    view = GameView(data_path, seed, star, season)
     running = True
     while running:
         for ev in pygame.event.get():

@@ -6,6 +6,7 @@
 
 import datetime as dt
 import random
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .game import POSTSEASON_INNINGS, Game
@@ -72,6 +73,17 @@ class Series:
     pitching: dict[Pitcher, PitchingLine] = field(default_factory=dict)
     club: dict = field(default_factory=dict)  # 선수 → 소속 구단
     mvp: Batter | Pitcher | None = None
+    next_day: dt.date | None = None  # 지금 치르는(또는 막 치른) 경기 날짜
+
+    @property
+    def game_no(self) -> int:
+        """다음에 치를 경기가 몇 차전인지."""
+        return len(self.games) + 1
+
+    def status(self) -> str:
+        """시리즈 진행 상황 ("서울 2승 1패" 처럼 위 순위 팀 기준)."""
+        tie = f" {self.ties}무" if self.ties else ""
+        return f"{self.high.short} {self.wins[0]}승 {self.wins[1]}패{tie}"
 
     def add(self, g: Game) -> None:
         """한 경기 기록을 시리즈 기록에 더한다."""
@@ -167,27 +179,36 @@ def _rest(teams: list[Team], days: int) -> None:
 def play_postseason(order: list[Team], start: dt.date, rng: random.Random) -> Postseason:
     """order: 최종 순위대로 정렬한 팀. start: 첫 경기 날짜."""
     post = Postseason()
+    for g in postseason_games(post, order, start, rng):
+        g.play_all()
+    return post
+
+
+def postseason_games(post: Postseason, order: list[Team], start: dt.date, rng: random.Random,
+                     record_plays: bool = False) -> Iterator[Game]:
+    """포스트시즌 경기를 하나씩 내준다. 받은 쪽이 경기를 끝까지 치르고 다음 경기를 받으면 결과가 post에 쌓인다.
+    화면에서 한 경기씩 보여 줄 때 쓴다 (record_plays=True). 지금 치르는 시리즈는 post.series[-1]."""
     n = min(5, len(order))
     if n < 2:
-        return post
+        return
     rounds = [r for r in ROUNDS if r.seed < n]  # 팀이 5개보다 적으면 아래 단계부터 뺀다
     day = start
     climber, climber_rank = order[n - 1], n  # 아래에서 올라오는 팀
     for r in rounds:
         high = order[r.seed - 1]
         s = Series(r.name, high, climber, r.seed, climber_rank)
-        day = _play_series(s, r, day, rng)
         post.series.append(s)
+        day = yield from _play_series(s, r, day, rng, record_plays)
         if s.winner is high:
             climber, climber_rank = high, r.seed
         day += dt.timedelta(days=2)  # 다음 시리즈 전 하루 쉰다
         _rest(order, 1)
     post.champion = post.series[-1].winner
     post.end = post.series[-1].games[-1].date
-    return post
 
 
-def _play_series(s: Series, r: Round, day: dt.date, rng: random.Random) -> dt.date:
+def _play_series(s: Series, r: Round, day: dt.date, rng: random.Random,
+                 record_plays: bool = False) -> Iterator[Game]:
     low_need = r.low_need or r.need
     last_home = None
     i = 0
@@ -200,8 +221,11 @@ def _play_series(s: Series, r: Round, day: dt.date, rng: random.Random) -> dt.da
         last_home = home
         away.travel_to(home)
         home.travel_to(home)
-        g = Game(away, home, seed=rng.randrange(2**31), max_innings=POSTSEASON_INNINGS)
-        g.play_all()
+        g = Game(away, home, seed=rng.randrange(2**31), max_innings=POSTSEASON_INNINGS, record_plays=record_plays)
+        s.next_day = day
+        yield g
+        if not g.is_over:
+            g.play_all()
         s.add(g)
         a, h = g.score
         note = []

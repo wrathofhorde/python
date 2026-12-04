@@ -51,7 +51,7 @@
 - 6개 시즌 평균 구장별 경기당 홈런(두 팀 합)은 인천 2.09, 청주 2.01부터 울산 1.53, 대전 1.46까지다. 홈 팀 타선의 힘도 섞여 팩터 순서와 꼭 같지는 않다.
 - 올스타전은 구단 순서대로 해마다 돌아가며 그 구단의 구장에서 치른다 (2027년 울산 돔). 2군 경기와 목록에 없는 도시의 구단은 기준 구장이다.
 - 시즌 리포트 "구장" 항목에 구장별 팩터와 경기당 득점·홈런, 담장 크기가 나온다. 경기 중계 첫 줄에 구장 이름이 나온다.
-- GUI는 홈 팀 구장에 맞춰 외야 담장을 그린다. 거리 차이는 1m당 3.5픽셀로 조금 과장하고, 담장이 높을수록 담장 선이 두껍다.
+- GUI는 홈 팀 구장에 맞춰 외야 담장을 그린다. 거리 차이는 1m당 3.5픽셀로 조금 과장하고, 담장이 높을수록 담장 선이 두껍다. 담장 안쪽에 좌·중·우 거리(m)를 쓰고, 돔 구장은 담장 바깥을 지붕 색(회색)으로 칠한다. 맨 위 제목 옆에 구장 이름과 돔·야외가 나온다. 보통 GUI(`--gui`)는 새 경기마다 홈 팀을 10개 구단 차례로 돌려 구장이 바뀐다.
 
 `PARKS`, `Ballpark.factors`, `HR_PER_METER` — `engine/ballpark.py`, `outcome_weights(park=)` — `engine/at_bat.py`, `Game(park=)` — `engine/game.py`
 
@@ -117,6 +117,17 @@
 
 `select`, `AllStar`, `AllStarSquad`, `POPULARITY`, `ALL_STAR_DRAIN` — `engine/allstar.py`, `EXHIBITION_*`, `Game(exhibition=True)` — `engine/game.py`
 
+## 시즌 시상
+
+정규시즌이 끝나면 부문별 1~10위를 뽑는다. 1위가 그 부문 타이틀 홀더다 (같은 기록이면 같은 순위).
+
+- 타자 9부문: 타율(타격왕), 홈런, 타점, 안타, 득점, 도루, 출루율, 장타율, OPS. 타율·출루율·장타율·OPS는 규정타석(팀 경기 × 3.1)을 채운 선수만.
+- 투수 7부문: 다승, 평균자책, 탈삼진, 세이브, 홀드, 승률, WHIP. 평균자책·WHIP는 규정이닝(팀 경기 × 1.0), 승률은 10승 이상만.
+- 텍스트 시즌(`--season`)은 포스트시즌 앞에 부문별 1위를 찍는다. 시즌 리포트의 개인 순위(1~5위)는 그대로다.
+- GUI(`--gui --season`) 시상식 화면: 탭 타자 / 투수 / 순위 / 포스트시즌. 타자·투수 탭은 부문마다 1~10위(이름·소속·순위 기록·곁들인 기록, 1위는 노란색), 순위 탭은 경기·승·패·무·승률·게임차와 5위 아래 선, 포스트시즌 탭은 대진. 휠·끌기로 스크롤하고 ←·→로 탭을 넘긴다. 아래 "포스트시즌 시작"으로 포스트시즌에 들어간다.
+
+`batting_awards`, `pitching_awards`, `format_awards` — `engine/awards.py`
+
 ## 포스트시즌
 
 정규시즌(잔여 경기·타이브레이커 포함)이 끝나고 이틀 뒤 시작한다. 5위까지 나가는 KBO 계단식이다.
@@ -136,7 +147,9 @@
 - 시리즈마다 MVP를 뽑는다: 이긴 팀 선수 중 그 시리즈 기록 점수가 가장 높은 선수다. 타자 = 루타 + 홈런 + 득점 + 타점 + 4사구 × 0.5 + 도루 − 도루 실패 × 0.5, 투수 = 이닝 + 삼진 × 0.5 − 실점 × 2 + 승 × 3 + 세이브 × 2 (`mvp_points`).
 - 시즌 리포트 포스트시즌 항목에 시리즈별 경기 결과와 MVP, 포스트시즌 전체 기록 1~3위(타율 10타석 이상, 홈런, 타점, 평균자책 6이닝 이상, 승리, 세이브)가 나온다.
 
-`ROUNDS`, `play_postseason`, `Series.pick_mvp`, `Postseason.format_leaders` — `engine/postseason.py`, `mvp_points` — `engine/stats.py`, `Season.play_postseason`, `Season._tiebreakers` — `engine/season.py`
+- GUI: `uv run main.py --gui --season`은 정규시즌을 끝까지 진행한 뒤 [시상식](#시즌-시상) 화면에서 시작한다. "포스트시즌 시작"을 누르면 포스트시즌 탭에 대진과 다음 경기가 나오고, "경기 보기"로 그 경기를 경기 화면에서 보거나 "결과만"으로 바로 결과를 낸다. 경기 화면 맨 위에는 "준플레이오프 3차전"처럼 나오고, 경기 뒤 "포스트시즌" 버튼으로 돌아가면 시리즈 결과·MVP와 다음 경기가 붙는다. 다 끝나면 우승 팀과 포스트시즌 기록 1~3위가 나온다. 엔진은 `postseason_games`가 경기를 하나씩 내주고(받는 쪽이 치른다), 텍스트 시즌과 같은 시드면 결과도 같다.
+
+`ROUNDS`, `play_postseason`, `postseason_games`, `Series.pick_mvp`, `Postseason.format_leaders` — `engine/postseason.py`, `mvp_points` — `engine/stats.py`, `Season.play_postseason`, `Season._tiebreakers` — `engine/season.py`
 
 ## 2군 리그
 
