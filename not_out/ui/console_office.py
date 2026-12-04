@@ -1,14 +1,18 @@
 """터미널에서 한 구단의 오프시즌 결정을 직접 내린다 (`uv run main.py --league --team 호크스`).
 
-엔진의 `FrontOffice`(자동 판단)를 이어받아 감독·스카우트 평가와 드래프트 지명을 묻는다.
-아무것도 입력하지 않고 Enter를 누르면 자동 판단(프런트 의견, 평판 1위, 스카우트 평가 1위)을 따른다.
+엔진의 `FrontOffice`(자동 판단)를 이어받아 스토브리그의 돈 결정(연봉 정리·입장권 가격·구장 증축),
+감독·스카우트 평가와 드래프트 지명을 묻는다.
+아무것도 입력하지 않고 Enter를 누르면 자동 판단(프런트 추천, 평판 1위, 스카우트 평가 1위)을 따른다.
 플레이어에게는 구단이 아는 값만 보여 준다: 감독의 육성·운영 능력, 스카우트의 실력, 신인의 실제 잠재력은 감춘다.
 """
 
 from collections import Counter
 from typing import Callable
 
+from engine.club import EXPANSION_COST, EXPANSION_SEATS, ClubView
+from engine.finance import TICKETS, signed
 from engine.front_office import EXPIRE, FIRE, KEEP, RENEW, Candidate, DraftTurn, FrontOffice, Verdict
+from engine.salary import money
 from engine.game import POSITION_NAMES
 from engine.newplayer import COLLEGE_AGE
 from engine.team import Manager, Scout, Team
@@ -50,6 +54,73 @@ class ConsoleOffice(FrontOffice):
         if got is None:
             return verdict
         return Verdict(options[int(got) - 1][0], verdict.reason, verdict.expired)
+
+    # ---------- 스토브리그: 돈 ----------
+
+    def _money_header(self, team: Team, view: ClubView) -> None:
+        if getattr(self, "_shown", None) is view:
+            return
+        self._shown = view
+        b = view.book
+        self.say(f"\n■ {team.name} 스토브리그 — 구단 살림")
+        self.say(f"  지난 시즌: 수입 {money(b.income)} (중계권 {money(b.broadcast)}, 입장 {money(b.gate)})"
+                 f" − 지출 {money(b.spending)} (연봉 {money(b.payroll)}, 운영비 {money(b.operating)})"
+                 f" = {signed(b.profit)}")
+        self.say(f"  잔고 {signed(view.funds)}, 관중석 {team.park.capacity:,}석, 점유율 {view.occupancy:.0%},"
+                 f" 팬층 {team.fans:+.2f}, 입장권 {team.ticket}")
+        self.say(f"  다음 시즌 예상: 연봉 {money(view.payroll)} / 쓸 수 있는 돈 {money(view.budget)}"
+                 f" → {'적자 ' + money(view.deficit) if view.deficit > 0 else '여유 ' + money(-view.deficit)}")
+
+    def trim_payroll(self, team: Team, view: ClubView) -> list:
+        self._money_header(team, view)
+        advice = super().trim_payroll(team, view)
+        cands = view.candidates()[:SHOW_CANDIDATES]
+        if not cands:
+            return advice
+        self.say("\n  [연봉 정리] 내보내면 빈자리는 드래프트 신인(최저 연봉)으로 채워요. 몸값 대비 기량이 처지는 순서:")
+        if view.must_cut:
+            self.say(f"  ! 안전장치: {view.cut_reason}. {money(view.must_cut)} 이상 줄여야 해요 (모자라면 이 순서대로 더 내보내요)")
+        for i, x in enumerate(cands, 1):
+            kind = POSITION_NAMES.get(x.position, x.position) if hasattr(x, "position") else ROLE_NAMES.get(x.role, "마무리")
+            mark = " ← 추천" if x in advice else ""
+            self.say(f"    {i:>2}) {x.name}  {kind} {x.age}세  기량 {x.overall:.0f}  지난 WAR {x.last_war:+.1f}"
+                     f"  예상 연봉 {money(view.pay[x])} (몸값 차 {signed(view.overpaid(x))}){mark}")
+        while True:
+            text = self.ask("  내보낼 선수 번호 (여러 명은 띄어 쓰기, 0 = 아무도 안 내보냄, Enter = 추천대로) ").strip()
+            if not text:
+                return advice
+            if text == "0":
+                return []
+            nums = text.split()
+            if all(n.isdigit() and 1 <= int(n) <= len(cands) for n in nums):
+                return [cands[int(n) - 1] for n in nums]
+            self.say(f"  1~{len(cands)} 번호를 띄어 쓰거나, 0 또는 Enter를 누르세요.")
+
+    def choose_ticket(self, team: Team, view: ClubView) -> str:
+        self._money_header(team, view)
+        advice = super().choose_ticket(team, view)
+        names = list(TICKETS)
+        self.say("\n  [입장권 가격] 값을 올리면 관중이 줄고 팬층이 조금 줄어요. 내리면 반대예요.")
+        for i, n in enumerate(names, 1):
+            price, crowd, fans = TICKETS[n]
+            now = " (지금)" if n == team.ticket else ""
+            mark = " ← 추천" if n == advice else ""
+            self.say(f"    {i}) {n}  객단가 ×{price:g}, 관중 ×{crowd:g}, 팬층 {fans:+.2f}/년{now}{mark}")
+        got = self._choose("  다음 시즌 입장권 가격은? [번호, Enter=추천] ", len(names))
+        return advice if got is None else names[int(got) - 1]
+
+    def decide_expansion(self, team: Team, view: ClubView) -> bool:
+        self._money_header(team, view)
+        advice = super().decide_expansion(team, view)
+        self.say(f"\n  [구장 증축] 관중석 {EXPANSION_SEATS:,}석을 늘려요: 공사비 {money(EXPANSION_COST)}는 지금 잔고에서 빠지고,"
+                 f" 한 시즌 공사 뒤 {team.park.capacity + EXPANSION_SEATS:,}석이 돼요. 추천: {'증축' if advice else '보류'}")
+        while True:
+            text = self.ask("  증축할까요? [y/n, Enter=추천] ").strip().lower()
+            if not text:
+                return advice
+            if text in ("y", "n"):
+                return text == "y"
+            self.say("  y 또는 n을 누르세요.")
 
     # ---------- 감독 ----------
 

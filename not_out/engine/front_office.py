@@ -1,10 +1,13 @@
 """구단 프런트: 오프시즌에 구단이 내리는 결정.
 
-오프시즌의 결정 자리는 네 곳이다.
+오프시즌의 결정 자리는 일곱 곳이다.
 1) 감독: 평가 결과(유임·재계약·해임·만료)를 따를지
 2) 새 감독: 감독 풀에서 누구를 데려올지
 3) 스카우트: 평가 결과를 따를지, 새 스카우트로 누구를 데려올지
 4) 신인 드래프트: 차례마다 누구를 지명할지
+5) 연봉 정리: 고액 선수를 내보낼지 (`engine/club.py`)
+6) 입장권 가격: 할인·보통·인상
+7) 구장 증축: 잔고로 관중석을 늘릴지
 
 `FrontOffice`는 컴퓨터 구단의 자동 판단이다. 플레이어가 맡은 구단은 이 클래스를 이어받아 원하는 자리만
 바꿔 끼운다 (`League.offices`, `run_offseason(offices=...)`). 이 모듈의 메서드는 난수를 쓰지 않는다:
@@ -17,6 +20,7 @@ from typing import TYPE_CHECKING
 from .team import Manager, Scout, Team
 
 if TYPE_CHECKING:
+    from .club import ClubView
     from .offseason import Prospect
 
 # 평가 결과. 계약 기간 중이면 "유임" 또는 "해임", 계약이 끝났으면 "재계약" 또는 "만료"(결별)
@@ -76,6 +80,23 @@ class FrontOffice:
     def choose_pick(self, turn: DraftTurn, candidates: list[Candidate]) -> Candidate:
         """이번 차례에 지명할 선수. candidates는 빈자리에 맞는 선수뿐이다. 자동은 우리 스카우트의 평가 1위."""
         return max(candidates, key=lambda c: c.grade)
+
+    def trim_payroll(self, team: Team, view: "ClubView") -> list:
+        """내보낼 선수 (보통 view.candidates()의 고액 선수, 남아 있는 선수면 누구든). 자동은 예상 적자일 때
+        몸값보다 처지는 선수를 3명까지.
+        안전장치(view.must_cut)에 걸렸는데 모자라면 엔진이 정리 대상 순서대로 더 내보낸다."""
+        from .club import auto_trim
+        return auto_trim(view)
+
+    def choose_ticket(self, team: Team, view: "ClubView") -> str:
+        """다음 시즌 입장권 가격 (할인·보통·인상). 자동은 지난 시즌 점유율로 정한다."""
+        from .club import auto_ticket
+        return auto_ticket(view)
+
+    def decide_expansion(self, team: Team, view: "ClubView") -> bool:
+        """관중석 증축을 시작할지 (view.can_expand일 때만 묻는다). 자동은 잔고가 넉넉하고 관중이 찰 때."""
+        from .club import auto_expand
+        return auto_expand(view)
 
 
 AUTO = FrontOffice()

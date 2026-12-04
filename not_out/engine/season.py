@@ -261,6 +261,8 @@ class Season:
         self.gates: dict[Team, Gate] = {t: Gate() for t in teams}  # 구단별 홈 관중
         self.crowd_of: dict[Game, int] = {}  # 경기별 관중 (서스펜디드 경기는 처음 시작한 날 관중)
         self.crowd_days: list[list[int]] = []  # 경기일별 관중 목록
+        self.tickets = {t: t.ticket for t in teams}  # 이 시즌 입장권 가격 (오프시즌에 바뀌어도 장부는 이 값으로)
+        self.capacity = {t: t.park.capacity for t in teams}  # 이 시즌 관중석 (증축이 끝나도 장부는 이 값으로)
         self.talent_level = league_level(teams)  # 리그 1군 평균 기량 (연봉 기준)
         self.payrolls: dict[Team, Payroll] = {t: payroll(t, self.talent_level) for t in teams}  # 구단별 연봉 (표시만)
         self.suspend_log: dict[int, list[str]] = {}  # 경기일별 서스펜디드로 멈춘 경기 ("호크스 2:1 웨일즈 4회말")

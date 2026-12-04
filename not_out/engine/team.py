@@ -117,7 +117,10 @@ class Team:
     scout: Scout = field(default_factory=Scout)
     city: str = ""  # 연고지 도시. 비어 있으면 구단 이름의 첫 단어 (기본 리그)
     ballpark: Ballpark | None = None  # 홈 구장. 없으면 도시의 기본 리그 구장 (새 게임은 구단마다 정해 둔다)
-    funds: int = 0  # 구단 잔고 (만원): 지난 시즌까지의 수지 합. 아직 표시만 한다
+    funds: int = 0  # 구단 잔고 (만원): 지난 시즌까지의 수지 합 (증축비는 바로 빠진다)
+    fans: float = 0.0  # 팬층 변화: 시장 크기에 더하는 값. 성적·입장권 가격에 따라 해마다 오르내린다
+    ticket: str = "보통"  # 입장권 가격: 할인 / 보통 / 인상 (`engine/finance.py`)
+    building: int = 0  # 짓고 있는 관중석 (다음 오프시즌에 완공)
     market: float | None = None  # 관중이 보는 시장 크기. 없으면 연고지 도시의 값 (새 게임 플레이어 구단은 난이도로 정한다)
     _misjudged: dict = field(default_factory=dict, init=False, repr=False)
     record_log: list[dict] = field(default_factory=list)  # 최근 시즌 성적 [{year, rank, expect 전력 순위, wins}]
@@ -467,6 +470,9 @@ class Team:
             city=d.get("city", ""),
             market=d.get("market"),
             funds=d.get("funds", 0),
+            fans=d.get("fans", 0.0),
+            ticket=d.get("ticket", "보통"),
+            building=d.get("building", 0),
             ballpark=_park_from(d["park"]) if d.get("park") else None,
             draft_log={k: [dict(r) for r in v] for k, v in d.get("draft_log", {}).items()},
             lineup=[Batter(**b) for b in d["lineup"]],  # JSON의 lineup은 주전 9명
@@ -490,6 +496,9 @@ class Team:
             **({"city": self.city} if self.city else {}),
             **({"market": self.market} if self.market is not None else {}),
             **({"funds": self.funds} if self.funds else {}),
+            **({"fans": self.fans} if self.fans else {}),
+            **({"ticket": self.ticket} if self.ticket != "보통" else {}),
+            **({"building": self.building} if self.building else {}),
             **({"park": asdict(self.ballpark)} if self.ballpark is not None else {}),
             "rotation": [p.to_dict() for p in self.rotation],
             "lineup": [b.to_dict() for b in self.starters],

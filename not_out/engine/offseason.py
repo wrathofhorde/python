@@ -10,7 +10,10 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from .awards import war_table
+from .club import club_view, finish_building, force_cuts, start_expansion, update_fans
+from .finance import TICKETS, Ledger, ledgers, signed
 from .fmt import ljust
+from .salary import money
 from .front_office import AUTO, Candidate, DraftTurn, FrontOffice
 from .newplayer import COLLEGE_AGE, amateur_line, rookie_batter, rookie_pitcher
 from .player import Batter, Pitcher
@@ -47,6 +50,7 @@ PITCHER_DECLINE = {"stuff": 1.0, "control": 0.5, "stamina": 0.8}
 TURNOVER = 11  # 팀마다 한 해에 나가고 들어오는 최소 인원 (KBO 신인 드래프트 11라운드)
 RETIRE_AGE = 40  # 이 나이가 되면 무조건 은퇴
 FARM_RETIRE_AGE = 34  # 이 나이에 2군에서 시즌을 마쳤고 1군의 가장 약한 선수보다 못하면 은퇴
+FAN_NEWS = 0.02  # 팬층이 이만큼 넘게 바뀌면 구단 소식에 남긴다
 PROTECTED_YEARS = 3  # 입단 후 이 연차까지는 방출하지 않는다
 
 # ---- 드래프트 ----
@@ -109,6 +113,12 @@ class OffseasonReport:
     pool_size: int = 0
     scout_changes: list[ScoutChange] = field(default_factory=list)
     manager_changes: list[ManagerChange] = field(default_factory=list)
+    books: dict[Team, Ledger] = field(default_factory=dict)  # 지난 시즌 장부 (결산한 값)
+    money_cuts: list[tuple[Team, Batter | Pitcher, int]] = field(default_factory=list)  # 연봉 정리로 내보낸 선수, 예상 연봉
+    news: list[tuple[Team, str]] = field(default_factory=list)  # 구단 소식 (결산·팬층·입장권·증축·안전장치)
+
+    def news_of(self, team: Team) -> list[str]:
+        return [text for t, text in self.news if t is team]
 
     def format(self) -> str:
         def who(t: Team, x: Batter | Pitcher) -> str:
@@ -125,6 +135,11 @@ class OffseasonReport:
         out.append("  [크게 성장] " + ", ".join(f"{c.player.name}({c.team.short} {c.player.age}세 {c.before:.0f}→{c.after:.0f})" for c in up))
         down = sorted(self.changes, key=lambda c: c.after - c.before)[:5]
         out.append("  [크게 하락] " + ", ".join(f"{c.player.name}({c.team.short} {c.player.age}세 {c.before:.0f}→{c.after:.0f})" for c in down))
+        for t, x, pay in self.money_cuts:
+            out.append(f"  [연봉 정리] {who(t, x)} 예상 연봉 {money(pay)}")
+        for t in self.order or list(self.books):
+            if self.news_of(t):
+                out.append(f"  [구단 소식] {t.short} — " + " · ".join(self.news_of(t)))
         for c in self.manager_changes:
             out.append(("  [감독 교체] " if c.new else "  [감독 재계약] ") + c.text())
         for c in self.scout_changes:
@@ -305,6 +320,36 @@ def run_draft(order: list[Team], vacancies: dict[Team, list[tuple[str, str]]], r
             report.rookies.append((team, player))
 
 
+def _settle(team: Team, season: "Season", book: Ledger, report: OffseasonReport) -> None:
+    """결산·증축 완공·팬층 변화 (`engine/club.py`)."""
+    team.funds += book.profit
+    report.news.append((team, f"결산 {signed(book.profit)} (수입 {money(book.income)}, 지출 {money(book.spending)})"
+                               f" → 잔고 {signed(team.funds)}"))
+    done = finish_building(team)
+    if done:
+        report.news.append((team, done))
+    delta = update_fans(team, season)
+    if abs(delta) >= FAN_NEWS:
+        report.news.append((team, f"팬층 {'늘었다' if delta > 0 else '줄었다'} ({delta:+.2f}, 지금 {team.fans:+.2f})"))
+
+
+def _stove_league(team: Team, season: "Season", book: Ledger, players: list[Batter | Pitcher], vacancies: int,
+                  office: FrontOffice, report: OffseasonReport) -> list[tuple[Batter | Pitcher, int]]:
+    """연봉 정리·입장권 가격·증축 결정. 내보낼 선수와 그 예상 연봉을 돌려준다."""
+    view = club_view(team, season, book, players, vacancies)
+    chosen = [x for x in office.trim_payroll(team, view) if x in view.pay]  # 남아 있는 선수만 (은퇴·방출된 선수는 뺀다)
+    out = force_cuts(view, list(dict.fromkeys(chosen)))
+    if view.must_cut:
+        report.news.append((team, f"안전장치: {view.cut_reason} — 연봉 정리 {len(out)}명"))
+    ticket = office.choose_ticket(team, view)
+    if ticket in TICKETS and ticket != team.ticket:
+        report.news.append((team, f"입장권 가격 {team.ticket} → {ticket}"))
+        team.ticket = ticket
+    if view.can_expand and office.decide_expansion(team, view):
+        report.news.append((team, start_expansion(team)))
+    return [(x, view.pay[x]) for x in out]
+
+
 def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year: int,
                   scout_pool: list[Scout] | None = None, manager_pool: list[Manager] | None = None,
                   expect: dict[Team, int] | None = None,
@@ -312,6 +357,8 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
     """expect: 시즌 전 전력 순위 (감독 평가에 쓴다). 없으면 실제 순위와 같다고 본다.
     offices: 구단 약칭별 결정 주체 (`engine/front_office.py`). 없는 구단은 컴퓨터가 자동으로 정한다."""
     report = OffseasonReport(year)
+    offices = offices or {}
+    books = report.books = ledgers(season)  # 오프시즌에 입장권·관중석이 바뀌기 전에 결산한다
     scout_pool = scout_pool if scout_pool is not None else []
     manager_pool = manager_pool if manager_pool is not None else []
     used = ({x.name for t in teams for x in t.org_batters + t.org_pitchers} | {t.scout.name for t in teams}
@@ -323,6 +370,7 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
     vacancies: dict[Team, list[tuple[str, str]]] = {}
     war = war_table(season)
     for team in teams:
+        _settle(team, season, books[team], report)
         first = was_first[team] = set(team.batters) | set(team.all_pitchers)
         players: list[Batter | Pitcher] = team.org_batters + team.org_pitchers
         for x in players:  # 1군 기록을 쌓는다 (신인왕 자격), 지난해 연봉·WAR을 적어 둔다 (다음 연봉)
@@ -352,6 +400,11 @@ def run_offseason(teams: list[Team], season: "Season", rng: random.Random, year:
         for x in cuts[:max(0, TURNOVER - len(gone))]:
             gone.append(x)
             report.released.append((team, x))
+        for x, pay in _stove_league(team, season, books[team], [x for x in players if x not in gone], len(gone),
+                                    offices.get(team.short, AUTO), report):
+            gone.append(x)
+            report.released.append((team, x))
+            report.money_cuts.append((team, x, pay))
         for x in gone:
             if x.draft_year:
                 log_departure(team, x)

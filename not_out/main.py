@@ -25,6 +25,7 @@ import config
 from engine import Game, Season, load_teams
 from engine.awards import format_awards, format_honors
 from engine.league import League
+from engine.salary import money
 from engine.team import Team
 from engine.world import Setup, build_league, format_setup
 
@@ -114,6 +115,15 @@ def run_league(years: int, teams: int, games: int, seed: int | None, new: bool, 
         h = league.history[-1]
         print(f"\n■ {h['season']} 시즌({year}년째) — 우승 {h['champion']} (정규 1위 {h['first']} {h['first_record']}), 경기당 {h['rpg']}점, 타율 {h['avg']:.3f}, ERA {h['era']:.2f}")
         print(off.format())
+        if league.player:  # 맡은 구단 소식을 따로 한 번 더
+            me = next((t for t in off.books if t.short == league.player["team"]), None)
+            if me is not None:
+                print(f"\n■ 우리 구단 소식 — {me.name}")
+                for t, x, pay in off.money_cuts:
+                    if t is me:
+                        print(f"  {x.name} 내보냄 (예상 연봉 {money(pay)})")
+                for text in off.news_of(me):
+                    print(f"  {text}")
         if save:
             out_dir = ROOT / "results"
             out_dir.mkdir(exist_ok=True)

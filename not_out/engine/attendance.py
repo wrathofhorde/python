@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from .team import Team
+from .finance import ticket_of
 from .world import market_of
 
 if TYPE_CHECKING:
@@ -32,11 +33,13 @@ VISITOR_EFFECT = 0.15  # 상대 팀 시장 크기가 평균(0.6)보다 0.1 클 �
 MAKEUP_FACTOR = 0.8  # 비로 밀려 붙은 더블헤더 1차전은 미리 표를 산 사람이 적다
 NOISE = 0.07  # 경기마다 흔들림 (표준편차, 배율)
 MIN_OCCUPANCY = 0.15
+MIN_MARKET, MAX_MARKET = 0.15, 1.2  # 팬층 변화를 더한 시장 크기의 범위
 
 
 def market(team: Team) -> float:
     """시장 크기: 구단에 정해 둔 값(새 게임 플레이어 구단은 난이도), 없으면 연고지 도시 (`engine/world.py`)."""
-    return team.market if team.market is not None else market_of(team.home_city)
+    base = team.market if team.market is not None else market_of(team.home_city)
+    return max(MIN_MARKET, min(MAX_MARKET, base + team.fans))
 
 
 @dataclass
@@ -92,6 +95,7 @@ def occupancy(season: Season, away: Team, home: Team, day: dt.date, makeup: bool
     occ *= 1 + FORM_EFFECT * (_pct(season, home) - 0.5)
     occ *= _race(season, home, day)
     occ *= 1 + VISITOR_EFFECT * (market(away) - 0.6)
+    occ *= ticket_of(home)[1]  # 입장권 가격
     if makeup:
         occ *= MAKEUP_FACTOR
     return occ

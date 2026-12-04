@@ -26,7 +26,10 @@ from engine import Game, load_teams
 from engine.awards import batting_awards, honor_awards, pitching_awards
 from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
 from engine.postseason import ROUNDS, date_label
-from engine.finance import ledgers, signed
+from engine.club import EXPANSION_COST, EXPANSION_SEATS, MAX_CAPACITY, preview_view
+from engine.finance import TICKETS, ledgers, signed
+from engine.front_office import AUTO, FrontOffice
+from engine.salary import MIN_SALARY
 from engine.salary import money
 from engine.season import RAIN_LAST_HALF
 from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
@@ -94,6 +97,7 @@ FIELD_Y, FIELD_H = 146, 250
 CARD_Y, CARD_H = 404, 80
 FEED_Y = 492
 BTN_Y, BTN_H = H - 76, 56
+STOVE_CANDIDATES = 8  # 스토브리그 화면의 연봉 정리 후보 수
 FIELD_AREA = pygame.Rect(16, FIELD_Y, W - 32, FIELD_H)
 PX_PER_METER = 3.5  # 구장마다 다른 담장 거리를 그릴 때 1m당 화면 거리 (차이가 보이도록 조금 과장)
 WALL_PX, WALL_PX_PER_METER = 5, 0.8  # 담장 두께: 기준 높이 3m에서 5픽셀, 1m 높을 때마다 더
@@ -287,6 +291,19 @@ class GameView:
         self.post_iter = None  # 포스트시즌 경기를 하나씩 내주는 생성기
         self.post_next = None  # 다음에 치를 포스트시즌 경기 (아직 안 치름)
         self.offseason = None
+        self.stove: dict | None = None  # 스토브리그 결정 화면 (플레이어 구단, 오프시즌 직전)
+        mine = self.league.player["team"] if self.league is not None and self.league.player else None
+        self.player_team = next((t for t in season.teams if t.short == mine), None)
+        self.popup: tuple[str, list[str]] | None = None  # (제목, 줄): 누르면 닫히는 알림
+        if self.player_team is not None:
+            book = ledgers(season)[self.player_team]
+            funds = self.player_team.funds + book.profit
+            lines = [f"정규시즌 수지 {signed(book.profit)} (수입 {money(book.income)}, 지출 {money(book.spending)})",
+                     f"이대로면 잔고 {signed(funds)}"]
+            if book.profit < 0:
+                lines.append("오프시즌 스토브리그에서 연봉 정리·입장권 가격·구장 증축을 정할 수 있어요."
+                             " 포스트시즌에 나가면 입장 수입이 더 들어와요.")
+            self.popup = (f"{self.player_team.name} 살림", lines)
 
     def _set_game(self, game: Game) -> None:
         """보여 줄 경기를 바꾸고 화면 상태를 처음으로 돌린다."""
@@ -626,7 +643,12 @@ class GameView:
             self._draw_star(s)
             return
         if self.hall:
-            self._draw_hall(s)
+            if self.stove is not None:
+                self._draw_stove(s)
+            else:
+                self._draw_hall(s)
+            if self.popup is not None and self.busy is None:
+                self._draw_popup(s)
             if self.busy is not None:
                 shade = pygame.Surface((W, H), pygame.SRCALPHA)
                 shade.fill((0, 0, 0, 160))
@@ -1773,6 +1795,14 @@ class GameView:
     def _handle_hall(self, ev: pygame.event.Event) -> bool:
         if self.busy is not None:
             return True  # 오프시즌·다음 시즌을 진행하는 동안은 입력을 받지 않는다
+        if self.popup is not None:  # 알림: 누르거나 키를 치면 닫힌다
+            if ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE:
+                return False
+            if (ev.type == pygame.MOUSEBUTTONUP and ev.button == 1) or ev.type == pygame.KEYDOWN:
+                self.popup = None
+            return True
+        if self.stove is not None:
+            return self._handle_stove(ev)
         if ev.type == pygame.KEYDOWN:
             if ev.key == pygame.K_ESCAPE:
                 return False
@@ -1817,7 +1847,10 @@ class GameView:
             self.hall = False
             self.drag = None
         elif what == "offseason" and self.offseason is None:
-            self.busy = ("offseason", "오프시즌을 진행하는 중...")
+            if self.player_team is not None and self.stove is None:
+                self._open_stove()
+            else:
+                self.busy = ("offseason", "오프시즌을 진행하는 중...")
         elif what == "next" and self.offseason is not None:
             self.busy = ("next", f"{self.league.calendar_year} 정규시즌을 진행하는 중...")
         elif what == "sim" and self.post_next is not None:
@@ -1826,12 +1859,181 @@ class GameView:
             self.hall_tab = self.hall_tabs.index("포스트시즌")
             self.hall_scroll = 10 ** 6  # 맨 아래(방금 결과와 다음 경기)로
 
+    # ---------- 스토브리그 (플레이어 구단의 돈 결정) ----------
+
+    def _open_stove(self) -> None:
+        team = self.player_team
+        view = preview_view(team, self.season)
+        self.stove = {
+            "view": view, "cands": view.candidates()[:STOVE_CANDIDATES],
+            "release": set(AUTO.trim_payroll(team, view)), "ticket": AUTO.choose_ticket(team, view),
+            "expand": AUTO.decide_expansion(team, view) if view.can_expand else False, "rects": [],
+        }
+
+    def _stove_payroll(self) -> int:
+        st = self.stove
+        view = st["view"]
+        return view.payroll - sum(view.pay[x] - MIN_SALARY for x in st["release"])
+
+    def _draw_stove(self, s: pygame.Surface) -> None:
+        st, team = self.stove, self.player_team
+        view, b = st["view"], st["view"].book
+        s.fill(BG)
+        s.blit(self.f_title.render("스토브리그", True, ACCENT), (16, 12))
+        sub = self.f_tiny.render(f"{team.name} · 잔고 {signed(view.funds)}", True, DIM)
+        s.blit(sub, (W - 16 - sub.get_width(), 20))
+        area = pygame.Rect(16, LINE_Y, W - 32, BTN_Y - 10 - LINE_Y)
+        pygame.draw.rect(s, PANEL, area, border_radius=12)
+        x0, x1, y = area.x + 14, area.right - 14, area.y + 12
+        rects: list[tuple[pygame.Rect, tuple]] = []
+
+        def text(t: str, color=TEXT, font=None) -> None:
+            nonlocal y
+            for part in _wrap(t, font or self.f_small, x1 - x0):
+                s.blit((font or self.f_small).render(part, True, color), (x0, y))
+                y += 21
+
+        def head(t: str) -> None:
+            nonlocal y
+            y += 6
+            s.blit(self.f_mid_b.render(t, True, ACCENT), (x0, y))
+            y += 24
+
+        text(f"지난 시즌 수입 {money(b.income)} − 지출 {money(b.spending)} = {signed(b.profit)}", DIM, self.f_tiny)
+        text(f"관중석 {team.park.capacity:,}석 · 점유율 {view.occupancy:.0%} · 팬층 {team.fans:+.2f}", DIM, self.f_tiny)
+        pay = self._stove_payroll()
+        gap = pay - view.budget
+        text(f"다음 시즌 연봉 약 {money(pay)} / 쓸 수 있는 돈 {money(view.budget)} → "
+             + (f"적자 {money(gap)}" if gap > 0 else f"여유 {money(-gap)}"), OUT_ON if gap > 0 else BALL_ON)
+
+        head("입장권 가격")
+        bx = x0
+        bw = (x1 - x0 - 12) // 3
+        for name, (price, crowd, fans) in TICKETS.items():
+            r = pygame.Rect(bx, y, bw, 34)
+            pygame.draw.rect(s, BTN if st["ticket"] == name else CARD, r, border_radius=10)
+            t = self.f_mid_b.render(name, True, TEXT)
+            s.blit(t, t.get_rect(center=r.center))
+            rects.append((r, ("ticket", name)))
+            bx += bw + 6
+        y += 40
+        price, crowd, fans = TICKETS[st["ticket"]]
+        text(f"객단가 ×{price:g}, 관중 ×{crowd:g}, 팬층 {fans:+.2f}/년", DIM, self.f_tiny)
+
+        head("구장 증축")
+        if view.can_expand:
+            r = pygame.Rect(x0, y, x1 - x0, 34)
+            on = st["expand"]
+            pygame.draw.rect(s, BTN if on else CARD, r, border_radius=10)
+            label = f"{EXPANSION_SEATS:,}석 증축 ({money(EXPANSION_COST)}, 한 시즌 공사)" + (" ✓" if on else "")
+            t = self.f_small.render(label, True, TEXT)
+            s.blit(t, t.get_rect(center=r.center))
+            rects.append((r, ("expand", None)))
+            y += 40
+        else:
+            why = ("공사 중" if team.building else "관중석이 최대" if team.park.capacity + EXPANSION_SEATS > MAX_CAPACITY
+                   else f"잔고가 {money(EXPANSION_COST)} 넘어야 해요")
+            text(f"지금은 못 해요 ({why})", DIM, self.f_tiny)
+
+        head("연봉 정리 (눌러서 고르기)")
+        if view.must_cut:
+            text(f"안전장치: {view.cut_reason} — 모자라면 몸값 대비 기량 순서로 더 내보내요", OUT_ON, self.f_tiny)
+        if not st["cands"]:
+            text("1.5억 이상 받는 선수가 없어요", DIM, self.f_tiny)
+        for x in st["cands"]:
+            r = pygame.Rect(x0 - 6, y, x1 - x0 + 12, 28)
+            on = x in st["release"]
+            pygame.draw.rect(s, OUT_ON if on else CARD, r, border_radius=8)
+            kind = POS_SHORT.get(x.position, x.position) if hasattr(x, "position") else _star_pos(x.role)
+            left = f"{x.name} {kind} {x.age}세 기량 {x.overall:.0f}"
+            s.blit(self.f_small.render(left, True, TEXT), (x0, y + 4))
+            right = self.f_small.render(money(view.pay[x]), True, TEXT)
+            s.blit(right, (x1 - right.get_width(), y + 4))
+            rects.append((r, ("cut", x)))
+            y += 32
+        text("내보낸 자리는 드래프트 신인(최저 연봉)으로 채워요", DIM, self.f_tiny)
+        st["rects"] = rects
+
+        # 버튼
+        self.stove_btns = []
+        r1 = pygame.Rect(16, BTN_Y, 150, BTN_H)
+        r2 = pygame.Rect(r1.right + 8, BTN_Y, W - 32 - 158, BTN_H)
+        for r, label, color, what in ((r1, "추천대로", BTN_ALT, "auto"), (r2, "결정하고 오프시즌", BTN, "done")):
+            pygame.draw.rect(s, color, r, border_radius=14)
+            t = self.f_big.render(label, True, TEXT)
+            s.blit(t, t.get_rect(center=r.center))
+            self.stove_btns.append((r, what))
+
+    def _handle_stove(self, ev: pygame.event.Event) -> bool:
+        if ev.type == pygame.KEYDOWN:
+            if ev.key == pygame.K_ESCAPE:
+                self.stove = None  # 시상식 화면으로 돌아간다
+            elif ev.key in (pygame.K_SPACE, pygame.K_RETURN):
+                self._stove_done()
+            return True
+        if ev.type != pygame.MOUSEBUTTONUP or ev.button != 1:
+            return True
+        st = self.stove
+        for r, what in getattr(self, "stove_btns", []):
+            if r.collidepoint(ev.pos):
+                if what == "auto":
+                    self._open_stove()
+                else:
+                    self._stove_done()
+                return True
+        for r, (kind, value) in st["rects"]:
+            if r.collidepoint(ev.pos):
+                if kind == "ticket":
+                    st["ticket"] = value
+                elif kind == "expand":
+                    st["expand"] = not st["expand"]
+                elif kind == "cut":
+                    st["release"] ^= {value}
+        return True
+
+    def _stove_done(self) -> None:
+        st = self.stove
+        self.league.offices[self.player_team.short] = GuiOffice(list(st["release"]), st["ticket"], st["expand"])
+        self.stove = None
+        self.busy = ("offseason", "오프시즌을 진행하는 중...")
+
+    def _draw_popup(self, s: pygame.Surface) -> None:
+        title, lines = self.popup
+        shade = pygame.Surface((W, H), pygame.SRCALPHA)
+        shade.fill((0, 0, 0, 170))
+        s.blit(shade, (0, 0))
+        width = W - 48
+        body: list[str] = []
+        for line in lines:
+            body += _wrap(line, self.f_small, width - 32)
+        h = 64 + 22 * len(body) + 36
+        r = pygame.Rect(24, max(60, (H - h) // 2), width, h)
+        pygame.draw.rect(s, PANEL, r, border_radius=14)
+        pygame.draw.rect(s, ACCENT, r, 2, border_radius=14)
+        s.blit(self.f_big.render(title, True, ACCENT), (r.x + 16, r.y + 16))
+        y = r.y + 52
+        for line in body:
+            s.blit(self.f_small.render(line, True, TEXT), (r.x + 16, y))
+            y += 22
+        hint = self.f_tiny.render("눌러서 닫기", True, DIM)
+        s.blit(hint, (r.right - 16 - hint.get_width(), r.bottom - 26))
+
     def _do_busy(self) -> None:
         """안내 화면을 한 번 그린 뒤 부른다: 오프시즌 진행, 또는 다음 시즌 정규시즌 진행."""
         what, self.busy, self.busy_shown = self.busy[0], None, False
         if what == "offseason":
             self.offseason = self.league.finish_year(self.season)
             self.hall_tab, self.hall_scroll = self.hall_tabs.index("리그"), 0
+            team = self.player_team
+            if team is not None:
+                lines = [f"{x.name} 내보냄 (예상 연봉 {money(pay)})" for t, x, pay in self.offseason.money_cuts if t is team]
+                office = self.league.offices.get(team.short)
+                gone = {x for t, x in self.offseason.retired + self.offseason.released if t is team}
+                cut = {x for t, x, _ in self.offseason.money_cuts}
+                lines += [f"{x.name}은(는) 은퇴·방출로 이미 떠났어요" for x in getattr(office, "release", [])
+                          if x in gone and x not in cut]
+                lines += self.offseason.news_of(team)
+                self.popup = (f"{team.name} 구단 소식", lines or ["별일 없었어요"])
         elif what == "next":
             old = self.season
             season = self.league.begin_year(old.games_per_team, old.farm_games)
@@ -1953,6 +2155,22 @@ class GameView:
             self.auto = False
             if self.game.called and self.rain_from is None:
                 self.rain_from = now
+
+
+class GuiOffice(FrontOffice):
+    """스토브리그 화면에서 고른 돈 결정을 오프시즌에 그대로 낸다. 감독·스카우트·드래프트는 자동."""
+
+    def __init__(self, release: list, ticket: str, expand: bool) -> None:
+        self.release, self.ticket, self.expand = release, ticket, expand
+
+    def trim_payroll(self, team, view) -> list:
+        return [x for x in self.release if x in view.pay]
+
+    def choose_ticket(self, team, view) -> str:
+        return self.ticket
+
+    def decide_expansion(self, team, view) -> bool:
+        return self.expand
 
 
 def _star_pos(pos: str) -> str:
