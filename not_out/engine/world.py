@@ -1,8 +1,9 @@
 """새 게임의 리그 구성: 난이도, 연고지 도시, 구단 이름, 구장.
 
 새 게임을 시작할 때 플레이어는
-1) 난이도(쉬움·보통·어려움)를 고르고 — 플레이어 구단의 구장 관중석이 정해진다,
-2) 전국 20개 도시 중에서 연고지를 고르고,
+1) 난이도(쉬움·보통·어려움)를 고르고 — 플레이어 구단의 관중석과 관중 규모(시장 크기)가 정해진다,
+2) 전국 20개 도시 중에서 연고지를 고르고 — 연고지는 이름과 권역만 정한다. 실제로는 작은 도시라도
+   관중은 난이도대로 온다 (자기 고향을 고르고도 쉽게 풀어 갈 수 있게),
 3) 구단 이름을 목록에서 고른다.
 나머지 9개 구단은 권역별 몫(수도권 2~4팀, 영남 2~5팀 …)을 지키며 다른 도시에 흩어 놓는다. 플레이어가 고른
 도시도 그 권역의 몫을 하나 차지하므로, 고른 곳에 따라 권역별 구단 배치가 달라진다.
@@ -59,8 +60,16 @@ NICKNAMES: list[tuple[str, str]] = [
     ("레이븐스", "#212121"), ("볼츠", "#F9A825"),
 ]
 
-# 난이도: 플레이어 구단의 관중석. 관중 수입의 상한이 된다
-DIFFICULTIES: dict[str, int] = {"쉬움": 25000, "보통": 18000, "어려움": 11000}
+@dataclass(frozen=True)
+class Difficulty:
+    capacity: int  # 플레이어 구단의 관중석 (관중 수입의 상한)
+    market: float  # 플레이어 구단의 시장 크기 (연고지 도시와 상관없이 이 값으로 관중이 온다)
+
+
+# 경기당 관중(평균적인 날): 쉬움 약 22,500명 (서울급), 보통 약 13,400명 (리그 중간), 어려움 약 6,700명 (제주급)
+DIFFICULTIES: dict[str, Difficulty] = {
+    "쉬움": Difficulty(25000, 1.0), "보통": Difficulty(18000, 0.65), "어려움": Difficulty(11000, 0.35),
+}
 DIFFICULTY_KEYS = {"easy": "쉬움", "normal": "보통", "hard": "어려움"}  # 명령줄용
 
 # 컴퓨터 구단 관중석 = 기본 + 시장 크기 × 기울기 + 흔들림, 500석 단위
@@ -147,7 +156,8 @@ def build_league(pool: list[dict], setup: Setup, seed: int | None, count: int = 
     nicknames = [setup.nickname] + others[:count - 1]
     rosters = [dict(t) for t in pool[:count]]
     rng.shuffle(rosters)
-    capacity = [DIFFICULTIES[setup.difficulty]] + [capacity_for(c, rng) for c in cities[1:]]
+    level = DIFFICULTIES[setup.difficulty]
+    capacity = [level.capacity] + [capacity_for(c, rng) for c in cities[1:]]
     parks = [replace(city_park(c), capacity=n) for c, n in zip(cities, capacity)]
     norm = league_norm(parks)
     teams = []
@@ -155,13 +165,14 @@ def build_league(pool: list[dict], setup: Setup, seed: int | None, count: int = 
         roster.update(name=f"{city.name} {nick}", short=nick, color=names[nick], city=city.name,
                       park=asdict(replace(park, norm=norm)))
         teams.append(roster)
+    teams[0]["market"] = level.market  # 플레이어 구단: 도시 대신 난이도의 시장 크기
     return teams
 
 
-def expected_crowd(city: City, capacity: int) -> int:
-    """평일·성적 보정 없이 본 경기당 관중 (구단 고를 때 보여 줄 참고값)."""
+def expected_crowd(market: float, capacity: int) -> int:
+    """요일·달·성적 보정 없이 본 경기당 관중 (참고값)."""
     from .attendance import BASE_OCCUPANCY, MARKET_OCCUPANCY
-    return round(capacity * min(1.0, BASE_OCCUPANCY + MARKET_OCCUPANCY * city.market))
+    return round(capacity * min(1.0, BASE_OCCUPANCY + MARKET_OCCUPANCY * market))
 
 
 def format_setup(teams: list[dict], player: dict) -> str:
@@ -176,7 +187,7 @@ def format_setup(teams: list[dict], player: dict) -> str:
         seats = park.get("capacity", 0)
         mark = "▶" if d["short"] == player["team"] else " "
         roof = " (돔)" if park.get("dome") else ""
-        crowd = expected_crowd(city, seats) if city else 0
+        crowd = expected_crowd(d.get("market", city.market if city else DEFAULT_MARKET), seats)
         out.append(f" {mark}{ljust(d['name'], 16)} {ljust(city.region if city else '-', 15)} "
                    f"{ljust(park.get('name', '-') + roof, 20)} {seats:>7,} {crowd:>9,}")
     return "\n".join(out)

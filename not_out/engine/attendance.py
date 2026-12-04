@@ -35,8 +35,8 @@ MIN_OCCUPANCY = 0.15
 
 
 def market(team: Team) -> float:
-    """연고지 시장 크기 (`engine/world.py`의 도시 표)."""
-    return market_of(team.home_city)
+    """시장 크기: 구단에 정해 둔 값(새 게임 플레이어 구단은 난이도), 없으면 연고지 도시 (`engine/world.py`)."""
+    return team.market if team.market is not None else market_of(team.home_city)
 
 
 @dataclass

@@ -8,9 +8,9 @@ from typing import Callable
 from engine.world import CITIES, CITY, DIFFICULTIES, DIFFICULTY_KEYS, NICKNAMES, REGIONS, Setup, expected_crowd
 
 TIPS = {
-    "쉬움": "관중석이 넉넉해 입장 수입 걱정이 적어요. 처음이라면 이걸로 시작하세요.",
-    "보통": "관중석이 리그 중간쯤이에요. 큰 도시를 고르면 꽤 여유가 있어요.",
-    "어려움": "관중석이 작아 매진이 나도 입장 수입이 적어요. 성적과 육성으로 버텨야 해요.",
+    "쉬움": "큰 구장에 관중이 많이 와서 입장 수입 걱정이 적어요. 처음이라면 이걸로 시작하세요.",
+    "보통": "구장과 관중이 리그 중간쯤이에요.",
+    "어려움": "작은 구장에 관중도 적어 입장 수입이 적어요. 성적과 육성으로 버텨야 해요.",
 }
 
 
@@ -46,26 +46,26 @@ def choose_setup(difficulty: str | None = None, city: str | None = None, name: s
     city = _given(city, names, "도시", say)
     name = _given(name, nicks, "구단 이름", say)
     if difficulty is None:
-        say("\n■ 새 게임: 난이도 (플레이어 구단의 관중석)")
+        say("\n■ 새 게임: 난이도 (플레이어 구단의 구장과 관중)")
         for i, d in enumerate(diffs, 1):
-            say(f"    {i}) {d}  관중석 {DIFFICULTIES[d]:,}석 — {TIPS[d]}")
+            lv = DIFFICULTIES[d]
+            say(f"    {i}) {d}  관중석 {lv.capacity:,}석, 경기당 관중 약 {round(expected_crowd(lv.market, lv.capacity), -2):,}명"
+                f" — {TIPS[d]}")
     difficulty = _pick(difficulty, diffs, ask, say, "  난이도를 고르세요 [번호] ")
-    seats = DIFFICULTIES[difficulty]
+    lv = DIFFICULTIES[difficulty]
 
     if city is None:
-        say(f"\n■ 연고지 도시 ({difficulty}: 관중석 {seats:,}석) — 시장이 클수록 관중이 많이 와요")
+        say(f"\n■ 연고지 도시 — 어느 도시를 골라도 관중은 난이도대로 와요"
+            f" ({difficulty}: 관중석 {lv.capacity:,}석, 경기당 약 {round(expected_crowd(lv.market, lv.capacity), -2):,}명)")
         i = 1
         for region in REGIONS:
             row = []
             for c in CITIES:
                 if c.region == region:
-                    stars = "★" * max(1, round(c.market * 5))
-                    row.append(f"{i:>2}) {c.name} {stars:<5} 예상 {expected_crowd(c, seats):,}명")
+                    row.append(f"{i:>2}) {c.name}")
                     i += 1
-            say(f"  [{region}]")
-            for r in row:
-                say(f"    {r}")
-        say("  (예상 관중은 평균적인 날 기준. 같은 권역에 구단이 많으면 나머지 구단 배치가 달라져요)")
+            say(f"  [{region}]  " + "  ".join(row))
+        say("  (고른 도시의 권역에 따라 나머지 9개 구단의 배치가 달라져요)")
     city = _pick(city, names, ask, say, "  어느 도시를 연고지로 할까요? [번호나 이름] ")
 
     if name is None:
