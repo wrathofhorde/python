@@ -480,9 +480,13 @@ class Season:
         """타이브레이커 날짜: 정규 일정 다음 날 (월요일이면 화요일)."""
         return next_game_date(self.dates[-1] + dt.timedelta(days=1))
 
-    def play_all(self) -> None:
+    def play_regular_season(self) -> None:
+        """정규시즌을 끝까지 (포스트시즌은 빼고)."""
         while not self.is_over:
             self.play_day()
+
+    def play_all(self) -> None:
+        self.play_regular_season()
         self.play_postseason()
 
     def _play_farm_day(self) -> None:

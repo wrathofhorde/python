@@ -9,7 +9,7 @@
     uv run main.py --sim 1000    # 1000경기 돌려서 밸런스 통계
     uv run main.py --gui         # 세로형 pygame 화면
     uv run main.py --gui --allstar   # 전반기를 진행한 뒤 올스타전 (선발 결과 → 경기 → MVP)
-    uv run main.py --gui --season    # 정규시즌을 진행한 뒤 시상식(부문별 1~10위)·순위 → 포스트시즌을 한 경기씩
+    uv run main.py --gui --season    # 정규시즌 → 시상식(부문별 1~10위)·순위 → 포스트시즌을 한 경기씩 → 오프시즌 → 다음 시즌 (저장 안 함)
 """
 
 import argparse
@@ -158,19 +158,18 @@ def main() -> None:
     elif args.gui:
         from ui.pygame_view import run_gui
 
-        star = season = None
-        if args.season:  # 정규시즌을 끝까지 진행한다. 시상식과 포스트시즌은 화면에서 본다
-            season = Season(load_teams(DATA, args.teams), args.games, seed=args.seed,
-                            farm_games=config.FARM_GAMES_PER_TEAM)
+        star = season = league = None
+        if args.season:  # 새 리그(저장하지 않음)의 정규시즌을 끝까지 진행한다. 시상식부터는 화면에서 본다
+            league = League.new(DATA, args.teams, seed=args.seed)
+            season = league.begin_year(args.games, config.FARM_GAMES_PER_TEAM)
             print("정규시즌을 진행하는 중...")
-            while not season.is_over:
-                season.play_day()
+            season.play_regular_season()
         elif args.allstar:  # 전반기를 진행하고 올스타를 뽑는다. 경기는 화면에서 치른다
             season = Season(load_teams(DATA, args.teams), args.games, seed=args.seed,
                             farm_games=config.FARM_GAMES_PER_TEAM, auto_all_star=False)
             print("전반기를 진행하는 중...")
             star = season.play_until_all_star()
-        run_gui(DATA, args.seed, star, season)
+        run_gui(DATA, args.seed, star, season, league)
     else:
         run_text(args.seed)
 

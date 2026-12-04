@@ -59,27 +59,39 @@ class League:
     def play_year(self, games: int, farm_games: int | None = None,
                   keep_report: bool = False) -> tuple[Season, OffseasonReport]:
         """한 시즌을 치르고 오프시즌까지 마친다."""
+        season = self.begin_year(games, farm_games)
+        season.play_all()
+        return season, self.finish_year(season, keep_report)
+
+    def begin_year(self, games: int, farm_games: int | None = None) -> Season:
+        """이번 해 시즌을 만든다 (아직 한 경기도 치르지 않음). 치른 뒤 finish_year로 마무리한다.
+        화면에서 시즌을 나눠 보여 줄 때 쓴다: 정규시즌 → 포스트시즌(한 경기씩) → finish_year."""
         teams = [Team.from_dict(t) for t in self.teams]
-        row = self._level(teams)
+        self._row = self._level(teams)
         # 시즌 전 전력 순위: 1군 타자·투수의 평균 기량. 감독 평가의 기준이 된다
         power = {t: sum(b.overall for b in t.batters) / len(t.batters)
                  + sum(p.overall for p in t.all_pitchers) / len(t.all_pitchers) for t in teams}
-        expect = {t: i for i, t in enumerate(sorted(teams, key=lambda t: -power[t]), 1)}
-        season = Season(teams, games, seed=self._rng("season").randrange(2**31), farm_games=farm_games,
-                        year=self.calendar_year)
-        season.play_all()
+        self._expect = {t: i for i, t in enumerate(sorted(teams, key=lambda t: -power[t]), 1)}
+        return Season(teams, games, seed=self._rng("season").randrange(2**31), farm_games=farm_games,
+                      year=self.calendar_year)
+
+    def finish_year(self, season: Season, keep_report: bool = False) -> OffseasonReport:
+        """begin_year로 만든 시즌을 마무리한다: 남은 포스트시즌을 치르고 오프시즌을 진행해 다음 해로 넘어간다."""
+        season.play_postseason()  # 이미 치렀으면 그대로
+        teams = season.teams
         # 오프시즌이 선수단을 바꾸기 전에 시즌 리포트를 만들어 둔다
         self.last_report = season.format_report() if keep_report else ""
         pool = [Scout(**d) for d in self.scouts]
         bosses = [Manager(**d) for d in self.managers]
-        report = run_offseason(teams, season, self._rng("offseason"), self.year, pool, bosses, expect)
+        report = run_offseason(teams, season, self._rng("offseason"), self.year, pool, bosses, self._expect)
         self.scouts = [asdict(sc) for sc in pool]
         self.managers = [asdict(m) for m in bosses]
+        row = self._row
         row.update(self._result(season, report))
         self.history.append(row)
         self.teams = [t.to_dict() for t in teams]
         self.year += 1
-        return season, report
+        return report
 
     def _level(self, teams: list[Team]) -> dict:
         """시즌 전 리그 수준: 해가 지나도 오르내리지 않는지 볼 값들."""

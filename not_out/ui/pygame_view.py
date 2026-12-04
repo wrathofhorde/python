@@ -8,7 +8,8 @@
 
 새 경기는 홈 팀을 10개 구단 차례로 돌린다. 그라운드는 홈 구장 모양(담장 거리·높이, 돔)을 따른다.
 시즌 모드(season)는 정규시즌이 끝난 상태에서 시작한다: 시상식(부문별 1~10위)과 순위를 본 뒤
-포스트시즌을 한 경기씩 보거나 결과만 낸다.
+포스트시즌을 한 경기씩 보거나 결과만 낸다. 리그(league)를 같이 주면 포스트시즌 뒤 오프시즌을 거쳐
+다음 시즌 정규시즌을 진행하고, 다시 시상식부터 본다 (해마다 되풀이).
 """
 
 from pathlib import Path
@@ -157,21 +158,22 @@ def _entry_color(entry: str) -> tuple[int, int, int]:
 
 
 class GameView:
-    def __init__(self, data_path: Path, seed: int | None, star=None, season=None):
+    def __init__(self, data_path: Path, seed: int | None, star=None, season=None, league=None):
         """star: 올스타전(engine.allstar.AllStar). 있으면 선발 결과 화면부터 보여 주고, 경기 시작을 누르면 올스타전을 치른다.
-        season: 정규시즌을 마친 engine.season.Season. 있으면 시상식 화면부터 보여 주고 포스트시즌으로 넘어간다."""
+        season: 정규시즌을 마친 engine.season.Season. 있으면 시상식 화면부터 보여 주고 포스트시즌으로 넘어간다.
+        league: season을 만든 engine.league.League. 있으면 포스트시즌 뒤 오프시즌 → 다음 시즌으로 이어 간다."""
         self.data_path = data_path
         self.seed = seed
         self.star = star
-        self.season = season
-        self.hall = season is not None  # 시즌 끝 화면 (시상식·순위·포스트시즌)
-        self.hall_tab = 0  # 0 타자, 1 투수, 2 순위, 3 포스트시즌
-        self.hall_scroll = 0
-        self.post_iter = None  # 포스트시즌 경기를 하나씩 내주는 생성기
-        self.post_next = None  # 다음에 치를 포스트시즌 경기 (아직 안 치름)
+        self.season = None
+        self.league = league
+        self.offseason = None  # 이 시즌 뒤 오프시즌 리포트 (진행했으면)
+        self.busy: tuple[str, str] | None = None  # (할 일, 안내 문구): 한 프레임 안내를 그린 뒤 오래 걸리는 일을 한다
+        self.busy_shown = False
+        self.hall = season is not None  # 시즌 끝 화면 (시상식·순위·포스트시즌·리그)
         self.hall_btns: list[tuple[pygame.Rect, str]] = []
         if season is not None:
-            self.awards = (batting_awards(season), pitching_awards(season))
+            self._open_season(season)
         self.game_no = 0
         self.picking = star is not None  # 올스타 선발 결과 화면
         self.star_tab = 0  # 선발 결과 화면: 0 원정 군, 1 홈 군
@@ -213,6 +215,15 @@ class GameView:
         self.game_no += 1
         self._set_game(Game(away, home, seed=self.seed, record_plays=True))
         self.seed = None if self.seed is None else self.seed + 1
+
+    def _open_season(self, season) -> None:
+        """정규시즌을 마친 시즌의 시상식 화면을 처음부터 연다."""
+        self.season = season
+        self.awards = (batting_awards(season), pitching_awards(season))
+        self.hall, self.hall_tab, self.hall_scroll = True, 0, 0
+        self.post_iter = None  # 포스트시즌 경기를 하나씩 내주는 생성기
+        self.post_next = None  # 다음에 치를 포스트시즌 경기 (아직 안 치름)
+        self.offseason = None
 
     def _set_game(self, game: Game) -> None:
         """보여 줄 경기를 바꾸고 화면 상태를 처음으로 돌린다."""
@@ -552,6 +563,12 @@ class GameView:
             return
         if self.hall:
             self._draw_hall(s)
+            if self.busy is not None:
+                shade = pygame.Surface((W, H), pygame.SRCALPHA)
+                shade.fill((0, 0, 0, 160))
+                s.blit(shade, (0, 0))
+                self._pill(s, self.busy[1], (W // 2, H // 2), BG, ACCENT, self.f_big)
+                self.busy_shown = True
             return
         self.sc = self._scene()
         s.fill(BG)
@@ -1392,7 +1409,10 @@ class GameView:
 
     # ---------- 시즌 끝: 시상식·순위·포스트시즌 ----------
 
-    HALL_TABS = ("타자", "투수", "순위", "포스트시즌")
+    @property
+    def hall_tabs(self) -> tuple[str, ...]:
+        base = ("타자", "투수", "순위", "포스트시즌")
+        return base + ("리그",) if self.league is not None else base
 
     def _hall_rows(self) -> list[tuple]:
         """지금 탭의 줄. ("head", 제목, 오른쪽 작은 글씨) / ("award", AwardRow) / ("text", 글, 색) / ("cols", 칸들, 색)."""
@@ -1422,6 +1442,8 @@ class GameView:
             rows.append(("text", "1~5위가 포스트시즌에 나가요", DIM))
             rows += [("text", t, DIM) for t in season.tiebreaks]
             return rows
+        if tab == 4:
+            return self._league_rows()
         post = season.postseason
         if post is None:  # 시작 전: 대진
             order = [st.team for st in season.ranked()]
@@ -1463,6 +1485,36 @@ class GameView:
                 rows += [("text", f"    {i}. {x}", TEXT) for i, x in enumerate(who.split(", "), 1)]
         return rows
 
+    def _league_rows(self) -> list[tuple]:
+        """리그 탭: 리그 연혁(최근 해부터)과 이 시즌 뒤 오프시즌 리포트."""
+        rows: list[tuple] = []
+        if self.league.history:
+            rows.append(("head", "리그 연혁", ""))
+            for h in reversed(self.league.history):
+                rows.append(("text", f"{h['season']}  우승 {h['champion']} ({h['record']})", ACCENT))
+                rows.append(("text", f"    정규 1위 {h['first']} {h['first_record']}", TEXT))
+                rows.append(("text", f"    경기당 {h['rpg']}점 · 타율 " + f"{h['avg']:.3f}".lstrip("0") + f" · ERA {h['era']:.2f}", DIM))
+            rows.append(("gap",))
+        if self.offseason is None:
+            rows.append(("head", "오프시즌", ""))
+            rows.append(("text", "포스트시즌이 끝나면 오프시즌(성장·은퇴·방출·신인 드래프트·감독 교체)을 진행하고 "
+                                 "다음 시즌으로 넘어가요", DIM))
+        else:
+            lines = self.offseason.format().split("\n")
+            rows.append(("head", lines[0].lstrip("■ ").strip(), f"다음은 {self.league.calendar_year} 시즌"))
+            for line in lines[1:]:
+                t = line.strip()
+                if t.startswith("["):  # [주요 은퇴] 권승호(...), ...
+                    what, _, rest = t[1:].partition("] ")
+                    rows.append(("text", what, ACCENT))
+                    if " — " in rest or what == "신인 드래프트":  # 감독 교체·재계약처럼 한 문장인 줄
+                        rows.append(("text", "    " + rest, TEXT))
+                    else:  # 선수 목록은 한 명씩
+                        rows += [("text", "    " + x, TEXT) for x in rest.split(", ")]
+                else:
+                    rows.append(("text", ("    " if line.startswith("    ") else "") + t, TEXT if t else DIM))
+        return rows
+
     def _wrap_rows(self, rows: list[tuple], width: int) -> list[tuple]:
         """길어서 넘치는 글 줄은 들여 쓴 채로 여러 줄로 나눈다."""
         out = []
@@ -1483,7 +1535,11 @@ class GameView:
             return [("start", "포스트시즌 시작", BTN)]
         if self.post_next is not None:
             return [("watch", "경기 보기", BTN), ("sim", "결과만", BTN_ALT)]
-        return [("none", "포스트시즌 끝", (44, 52, 64))]
+        if self.league is None:
+            return [("none", "포스트시즌 끝", (44, 52, 64))]
+        if self.offseason is None:
+            return [("offseason", "오프시즌 진행", BTN)]
+        return [("next", f"{self.league.calendar_year} 시즌 진행", BTN)]
 
     def _draw_hall(self, s: pygame.Surface) -> None:
         season = self.season
@@ -1502,10 +1558,10 @@ class GameView:
         area = pygame.Rect(16, LINE_Y, W - 32, BTN_Y - 10 - LINE_Y)
         pygame.draw.rect(s, PANEL, area, border_radius=12)
         y = area.y + 12
-        n = len(self.HALL_TABS)
+        n = len(self.hall_tabs)
         tw = (area.width - 24 - 6 * (n - 1)) // n
         self.tab_rects = []
-        for i, label in enumerate(self.HALL_TABS):
+        for i, label in enumerate(self.hall_tabs):
             tr = pygame.Rect(area.x + 12 + i * (tw + 6), y, tw, 32)
             self.tab_rects.append(tr)
             pygame.draw.rect(s, BTN if i == self.hall_tab else CARD, tr, border_radius=10)
@@ -1572,6 +1628,8 @@ class GameView:
             x += bw + gap
 
     def _handle_hall(self, ev: pygame.event.Event) -> bool:
+        if self.busy is not None:
+            return True  # 오프시즌·다음 시즌을 진행하는 동안은 입력을 받지 않는다
         if ev.type == pygame.KEYDOWN:
             if ev.key == pygame.K_ESCAPE:
                 return False
@@ -1581,7 +1639,7 @@ class GameView:
                 self._hall_action("sim")
             elif ev.key in (pygame.K_LEFT, pygame.K_RIGHT):
                 step = 1 if ev.key == pygame.K_RIGHT else -1
-                self.hall_tab, self.hall_scroll = (self.hall_tab + step) % len(self.HALL_TABS), 0
+                self.hall_tab, self.hall_scroll = (self.hall_tab + step) % len(self.hall_tabs), 0
         elif ev.type == pygame.MOUSEWHEEL:
             self.hall_scroll -= ev.y * 2
         elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
@@ -1615,11 +1673,27 @@ class GameView:
             self._set_game(self.post_next)
             self.hall = False
             self.drag = None
+        elif what == "offseason" and self.offseason is None:
+            self.busy = ("offseason", "오프시즌을 진행하는 중...")
+        elif what == "next" and self.offseason is not None:
+            self.busy = ("next", f"{self.league.calendar_year} 정규시즌을 진행하는 중...")
         elif what == "sim" and self.post_next is not None:
             self.post_next.play_all()
             self._next_post_game()
             self.hall_tab = 3
             self.hall_scroll = 10 ** 6  # 맨 아래(방금 결과와 다음 경기)로
+
+    def _do_busy(self) -> None:
+        """안내 화면을 한 번 그린 뒤 부른다: 오프시즌 진행, 또는 다음 시즌 정규시즌 진행."""
+        what, self.busy, self.busy_shown = self.busy[0], None, False
+        if what == "offseason":
+            self.offseason = self.league.finish_year(self.season)
+            self.hall_tab, self.hall_scroll = 4, 0
+        elif what == "next":
+            old = self.season
+            season = self.league.begin_year(old.games_per_team, old.farm_games)
+            season.play_regular_season()
+            self._open_season(season)
 
     def _next_post_game(self) -> None:
         """앞 경기 결과를 시리즈에 넣고 다음 포스트시즌 경기를 꺼낸다. 다 끝났으면 None."""
@@ -1714,6 +1788,8 @@ class GameView:
 
     def update(self, now: int) -> None:
         self.now = now
+        if self.busy is not None and self.busy_shown:
+            self._do_busy()
         if self.picking or self.hall:
             return
         if self.star is not None and self.game.is_over and self.star.mvp is None:
@@ -1730,14 +1806,15 @@ def _star_pos(pos: str) -> str:
     return {"SP": "선발", "RP": "중간", "CL": "마무리"}.get(pos, POS_SHORT.get(pos, pos))
 
 
-def run_gui(data_path: Path, seed: int | None = None, star=None, season=None) -> None:
+def run_gui(data_path: Path, seed: int | None = None, star=None, season=None, league=None) -> None:
     """star: 올스타전(engine.allstar.AllStar)을 주면 선발 결과 화면부터 시작한다.
-    season: 정규시즌을 마친 시즌을 주면 시상식 화면부터 시작해 포스트시즌으로 넘어간다."""
+    season: 정규시즌을 마친 시즌을 주면 시상식 화면부터 시작해 포스트시즌으로 넘어간다.
+    league: 그 시즌을 만든 리그. 주면 포스트시즌 뒤 오프시즌 → 다음 시즌으로 이어 간다."""
     pygame.init()
     pygame.display.set_caption("낫아웃")
     screen = pygame.display.set_mode((W, H))
     clock = pygame.time.Clock()
-    view = GameView(data_path, seed, star, season)
+    view = GameView(data_path, seed, star, season, league)
     running = True
     while running:
         for ev in pygame.event.get():

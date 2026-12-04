@@ -15,7 +15,7 @@ uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
 uv run main.py --sim 1000    # N경기 일괄 시뮬레이션 → 밸런스 통계
 uv run main.py --gui         # 390×844 세로형 pygame 화면 (새 경기마다 홈 팀·구장이 바뀐다)
 uv run main.py --gui --allstar   # 전반기를 진행한 뒤 올스타전: 선발 결과 → 경기 시작 → MVP
-uv run main.py --gui --season    # 정규시즌을 진행한 뒤 시상식(부문별 1~10위)·순위 → 포스트시즌을 한 경기씩
+uv run main.py --gui --season    # 정규시즌 → 시상식(부문별 1~10위)·순위 → 포스트시즌을 한 경기씩 → 오프시즌 → 다음 시즌 (저장 안 함)
 ```
 
 GUI 화면: 위에서부터 이닝별 점수판(R·H·E), 그라운드(주자·투수와 투구 폼·타자 이름), 투수·타자 카드(오늘 기록), 중계 피드, 버튼.
