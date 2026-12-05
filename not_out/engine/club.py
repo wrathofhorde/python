@@ -304,6 +304,11 @@ def free_agent(x: Batter | Pitcher, origin: Team, level: float, released: bool =
     return FreeAgent(x, origin, salary(x, level), _round(market_value(x, level)), released)
 
 
+def fa_due(x: Batter | Pitcher) -> bool:
+    """오프시즌 전에 보면 이번 오프시즌에 계약이 끝나 FA가 되는 선수인지 (연차·계약 연수를 넘기기 전 값으로 본다)."""
+    return x.pro_years + 1 >= FA_YEARS and x.contract <= 1
+
+
 def fa_preview(teams: list[Team], season: Season) -> list[FreeAgent]:
     """오프시즌 전에 미리 보는 FA (화면의 스토브리그용): 이번 시즌 1군 선수 중 이번 오프시즌에 계약이 끝나는 FA 자격 선수.
     연봉은 지금 기량으로 어림한 값이다. 실제 시장은 성장·노쇠·은퇴와 연봉 정리 뒤에 열린다."""
@@ -311,7 +316,7 @@ def fa_preview(teams: list[Team], season: Season) -> list[FreeAgent]:
     out = []
     for t in teams:
         for x in t.batters + t.all_pitchers:
-            if x.pro_years + 1 >= FA_YEARS and x.contract <= 1:
+            if fa_due(x):
                 now = season.payrolls[t].pay.get(x, 0) if t in season.payrolls else 0
                 value = _round(market_value(x, level))
                 out.append(FreeAgent(x, t, max(value, _round(CUT_LIMIT * now)), value))

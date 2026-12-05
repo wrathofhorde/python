@@ -23,13 +23,14 @@ import pygame
 from pygame import freetype, gfxdraw
 
 from engine import Game, load_teams
-from engine.awards import batting_awards, honor_awards, pitching_awards
+from engine.awards import batting_awards, honor_awards, pitching_awards, war_table
 from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
 from engine.postseason import ROUNDS, date_label
 from engine.club import EXPANSION_COST, EXPANSION_SEATS, FA_LEVELS, MAX_CAPACITY, fa_preview, preview_view
 from engine.finance import TICKETS, ledgers, signed
 from engine.front_office import AUTO, FrontOffice
 from engine.league import League
+from engine.report import GRADE_SHARE, TeamReport, team_report
 from engine.world import CITIES, DIFFICULTIES, NICKNAMES, REGIONS, Setup, expected_crowd
 from engine.trade import CASH_MAX, PLAYER_TRADES, TradeOffer, control_years, desk_of
 from engine.salary import MIN_SALARY
@@ -312,6 +313,8 @@ class GameView:
         self.post_iter = None  # 포스트시즌 경기를 하나씩 내주는 생성기
         self.post_next = None  # 다음에 치를 포스트시즌 경기 (아직 안 치름)
         self.offseason = None
+        self.report: dict | None = None  # 팀 분석 보고서 화면 (플레이어 구단, 오프시즌 첫 화면)
+        self.report_cache: TeamReport | None = None  # 시즌 직후 보고서 (보고서 화면·스토브리그가 같이 쓴다)
         self.stove: dict | None = None  # 스토브리그 결정 화면 (플레이어 구단, 오프시즌 직전)
         self.trade: dict | None = None  # 트레이드 화면 (플레이어 구단, 오프시즌 FA 시장 뒤)
         self.off_state = None  # FA 시장까지 마친 오프시즌 중간 상태 (트레이드 화면 동안)
@@ -672,6 +675,8 @@ class GameView:
         if self.hall:
             if self.trade is not None:
                 self._draw_trade(s)
+            elif self.report is not None:
+                self._draw_report(s)
             elif self.stove is not None:
                 self._draw_stove(s)
             else:
@@ -1836,6 +1841,8 @@ class GameView:
             return True
         if self.trade is not None:
             return self._handle_trade(ev)
+        if self.report is not None:
+            return self._handle_report(ev)
         if self.stove is not None:
             return self._handle_stove(ev)
         if ev.type == pygame.KEYDOWN:
@@ -1884,7 +1891,7 @@ class GameView:
             self.drag = None
         elif what == "offseason" and self.offseason is None:
             if self.player_team is not None and self.stove is None:
-                self._open_stove()
+                self.report = {"scroll": 0, "drag": None}  # 팀 분석 보고서부터 보고 스토브리그로
             else:
                 self.busy = ("offseason", "오프시즌을 진행하는 중...")
         elif what == "next" and self.offseason is not None:
@@ -1895,6 +1902,152 @@ class GameView:
             self._log({"e": "game"})
             self.hall_tab = self.hall_tabs.index("포스트시즌")
             self.hall_scroll = 10 ** 6  # 맨 아래(방금 결과와 다음 경기)로
+
+    # ---------- 팀 분석 보고서 (오프시즌 첫 화면, 스토브리그·트레이드의 탭) ----------
+
+    def _season_report(self) -> TeamReport:
+        """시즌이 끝난 뒤(오프시즌 전) 플레이어 구단의 보고서. 한 번 만들어 보고서 화면과 스토브리그가 같이 쓴다."""
+        if self.report_cache is None:
+            team, season = self.player_team, self.season
+            self.report_cache = team_report(team, season.teams, preview_view(team, season), war_table(season))
+        return self.report_cache
+
+    def _trade_report(self) -> TeamReport:
+        tr = self.trade
+        if tr["report"] is None:
+            team = self.player_team
+            tr["report"] = team_report(team, tr["desk"].teams, tr["desk"].views[team], before=False)
+        return tr["report"]
+
+    def _need_tag(self, rep: TeamReport, x, own: bool) -> str:
+        """FA 목록의 표시: 보강할 자리를 메울 남의 선수는 "필요", 보강할 자리의 우리 주전은 "붙잡기"."""
+        spot = rep.spot_of(x)
+        if own:
+            return "붙잡기" if spot is not None and spot.need and x in spot.players else ""
+        return "필요" if rep.wanted(x) else ""
+
+    def _report_rows(self, rep: TeamReport, width: int) -> list[tuple]:
+        """(종류, 높이, ...) 줄 목록. 종류: head / text / spot / gap."""
+        rows: list[tuple] = []
+
+        def text(t: str, color=TEXT, font=None) -> None:
+            font = font or self.f_small
+            for part in _wrap(t, font, width):
+                rows.append(("text", 21 if font is self.f_small else 18, part, color, font))
+
+        rows.append(("head", 28, "프런트 추천", ""))
+        for line in rep.strategy:
+            text(line)
+        rows.append(("gap", 8))
+        rows.append(("head", 28, "자리별 전력", "리그 순위 · 평균과 차이 · WAR"))
+        for sp in rep.spots:
+            rows.append(("spot", 26, sp))
+            who = " · ".join(f"{x.name} {x.overall:.0f}" for x in sp.players) or "그 자리 선수가 없어요"
+            text(who, DIM, self.f_tiny)
+            if sp.risks:
+                text("위험: " + ", ".join(sp.risks), OUT_ON, self.f_tiny)
+            if sp.prospects:
+                text("유망주: " + ", ".join(f"{x.name} {x.age}세 {x.overall:.0f}→{x.potential}" for x in sp.prospects),
+                     BALL_ON, self.f_tiny)
+            rows.append(("gap", 4))
+        rows.append(("gap", 6))
+        top = max(1, round(rep.teams * GRADE_SHARE))
+        text(f"기량은 타자 컨택·파워·선구안, 투수 구위·제구의 평균이에요. 주전은 그 자리에서 가장 나은 선수"
+             f"(선발 5명, 불펜 4명)로 봐요. 리그 {top}위까지 강함, {rep.teams - top + 1}위부터 약함."
+             " 보강 표시는 약하거나, 주전이 떠나는데 이어받을 유망주가 없는 자리 중 급한 곳이에요.", DIM, self.f_tiny)
+        return rows
+
+    def _draw_report_body(self, s: pygame.Surface, body: pygame.Rect, rep: TeamReport, holder: dict) -> None:
+        """보고서 본문을 body 안에 그린다. holder["scroll"](픽셀)만큼 올려 그린다."""
+        x0, x1 = body.x + 14, body.right - 14
+        rows = self._report_rows(rep, x1 - x0)
+        total = sum(r[1] for r in rows)
+        holder["scroll"] = max(0, min(holder.get("scroll", 0), total - body.height + 8))
+        prev = s.get_clip()
+        s.set_clip(body)
+        y = body.y - holder["scroll"]
+        grade_color = {"강함": BALL_ON, "보통": TEXT, "약함": OUT_ON, "없음": OUT_ON}
+        for row in rows:
+            kind, h = row[0], row[1]
+            if y + h < body.y or y > body.bottom:
+                y += h
+                continue
+            if kind == "head":
+                s.blit(self.f_mid_b.render(row[2], True, ACCENT), (x0, y + 3))
+                if row[3]:
+                    t = self.f_tiny.render(row[3], True, DIM)
+                    s.blit(t, (x1 - t.get_width(), y + 6))
+                pygame.draw.line(s, CARD, (x0, y + h - 2), (x1, y + h - 2))
+            elif kind == "text":
+                s.blit(row[4].render(row[2], True, row[3]), (x0, y + 1))
+            elif kind == "spot":
+                sp = row[2]
+                s.blit(self.f_mid_b.render(sp.name, True, TEXT), (x0, y + 4))
+                s.blit(self.f_mid_b.render(sp.grade, True, grade_color[sp.grade]), (x0 + 72, y + 4))
+                info = f"{sp.rank}위 {sp.diff:+.1f}" if sp.players else ""
+                s.blit(self.f_small.render(info, True, DIM), (x0 + 116, y + 4))
+                wt = self.f_small.render(f"WAR {sp.war:.1f}", True, DIM)
+                s.blit(wt, (x1 - wt.get_width(), y + 4))
+                if sp.need:
+                    self._pill(s, "보강", (x1 - wt.get_width() - 30, y + 13), BG, ACCENT, self.f_tiny)
+            y += h
+        s.set_clip(prev)
+        if holder["scroll"] < total - body.height + 8:
+            self._pill(s, "▼ 아래로 더 있어요", (body.centerx, body.bottom - 10), BG, DIM, self.f_tiny)
+
+    def _scroll_event(self, ev: pygame.event.Event, holder: dict) -> bool:
+        """보고서 본문 굴리기 (휠·끌기). 끌기로 처리한 입력이면 True."""
+        if ev.type == pygame.MOUSEWHEEL:
+            holder["scroll"] = holder.get("scroll", 0) - ev.y * 40
+            return True
+        if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+            holder["drag"] = (ev.pos[1], holder.get("scroll", 0), False)
+            return False
+        drag = holder.get("drag")
+        if ev.type == pygame.MOUSEMOTION and drag is not None:
+            dy = ev.pos[1] - drag[0]
+            if abs(dy) > DRAG_SLOP or drag[2]:
+                holder["drag"] = (drag[0], drag[1], True)
+                holder["scroll"] = drag[1] - dy
+            return True
+        if ev.type == pygame.MOUSEBUTTONUP and ev.button == 1 and drag is not None:
+            holder["drag"] = None
+            return drag[2]  # 끌었으면 누름으로 치지 않는다
+        return False
+
+    def _draw_report(self, s: pygame.Surface) -> None:
+        team, rep = self.player_team, self._season_report()
+        s.fill(BG)
+        s.blit(self.f_title.render("팀 분석", True, ACCENT), (16, 12))
+        sub = self.f_tiny.render(f"{team.name} · {self.season.year} 시즌 뒤", True, DIM)
+        s.blit(sub, (W - 16 - sub.get_width(), 20))
+        area = pygame.Rect(16, LINE_Y, W - 32, BTN_Y - 10 - LINE_Y)
+        pygame.draw.rect(s, PANEL, area, border_radius=12)
+        self._draw_report_body(s, area.inflate(0, -16), rep, self.report)
+        self.report_btns = []
+        r = pygame.Rect(16, BTN_Y, W - 32, BTN_H)
+        pygame.draw.rect(s, BTN, r, border_radius=14)
+        t = self.f_big.render("스토브리그로", True, TEXT)
+        s.blit(t, t.get_rect(center=r.center))
+        self.report_btns.append((r, "stove"))
+
+    def _handle_report(self, ev: pygame.event.Event) -> bool:
+        if self._scroll_event(ev, self.report):
+            return True
+        if ev.type == pygame.KEYDOWN:
+            if ev.key == pygame.K_ESCAPE:
+                self.report = None  # 시상식 화면으로 돌아간다
+            elif ev.key in (pygame.K_SPACE, pygame.K_RETURN):
+                self._report_done()
+            return True
+        if (ev.type == pygame.MOUSEBUTTONUP and ev.button == 1
+                and any(r.collidepoint(ev.pos) for r, _ in getattr(self, "report_btns", []))):
+            self._report_done()
+        return True
+
+    def _report_done(self) -> None:
+        self.report = None
+        self._open_stove()
 
     # ---------- 스토브리그 (플레이어 구단의 돈 결정) ----------
 
@@ -1940,18 +2093,22 @@ class GameView:
             s.blit(self.f_mid_b.render(t, True, ACCENT), (x0, y))
             y += 24
 
-        bw = (x1 - x0 - 6) // 2
-        for k, (name, label) in enumerate((("money", "구단 살림"), ("fa", "FA 시장"))):
+        bw = (x1 - x0 - 12) // 3
+        for k, (name, label) in enumerate((("money", "구단 살림"), ("fa", "FA 시장"), ("report", "팀 분석"))):
             r = pygame.Rect(x0 + k * (bw + 6), y, bw, 32)
             pygame.draw.rect(s, BTN if st["tab"] == name else CARD, r, border_radius=10)
             t = self.f_mid_b.render(label, True, TEXT)
             s.blit(t, t.get_rect(center=r.center))
             rects.append((r, ("tab", name)))
         y += 40
-        if st["tab"] == "fa":
+        if st["tab"] == "report":
+            body = pygame.Rect(area.x, y, area.width, area.bottom - 8 - y)
+            self._draw_report_body(s, body, self._season_report(), st)
+        elif st["tab"] == "fa":
             text("조건은 계약금 단계예요 (연봉은 공식대로, 잔고에서 바로)", DIM, self.f_tiny)
             text("다른 구단 선수는 보상금(지난해 연봉 ×1.5)도 내요", DIM, self.f_tiny)
             text("누르면: 맡김(추천) → 없음 → 보통 → 높음 → 안 냄", DIM, self.f_tiny)
+            text("필요: 보강할 자리를 메울 선수 · 붙잡기: 그 자리 우리 주전", BALL_ON, self.f_tiny)
             y += 4
             if not st["fa"]:
                 text("이번 오프시즌에 계약이 끝나는 1군 FA가 없어요", DIM, self.f_tiny)
@@ -1964,9 +2121,14 @@ class GameView:
                 kind = POS_SHORT.get(x.position, x.position) if hasattr(x, "position") else _star_pos(x.role)
                 own = f.origin is team
                 left = f"{x.name} {kind} {x.age + 1}세 {x.overall:.0f} · {'우리' if own else f.origin.short}"
-                s.blit(self.f_small.render(left, True, ACCENT if own else TEXT), (x0, y + 5))
+                lt = self.f_small.render(left, True, ACCENT if own else TEXT)
+                s.blit(lt, (x0, y + 5))
                 right = self.f_small.render(f"{money(f.salary)}  {state}", True, TEXT)
                 s.blit(right, (x1 - right.get_width(), y + 5))
+                tag = self._need_tag(self._season_report(), x, own)
+                if tag:
+                    tt = self.f_tiny.render(tag, True, BALL_ON)
+                    s.blit(tt, (min(x0 + lt.get_width() + 6, x1 - right.get_width() - tt.get_width() - 6), y + 7))
                 rects.append((r, ("fa", x)))
                 y += 34
             text("이번 시즌 1군 기준 예상이에요. 실제 시장은 오프시즌에 열리고, 연봉 정리로 풀린 선수도 나와요.",
@@ -2038,6 +2200,8 @@ class GameView:
             self.stove_btns.append((r, what))
 
     def _handle_stove(self, ev: pygame.event.Event) -> bool:
+        if self.stove["tab"] == "report" and self._scroll_event(ev, self.stove):
+            return True
         if ev.type == pygame.KEYDOWN:
             if ev.key == pygame.K_ESCAPE:
                 self.stove = None  # 시상식 화면으로 돌아간다
@@ -2088,7 +2252,8 @@ class GameView:
         desk = desk_of(self.off_state)
         team = self.player_team
         self.trade = {"desk": desk, "offers": desk.offers_for(team), "answered": {}, "partner": None,
-                      "theirs": None, "ours": None, "cash": 0, "msg": "", "ok": False, "rects": []}
+                      "theirs": None, "ours": None, "cash": 0, "msg": "", "ok": False, "rects": [],
+                      "tab": "trade", "report": None, "scroll": 0, "drag": None}
 
     def _trade_rows(self, team) -> list:
         desk = self.trade["desk"]
@@ -2128,6 +2293,19 @@ class GameView:
             s.blit(t, t.get_rect(center=r.center))
             rects.append((r, what))
 
+        tw = (x1 - x0 - 6) // 2
+        for k, (name, label) in enumerate((("trade", "트레이드"), ("report", "팀 분석"))):
+            button(pygame.Rect(x0 + k * (tw + 6), y, tw, 28), label, ("tab", name), tr["tab"] == name)
+        y += 36
+        if tr["tab"] == "report":
+            if tr["report"] is None:  # 트레이드가 성사되면 다시 만든다
+                tr["report"] = team_report(team, desk.teams, desk.views[team], before=False)
+            body = pygame.Rect(area.x, y, area.width, area.bottom - 8 - y)
+            self._draw_report_body(s, body, tr["report"], tr)
+            tr["rects"] = rects
+            self._draw_trade_button(s)
+            return
+
         s.blit(self.f_mid_b.render("받은 제안", True, ACCENT), (x0, y))
         y += 24
         if not tr["offers"]:
@@ -2159,7 +2337,8 @@ class GameView:
         partner = tr["partner"]
         if partner is None:
             text("상대 구단을 고르면 선수 목록이 나와요. 받을 선수와 줄 선수를 하나씩 고르고 현금을 정해 제안해요."
-                 " 상대는 앞으로 몇 시즌의 기량·연봉과 자기 돈 사정으로 따져 이득이면 받아요.")
+                 " 상대는 앞으로 몇 시즌의 기량·연봉과 자기 돈 사정으로 따져 이득이면 받아요."
+                 " 초록색 선수는 팀 분석의 보강할 자리를 메울 수 있어요.")
         else:
             half = (x1 - x0 - 8) // 2
             s.blit(self.f_tiny.render(f"받을 선수 ({partner.short})", True, DIM), (x0, y))
@@ -2172,13 +2351,21 @@ class GameView:
                     r = pygame.Rect(x0 + col * (half + 8), y, half, 22)
                     on = tr[key] is x
                     pygame.draw.rect(s, BTN if on else CARD, r, border_radius=6)
-                    s.blit(self.f_tiny.render(self._trade_name(x), True, TEXT), (r.x + 6, r.y + 3))
+                    want = key == "theirs" and self._trade_report().wanted(x)
+                    s.blit(self.f_tiny.render(self._trade_name(x), True, BALL_ON if want and not on else TEXT),
+                           (r.x + 6, r.y + 3))
                     rects.append((r, (key, x)))
                     y += 24
             y = top + TRADE_ROWS * 24 + 2
             for key, label in (("theirs", "받음"), ("ours", "줌")):
                 if tr[key] is not None:
                     text(f"{label}: {self._trade_info(tr[key])}", TEXT)
+            if tr["theirs"] is not None:
+                rp = self._trade_report()
+                x = tr["theirs"]
+                spot = rp.spot_of(x)
+                text(f"오면 {rp.fit(x)}" + (f" · {spot.name} 보강" if rp.wanted(x) else ""),
+                     BALL_ON if rp.wanted(x) else DIM)
             cash = tr["cash"]
             label = "현금 없음" if not cash else f"현금 {money(abs(cash))} " + ("우리가 줌" if cash > 0 else "받음")
             button(pygame.Rect(x0, y, 44, 28), "−", ("cash", -TRADE_CASH_STEP))
@@ -2191,7 +2378,9 @@ class GameView:
         if tr["msg"]:
             text(tr["msg"], BALL_ON if tr["ok"] else OUT_ON)
         tr["rects"] = rects
+        self._draw_trade_button(s)
 
+    def _draw_trade_button(self, s: pygame.Surface) -> None:
         self.trade_btns = []
         r = pygame.Rect(16, BTN_Y, W - 32, BTN_H)
         pygame.draw.rect(s, BTN, r, border_radius=14)
@@ -2200,6 +2389,8 @@ class GameView:
         self.trade_btns.append((r, "done"))
 
     def _handle_trade(self, ev: pygame.event.Event) -> bool:
+        if self.trade["tab"] == "report" and self._scroll_event(ev, self.trade):
+            return True
         if ev.type == pygame.KEYDOWN:
             if ev.key in (pygame.K_SPACE, pygame.K_RETURN):
                 self._trade_done()
@@ -2214,7 +2405,9 @@ class GameView:
         for r, (kind, value) in tr["rects"]:
             if not r.collidepoint(ev.pos):
                 continue
-            if kind in ("accept", "reject"):
+            if kind == "tab":
+                tr["tab"], tr["scroll"] = value, 0
+            elif kind in ("accept", "reject"):
                 self._trade_answer(value, kind == "accept")
             elif kind == "partner":
                 tr["partner"], tr["theirs"], tr["msg"] = value, None, ""
@@ -2235,6 +2428,7 @@ class GameView:
             offer = tr["offers"][i]
             why = tr["desk"].check(offer, auto=True)
             tr["answered"][i] = ("안 됨: " + why) if why else "성사: " + tr["desk"].execute(offer, "받음").text()
+            tr["report"] = None
         else:
             tr["answered"][i] = "거절했어요"
         self._log({"e": "accept" if accept else "reject", "i": i})
@@ -2244,6 +2438,7 @@ class GameView:
         ok, msg = tr["desk"].propose(TradeOffer(self.player_team, ours, partner, theirs, cash))
         tr["ok"], tr["msg"] = ok, ("성사: " if ok else "안 됨: ") + msg
         if ok:
+            tr["report"] = None
             tr["theirs"] = tr["ours"] = None
             tr["cash"] = 0
             self._log({"e": "propose", "partner": partner.short, "theirs": theirs.name, "ours": ours.name,
