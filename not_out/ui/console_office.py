@@ -81,7 +81,8 @@ class ConsoleOffice(FrontOffice):
         cands = view.candidates()[:SHOW_CANDIDATES]
         if not cands:
             return advice
-        self.say("\n  [연봉 정리] 내보내면 빈자리는 드래프트 신인(최저 연봉)으로 채워요. 몸값 대비 기량이 처지는 순서:")
+        self.say("\n  [고액 선수 내보내기] 연봉은 협상하지 않아요. 돈을 줄이려면 선수를 내보내요.")
+        self.say("  내보내면 빈자리는 드래프트 신인(최저 연봉)으로 채워요. 몸값 대비 기량이 처지는 순서:")
         if view.must_cut:
             self.say(f"  ! 안전장치: {view.cut_reason}. {money(view.must_cut)} 이상 줄여야 해요 (모자라면 이 순서대로 더 내보내요)")
         for i, x in enumerate(cands, 1):

@@ -104,7 +104,7 @@ FIELD_Y, FIELD_H = 146, 250
 CARD_Y, CARD_H = 404, 80
 FEED_Y = 492
 BTN_Y, BTN_H = H - 76, 56
-STOVE_CANDIDATES = 8  # 스토브리그 화면의 연봉 정리 후보 수
+STOVE_CANDIDATES = 8  # 스토브리그 화면의 고액 선수 내보내기(연봉 정리) 후보 수
 STOVE_FA = 15  # 스토브리그 FA 탭에 보여 주는 선수 수 (우리 구단 선수 먼저, 나머지는 몸값 순)
 TRADE_ROWS = 10  # 트레이드 화면에서 구단마다 보여 주는 선수 수 (기량 순)
 TRADE_CASH_STEP = 10000  # 현금 버튼 한 번에 1억
@@ -329,7 +329,7 @@ class GameView:
             lines = [f"정규시즌 수지 {signed(book.profit)} (수입 {money(book.income)}, 지출 {money(book.spending)})",
                      f"이대로면 잔고 {signed(funds)}"]
             if book.profit < 0:
-                lines.append("오프시즌 스토브리그에서 연봉 정리·입장권 가격·구장 증축을 정할 수 있어요."
+                lines.append("오프시즌 스토브리그에서 고액 선수 내보내기·입장권 가격·구장 증축을 정할 수 있어요."
                              " 포스트시즌에 나가면 입장 수입이 더 들어와요.")
             self.popup = (f"{self.player_team.name} 살림", lines)
 
@@ -2138,7 +2138,7 @@ class GameView:
                     s.blit(tt, (min(x0 + lt.get_width() + 6, x1 - right.get_width() - tt.get_width() - 6), y + 7))
                 rects.append((r, ("fa", x)))
                 y += 34
-            text("이번 시즌 1군 기준 예상이에요. 실제 시장은 오프시즌에 열리고, 연봉 정리로 풀린 선수도 나와요.",
+            text("이번 시즌 1군 기준 예상이에요. 실제 시장은 오프시즌에 열리고, 내보낸 고액 선수도 나와요.",
                  DIM, self.f_tiny)
         else:
             text(f"지난 시즌 수입 {money(b.income)} − 지출 {money(b.spending)} = {signed(b.profit)}", DIM, self.f_tiny)
@@ -2177,7 +2177,8 @@ class GameView:
                        else f"잔고가 {money(EXPANSION_COST)} 넘어야 해요")
                 text(f"지금은 못 해요 ({why})", DIM, self.f_tiny)
 
-            head("연봉 정리 (눌러서 고르기)")
+            head("고액 선수 내보내기 (눌러서 고르기)")
+            text("연봉은 협상하지 않아요. 돈을 줄이려면 선수를 내보내요", DIM, self.f_tiny)
             if view.must_cut:
                 text(f"안전장치: {view.cut_reason} — 모자라면 몸값 대비 기량 순서로 더 내보내요", OUT_ON, self.f_tiny)
             if not st["cands"]:
