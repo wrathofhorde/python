@@ -7,7 +7,7 @@
   맡은 구단. 찾고 거를 값(이름·나이·포지션·기량·소속 등)은 칸으로, 나머지 세부 값은 JSON 칸(`data`)에 둔다.
   `load`는 `League.to_dict`와 똑같은 모양을 다시 만든다.
 - **기록** (해마다 쌓인다): 선수별 시즌 성적(1군·2군·포스트시즌, WAR), 순위, 포스트시즌 시리즈, 수상, 경기별
-  점수와 박스스코어, 이동(FA·트레이드·지명·은퇴·방출·연봉 정리), 감독·스카우트 교체, 구단 재정.
+  점수와 박스스코어(최근 `BOX_SEASONS` 시즌만), 이동(FA·트레이드·지명·은퇴·방출·연봉 정리), 감독·스카우트 교체, 구단 재정.
   통산 기록은 뷰(`batting_career`, `pitching_career`)로 본다. 은퇴하거나 리그를 떠난 선수도 `players`에
   상태(`은퇴`·`떠남`)와 함께 남는다.
 
@@ -123,6 +123,7 @@ CREATE VIEW IF NOT EXISTS pitching_career AS
 """
 
 # 연도별로 지우고 다시 쓰는 기록 표 (같은 해를 다시 저장해도 겹치지 않게)
+BOX_SEASONS = 10  # 경기별 박스스코어는 최근 이만큼의 시즌만 남긴다 (경기 점수·시즌 성적은 모두 남긴다)
 RECORD_TABLES = ("batting_seasons", "pitching_seasons", "standings", "series", "awards", "games", "box_batting",
                  "box_pitching")
 OFFSEASON_TABLES = ("moves", "staff_changes", "finances")
@@ -342,6 +343,8 @@ class Store:
             self.db.executemany(f"INSERT INTO games VALUES ({_q(21)})", games)
             self.db.executemany(f"INSERT INTO box_batting VALUES ({_q(6 + len(BAT_FIELDS))})", bbox)
             self.db.executemany(f"INSERT INTO box_pitching VALUES ({_q(6 + len(PIT_FIELDS))})", pbox)
+            for table in ("box_batting", "box_pitching"):  # 오래된 박스스코어는 지운다 (아무 판단에도 쓰지 않는 기록)
+                self.db.execute(f"DELETE FROM {table} WHERE slot_id = ? AND year <= ?", (sid, y - BOX_SEASONS))
         off = pending.get("offseason")
         if off:
             y = off["year"]
