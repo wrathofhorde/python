@@ -4,15 +4,17 @@
 
 ## 슬롯
 
-| 슬롯 | 쓰는 곳 |
+슬롯은 세 개(`slot1`~`slot3`)이고 터미널과 GUI가 같이 쓴다.
+
+| 쓰는 곳 | 슬롯 고르기 |
 |---|---|
-| `league` | 터미널 다년 리그 (`--league`). `--slot 이름`으로 다른 슬롯을 쓸 수 있다 |
-| `gui1`~`gui3` | GUI 시즌 모드 (`--gui --season`). 시작 화면에서 고른다 |
+| 터미널 다년 리그 (`--league`) | `--slot 1~3`, 없으면 1 |
+| GUI 시즌 모드 (`--gui --season`) | 시작 화면에서 고른다 |
 
 - `--db 경로`로 다른 파일을 쓴다. 시험할 때는 스크래치 폴더의 파일을 준다.
 - GUI 시작 화면은 슬롯 1~3을 보여 준다. 찬 슬롯은 누르면 이어 하고("구단 · 난이도 · 시즌"), "지우기"를 두 번 누르면 슬롯과 기록이 지워진다. 빈 슬롯은 누르면 새 게임(난이도 → 도시 → 구단 이름)이다. 명령줄로 새 게임 구성을 주면 `--slot 1~3`, 없으면 첫 빈 슬롯(다 찼으면 1)에 새로 만든다.
-- 터미널 슬롯도 GUI 슬롯도 서로 열 수 있다 (`--league --slot gui1`). 다만 GUI 슬롯의 진행 기록(시즌 중간)은 터미널에서 쓰지 않고 그해 시작 상태에서 이어 간다.
-- 처음 열 때 예전 JSON 저장이 있으면 한 번 옮긴다: `saves/league.json` → `league`, `saves/gui.json` → `gui1`(진행 기록 포함). 원본 파일은 그대로 둔다. 옮긴 슬롯에는 그 전 시즌들의 선수 성적이 없다 (원래 저장하지 않던 값).
+- GUI에서 하던 슬롯을 터미널에서 이어 가면 GUI 진행 기록(시즌 중간)은 쓰지 않고 그해 시작 상태에서 진행한다. 터미널은 해마다 저장할 때 진행 기록을 비우고 경기 수를 남겨서, 그 슬롯을 GUI에서 이어 할 수 있다 (맡은 구단이 없는 리그면 GUI는 정규시즌을 한 번에 치른다).
+- 처음 열 때 예전 JSON 저장이 있으면 한 번 옮긴다: `saves/gui.json` → 슬롯 1(진행 기록 포함), `saves/league.json` → 슬롯 2. 원본 파일은 그대로 둔다. 옮긴 슬롯에는 그 전 시즌들의 선수 성적이 없다 (원래 저장하지 않던 값).
 
 ## 지금 상태
 
@@ -54,7 +56,7 @@
 ```sql
 -- 통산 홈런 순위
 SELECT p.name, c.seasons, c.hr, c.war FROM batting_career c JOIN players p USING (slot_id, pid)
-WHERE c.slot_id = (SELECT id FROM slots WHERE name = 'gui1') ORDER BY c.hr DESC LIMIT 10;
+WHERE c.slot_id = (SELECT id FROM slots WHERE name = 'slot1') ORDER BY c.hr DESC LIMIT 10;
 -- 해마다 MVP
 SELECT a.year, p.name, a.team, a.value FROM awards a JOIN players p USING (slot_id, pid) WHERE a.award = 'MVP';
 ```

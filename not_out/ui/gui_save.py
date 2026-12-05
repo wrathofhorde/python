@@ -1,4 +1,4 @@
-"""GUI 시즌 모드의 저장: `saves/not_out.db`의 GUI 슬롯 1~3 (`engine/store.py`).
+"""GUI 시즌 모드의 저장: `saves/not_out.db`의 슬롯 1~3 (`engine/store.py`, 터미널 `--league`와 같이 쓴다).
 
 시즌 중간 상태(경기·순위·기록)를 통째로 저장하지 않는다. 그해 시즌을 시작하기 전의 리그 상태와
 그 뒤에 플레이어가 한 일의 기록(`gui_log`)만 남기고, 이어 할 때 같은 시드로 시즌을 다시 돌려 기록대로 따라간다.
@@ -19,19 +19,16 @@
 - {"e": "office", "k", "v"}: 감독·스카우트·드래프트 물음(k: boss·hire_boss·scout·hire_scout·draft_mode·pick)에 한 답
 오프시즌을 마치면 다음 해 시작 상태와 그해 기록을 저장하고 진행 기록을 비운다.
 
-슬롯은 터미널에서도 열린다: `--league --slot gui1`.
+터미널에서 같은 슬롯을 진행하면(`--league --slot 1`) 해마다 진행 기록을 비우고 그해 시작 상태로 저장한다.
 """
 
 from __future__ import annotations
 
 from engine.league import League
-from engine.store import Store
+from engine.store import SLOTS, Store, slot_name
 
-GUI_SLOTS = 3
-
-
-def slot_name(n: int) -> str:
-    return f"gui{n}"
+GUI_SLOTS = SLOTS
+__all__ = ["GUI_SLOTS", "GuiSave", "slot_name"]
 
 
 class GuiSave:

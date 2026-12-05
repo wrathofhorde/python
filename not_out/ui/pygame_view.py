@@ -3716,6 +3716,8 @@ class GameView:
     def _continue(self, n: int) -> None:
         self.save = GuiSave(self.store, slot_name(n))
         self.league = self.save.read()
+        if not self.save.games:  # 경기 수를 남기지 않은 슬롯이면 메뉴 값으로
+            self.save.games, self.save.farm_games = self.menu["games"], self.menu.get("farm_games")
         self.title = {"step": "wait", "rects": []}
         self.busy = ("resume", "저장한 곳까지 다시 진행하는 중...")
 

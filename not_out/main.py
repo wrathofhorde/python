@@ -2,7 +2,7 @@
 
     uv run main.py --season      # 시즌 진행 (팀 수·경기 수는 config.py)
     uv run main.py --season --teams 8 --games 14 --seed 3
-    uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/not_out.db의 league 슬롯에 저장
+    uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/not_out.db의 슬롯 1에 저장 (--slot 2·3)
     uv run main.py --league                    # 저장된 리그를 이어서 한 해 더
     uv run main.py --league --team 호크스        # 한 구단을 맡아 오프시즌 결정(감독·스카우트·드래프트)을 직접 내린다
     uv run main.py --league --new --difficulty hard   # 새 게임: 난이도 → 연고지(20개 도시) → 구단 이름을 고르고 시작
@@ -26,13 +26,12 @@ from engine import Game, Season, load_teams
 from engine.awards import format_awards, format_honors
 from engine.league import League
 from engine.salary import money
-from engine.store import DB_PATH, open_store
+from engine.store import DB_PATH, open_store, parse_slot
 from engine.team import Team
 from engine.world import Setup, build_league, format_setup
 
 ROOT = Path(__file__).parent
 DATA = ROOT / "data" / "teams.json"
-LEAGUE_SLOT = "league"  # --league 기본 저장 슬롯 (saves/not_out.db)
 
 
 def make_setup(args: argparse.Namespace) -> Setup | None:
@@ -84,7 +83,7 @@ def run_season(teams: int, games: int, seed: int | None, quiet: bool, save: bool
 
 
 def run_league(years: int, teams: int, games: int, seed: int | None, new: bool, save: bool,
-               my_team: str | None = None, setup: Setup | None = None, slot: str = LEAGUE_SLOT,
+               my_team: str | None = None, setup: Setup | None = None, slot: str = "slot1",
                auto: bool = False, db: Path = DB_PATH) -> None:
     """여러 해 연속 진행. 해마다 시즌을 치르고 오프시즌(성장·은퇴·신인)을 거쳐 저장한다.
     my_team: 플레이어가 맡을 구단(약칭이나 이름). 그 구단의 오프시즌 결정은 터미널에서 묻는다.
@@ -98,6 +97,7 @@ def run_league(years: int, teams: int, games: int, seed: int | None, new: bool, 
         store.delete(slot)  # 예전 기록까지 지우고 새로
         league = League.new(DATA, teams, seed=seed, setup=setup)
         store.save(slot, league)
+        store.set_gui(slot, games, config.FARM_GAMES_PER_TEAM)
         print(f"새 리그를 시작합니다 ({len(league.teams)}개 팀).")
         if league.player:
             print(league.format_setup())
@@ -137,6 +137,7 @@ def run_league(years: int, teams: int, games: int, seed: int | None, new: bool, 
             path = out_dir / f"league_{datetime.now():%Y%m%d_%H%M%S}_y{year:02d}.txt"
             path.write_text(league.last_report + "\n\n" + off.format() + "\n", encoding="utf-8")
         store.save(slot, league)  # 지금 상태와 그해 기록
+        store.set_gui(slot, games, config.FARM_GAMES_PER_TEAM)  # GUI에서 이어 할 때 쓸 경기 수 (진행 기록은 비운다)
     print()
     print(league.format_history())
     for review in (league.format_finances(), league.format_draft_review(), league.format_scout_review(),
@@ -217,14 +218,19 @@ def main() -> None:
     p.add_argument("--city", help="새 게임 연고지: 20개 도시 중 번호나 이름 (없으면 터미널에서 묻는다)")
     p.add_argument("--name", help="새 게임 구단 이름: 목록의 번호나 이름 (없으면 터미널에서 묻는다)")
     p.add_argument("--auto", action="store_true", help="--league에서 새 게임의 플레이어 구단 결정도 컴퓨터가 내린다")
-    p.add_argument("--slot", default=None, help="저장 슬롯: --league는 이름 (기본 league), --gui --season은 1~3")
+    p.add_argument("--slot", default=None, help="저장 슬롯 1~3 (터미널과 GUI가 같이 쓴다). --league 기본 1, --gui --season은 없으면 시작 화면에서 고른다")
     p.add_argument("--db", type=Path, default=DB_PATH, help="저장 파일 (SQLite, 기본 saves/not_out.db)")
     args = p.parse_args()
     setup = make_setup(args) if (args.league or args.season) else None
 
+    if args.slot is not None:
+        try:
+            parse_slot(args.slot)
+        except ValueError as e:
+            raise SystemExit(str(e)) from None
     if args.league:
         run_league(args.years, args.teams, args.games, args.seed, args.new, args.save, args.team, setup,
-                   args.slot or LEAGUE_SLOT, args.auto, args.db)
+                   parse_slot(args.slot), args.auto, args.db)
     elif args.season and not args.gui:
         run_season(args.teams, args.games, args.seed, args.quiet, args.save, setup)
     elif args.sim:

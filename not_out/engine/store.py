@@ -1,7 +1,7 @@
 """SQLite 저장소 (`saves/not_out.db`): 리그 상태와 기록을 슬롯별로 남긴다.
 
-한 파일에 슬롯이 여러 개 있다. 터미널 리그는 "league"(또는 `--slot`으로 고른 이름), GUI 시즌 모드는
-"gui1"~"gui3"이다. 슬롯마다 두 가지를 저장한다.
+한 파일에 슬롯이 세 개("slot1"~"slot3") 있고, 터미널 리그(`--league --slot N`)와 GUI 시즌 모드(시작 화면)가
+같은 슬롯을 함께 쓴다. 슬롯마다 두 가지를 저장한다.
 
 - **지금 상태** (다음 시즌을 시작할 때 필요한 것): 구단, 선수, 감독·스카우트(소속과 풀), 연도별 리그 요약,
   맡은 구단. 찾고 거를 값(이름·나이·포지션·기량·소속 등)은 칸으로, 나머지 세부 값은 JSON 칸(`data`)에 둔다.
@@ -394,6 +394,23 @@ class Store:
         return True
 
 
+SLOTS = 3  # 저장 슬롯 수 (터미널과 GUI가 같이 쓴다)
+
+
+def slot_name(n: int) -> str:
+    return f"slot{n}"
+
+
+def parse_slot(text: str | int | None, default: int = 1) -> str:
+    """명령줄의 슬롯 값(1~3, 없으면 default)을 슬롯 이름으로."""
+    if text is None or text == "":
+        return slot_name(default)
+    n = int(str(text).removeprefix("slot"))
+    if not 1 <= n <= SLOTS:
+        raise ValueError(f"슬롯은 1~{SLOTS}: {text}")
+    return slot_name(n)
+
+
 def _q(n: int) -> str:
     return ", ".join("?" * n)
 
@@ -403,8 +420,8 @@ def open_store(path: str | Path = DB_PATH) -> Store:
     store = Store(path)
     if store.db.execute("SELECT value FROM meta WHERE key = 'migrated'").fetchone() is None:
         saves = Path(path).parent
-        store.migrate_json(saves / "league.json", "league", "league")
-        store.migrate_json(saves / "gui.json", "gui1", "gui")
+        store.migrate_json(saves / "gui.json", slot_name(1), "gui")
+        store.migrate_json(saves / "league.json", slot_name(2), "league")
         with store.db:
             store.db.execute("INSERT OR REPLACE INTO meta VALUES ('migrated', ?)", (_now(),))
     return store

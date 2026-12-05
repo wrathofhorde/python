@@ -8,7 +8,7 @@
 uv run main.py --season              # 시즌 진행 (팀 수·경기 수는 config.py)
 uv run main.py --season --save       # 시즌 리포트를 results/에 저장
 uv run main.py --season --teams 8 --games 14 --seed 3 --quiet
-uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/not_out.db의 league 슬롯에 저장
+uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/not_out.db의 슬롯 1에 저장 (--slot 2·3)
 uv run main.py --league                    # 저장된 리그를 이어서 한 해 더
 uv run main.py --league --team 호크스        # 한 구단을 맡아 오프시즌 결정(감독·스카우트·드래프트·스토브리그·FA·트레이드)을 직접 내린다 (Enter = 자동 판단)
 uv run main.py --league --new --difficulty hard   # 새 게임: 난이도 → 연고지(20개 도시) → 구단 이름을 고르고 시작 (맡은 구단 결정은 터미널에서)
@@ -84,9 +84,9 @@ uv run tools/make_teams.py           # 시드 고정 재생성
 | `ui/pygame_view.py` | 세로형 경기 진행 화면 (이닝별 점수판, 홈 구장 모양 그라운드와 주자 달리기, 투수·타자 카드, 중계 피드), 올스타 명단, 시즌 끝 시상식·순위·포스트시즌 화면, 팀 분석 보고서·스토브리그·트레이드·코치진(감독·스카우트)·드래프트 화면 |
 | `ui/console_office.py` | 터미널에서 맡은 구단의 오프시즌 결정을 묻는다 (`--league --team`) |
 | `ui/console_setup.py` | 터미널에서 새 게임(난이도·연고지·구단 이름)을 고른다 |
-| `engine/store.py` | SQLite 저장(`saves/not_out.db`, 슬롯 여러 개): 리그 상태와 선수별 시즌 성적·통산·수상·경기 박스스코어·이동·재정 기록 ([저장](docs/storage.md)) |
+| `engine/store.py` | SQLite 저장(`saves/not_out.db`, 터미널과 GUI가 같이 쓰는 슬롯 3개): 리그 상태와 선수별 시즌 성적·통산·수상·경기 박스스코어·이동·재정 기록 ([저장](docs/storage.md)) |
 | `engine/records.py` | 저장할 기록 모으기: 시즌 성적·순위·수상·박스스코어(오프시즌 전), 이동·교체·재정(오프시즌 뒤) |
-| `ui/gui_save.py` | GUI 시즌 모드 저장(SQLite GUI 슬롯 1~3): 그해 시작 리그와 진행 기록(정규시즌 경기일·경기 중 지시·운영 방침·타순·투수진, 포스트시즌 경기·스토브리그·트레이드·감독·스카우트·드래프트 답)을 남기고, 이어 할 때 같은 시드로 다시 돌려 그 자리로 돌아간다 |
+| `ui/gui_save.py` | GUI 시즌 모드 저장(SQLite 슬롯 1~3): 그해 시작 리그와 진행 기록(정규시즌 경기일·경기 중 지시·운영 방침·타순·투수진, 포스트시즌 경기·스토브리그·트레이드·감독·스카우트·드래프트 답)을 남기고, 이어 할 때 같은 시드로 다시 돌려 그 자리로 돌아간다 |
 | `data/teams.json` | 팀 풀 10개 (가상 선수, 생성기 산출물) |
 
 UI는 `Game.play_next()`를 부를 때마다 타석 하나가 진행되고, 새 중계 문장 목록을 받는다. `Game(..., record_plays=True)`로 만들면 `game.last_play`에 그 타석의 기록(`engine/play.py`의 `Play`: 결과 종류, 짧은 결과 문구, 투구 수와 투구 순서, 공을 처리한 수비 위치, 타석 시작 때 상황)이 남는다. 시즌 시뮬레이션은 기록을 끈다.
