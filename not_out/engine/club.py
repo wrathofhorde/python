@@ -277,6 +277,7 @@ class FreeAgent:
     value: int  # 시장 가치 (계약금의 기준)
     released: bool = False  # 연봉 정리로 풀린 선수: 보상금이 없고 원소속 구단은 다시 데려가지 않는다
     waived: bool = False  # 첫 번째로 물었을 때 조건이 없어 보상금 없이 다시 묻는 중
+    paid: int | None = None  # 미리 보기(`fa_preview`)만: 이번 시즌 연봉. 시장이 열릴 때 지난해 연봉이 이 값이 된다
 
     @property
     def years(self) -> int:
@@ -291,13 +292,18 @@ class FreeAgent:
         return _round(self.value * FA_LEVELS[level])
 
     @property
+    def last_salary(self) -> int:
+        """보상금의 기준인 지난해 연봉 (미리 보기면 이번 시즌 연봉)."""
+        return self.player.last_salary if self.paid is None else self.paid
+
+    @property
     def has_compensation(self) -> bool:
-        return not self.released and not self.waived and self.player.last_salary > 0
+        return not self.released and not self.waived and self.last_salary > 0
 
     def compensation(self, team: Team) -> int:
         if not self.has_compensation or team is self.origin:
             return 0
-        return _round(COMPENSATION * self.player.last_salary)
+        return _round(COMPENSATION * self.last_salary)
 
 
 def free_agent(x: Batter | Pitcher, origin: Team, level: float, released: bool = False) -> FreeAgent:
@@ -319,7 +325,7 @@ def fa_preview(teams: list[Team], season: Season) -> list[FreeAgent]:
             if fa_due(x):
                 now = season.payrolls[t].pay.get(x, 0) if t in season.payrolls else 0
                 value = _round(market_value(x, level))
-                out.append(FreeAgent(x, t, max(value, _round(CUT_LIMIT * now)), value))
+                out.append(FreeAgent(x, t, max(value, _round(CUT_LIMIT * now)), value, paid=now))
     return sorted(out, key=lambda f: -f.value)
 
 

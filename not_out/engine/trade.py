@@ -307,6 +307,27 @@ class TradeDesk:
                 best = (score, offer)
         return best
 
+    def suggest(self, a: Team, b: Team, y: Batter | Pitcher) -> tuple[TradeOffer, float] | None:
+        """a(플레이어 구단)가 b의 y를 받으려면: a가 줄 선수(`shop`)와 b가 받아들일 최소 현금 중 a의 이득이 가장 큰 조건과
+        그 이득 (어림, 만원). a에게 이득인 조건이 없으면 None. 현금이 음수면 b가 a에게 준다."""
+        wa, wb = self.cost_weight(a), self.cost_weight(b)
+        get_a, get_b = self.value(a, y), self.value(b, y)
+        best = None
+        for x in self.shop(a):
+            ga = get_a - self.value(a, x)
+            gb = self.value(b, x) - get_b
+            cash = max(_round_up((MARGIN - gb) / wb), -CASH_MAX)  # b가 받아들일 최소 현금 (needed_cash와 같은 기준)
+            if cash > CASH_MAX:
+                continue
+            mine = ga - wa * cash
+            if mine <= 0 or (best is not None and mine <= best[1]):
+                continue
+            offer = TradeOffer(a, x, b, y, cash)
+            if self.check(offer) or (cash < 0 and self.check(offer, auto=True)):
+                continue
+            best = (offer, mine)
+        return best
+
     def offers_for(self, team: Team, n: int = OFFERS_TO_PLAYER) -> list[TradeOffer]:
         """컴퓨터 구단들이 이 구단(플레이어)에 내는 제안: 두 구단 모두 이득인 거래 중 좋은 것부터, 상대 구단마다 하나."""
         found = []

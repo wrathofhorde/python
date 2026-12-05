@@ -9,10 +9,19 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from statistics import mean
 
-from .club import ClubView, chance, fa_due
+from .club import (
+    AUTO_FA_DRAW,
+    AUTO_FA_RESERVE,
+    FA_LEVELS,
+    ClubView,
+    FreeAgent,
+    attraction,
+    chance,
+    fa_due,
+)
 from .offseason import RETIRE_AGE
 from .player import Batter, Pitcher
-from .salary import money
+from .salary import MIN_SALARY, money
 from .team import Team
 
 SPOT_NAMES = {"C": "포수", "1B": "1루수", "2B": "2루수", "3B": "3루수", "SS": "유격수", "LF": "좌익수",
@@ -27,6 +36,7 @@ NEEDS_SHOWN = 3  # 추천 전략에 적는 보강 자리 수
 NEEDS_MAX = 4  # 보강 표시를 다는 자리 수 (약한 팀은 거의 모든 자리가 약해서 급한 자리만)
 WEIGHTS = {"bat": 0.5, "SP": 0.3, "RP": 0.2}  # 종합 전력: 타선 · 선발 · 불펜 비중
 RICH = 100000  # 다음 시즌 여유가 이만큼(10억) 넘으면 FA로 보강하라고 권한다
+TARGETS_SHOWN = 6  # 보강 후보 화면의 트레이드 후보 수
 
 
 @dataclass
@@ -90,6 +100,78 @@ class TeamReport:
         """우리 구단에 오면: 주전 / 경쟁 / 백업."""
         play = chance(self.team, x)
         return "주전" if play >= 1 else "경쟁" if play > 0 else "백업"
+
+    def key_of(self, x: Batter | Pitcher) -> str:
+        return x.position if isinstance(x, Batter) else "SP" if x.is_starter else "RP"
+
+    def bar(self, key: str) -> float:
+        """이 자리를 메우려면 넘어야 할 기량: 지금 주전 중 가장 약한 선수 (주전이 없으면 0)."""
+        s = next((s for s in self.spots if s.key == key), None)
+        return min((x.overall for x in s.players), default=0.0) if s is not None else 0.0
+
+    def trade_targets(self, key: str, teams: list[Team], skip: set | None = None,
+                      n: int = TARGETS_SHOWN) -> list[tuple[Team, Batter | Pitcher]]:
+        """다른 구단에서 이 자리를 메울 만한 선수: 지금 주전보다 기량이 높은 선수를 기량 순서로 n명.
+        그런 선수가 없으면 그 자리 기량 상위 n명. 지명타자 자리는 모든 타자를 본다. skip: 뺄 선수 (FA로 나갈 선수 등)."""
+        skip = skip or set()
+        pool = [(t, x) for t in teams if t is not self.team for x in t.org_batters + t.org_pitchers
+                if x not in skip and (isinstance(x, Batter) if key == "DH" else self.key_of(x) == key)]
+        pool.sort(key=lambda tx: -tx[1].overall)
+        better = [tx for tx in pool if tx[1].overall > self.bar(key)]
+        return (better or pool)[:n]
+
+
+@dataclass
+class FaOutlook:
+    """FA 한 명을 우리가 데려올 가능성 (어림): 계약금 단계별로 다른 구단의 예상 조건을 이기는지."""
+    wins: dict[str, bool]  # 단계 → 이길 것 같은지
+    rivals: int  # 조건을 낼 것 같은 다른 구단 수
+    play: float  # 우리 구단에 오면 출전 기회 (1 주전, 0.5 경쟁, 0 백업)
+
+    def text(self) -> str:
+        level = next((lv for lv in FA_LEVELS if self.wins[lv]), None)
+        tail = f" (경쟁 {self.rivals}곳, 어림)" if self.rivals else " (경쟁 없음, 어림)"
+        if level == "없음":
+            return "조건만 내도 올 것 같아요" + tail
+        if level is not None:
+            return f"계약금 {level}이면 유력" + tail
+        return "높음이어도 어려워요" + tail
+
+
+def fa_outlook(team: Team, fa: FreeAgent, teams: list[Team], views: dict[Team, ClubView]) -> FaOutlook:
+    """다른 구단은 자동 판단(`auto_offer`)처럼 주전으로 쓸 선수(원소속 구단은 주전 경쟁까지)에게, 계약금·보상금을 내고도
+    잔고가 30억 남고 늘어날 적자를 감당할 수 있는 가장 높은 단계를 낸다고 본다. 실제 시장은 성장·노쇠·연봉 정리 뒤에
+    열리고 자리와 돈 사정이 달라질 수 있다. views: 구단별 돈 사정 (`preview_view`)."""
+    rivals = []
+    for t in teams:
+        if t is team:
+            continue
+        play = chance(t, fa)
+        if play < (0.5 if t is fa.origin else 1.0):
+            continue
+        v = views[t]
+        # 시장이 열릴 때처럼: FA가 모두 남는다고 본 적자는 감당하고, 시장에 나간 선수는 최저 연봉 빈자리로 센다
+        allowed = max(0, v.deficit)
+        market_pay = v.payroll - sum(v.pay.get(y, 0) - MIN_SALARY for y in v.leaving)
+        over = market_pay + fa.salary - MIN_SALARY - v.budget - allowed
+        level = None
+        for lv in reversed(list(FA_LEVELS)):
+            cost = fa.bonus(lv) + fa.compensation(t)
+            left = v.funds - cost
+            if cost and left < AUTO_FA_RESERVE:
+                continue
+            if over > 0 and over + allowed > max(0, left) / AUTO_FA_DRAW:
+                continue
+            level = lv
+            break
+        if level is None:
+            continue
+        rivals.append((attraction(t, fa, play) + FA_LEVELS[level], t is fa.origin))
+    best = max(rivals, default=None)
+    play = chance(team, fa)
+    ours = attraction(team, fa, play)
+    wins = {lv: best is None or (ours + v, team is fa.origin) > best for lv, v in FA_LEVELS.items()}
+    return FaOutlook(wins, len(rivals), play)
 
 
 def _urgency(s: Spot) -> tuple:
