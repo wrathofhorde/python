@@ -74,6 +74,7 @@ class Series:
     club: dict = field(default_factory=dict)  # 선수 → 소속 구단
     mvp: Batter | Pitcher | None = None
     next_day: dt.date | None = None  # 지금 치르는(또는 막 치른) 경기 날짜
+    boxes: list = field(default_factory=list)  # 경기별 박스스코어 (저장용)
 
     @property
     def game_no(self) -> int:
@@ -87,6 +88,8 @@ class Series:
 
     def add(self, g: Game) -> None:
         """한 경기 기록을 시리즈 기록에 더한다."""
+        from .records import box_of
+        self.boxes.append(box_of(g, self.name, self.next_day, None))
         for b, line in g.batting_lines.items():
             self.batting.setdefault(b, BattingLine()).add(line)
         for p, line in g.pitching_lines.items():

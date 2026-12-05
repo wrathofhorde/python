@@ -8,19 +8,19 @@
 uv run main.py --season              # 시즌 진행 (팀 수·경기 수는 config.py)
 uv run main.py --season --save       # 시즌 리포트를 results/에 저장
 uv run main.py --season --teams 8 --games 14 --seed 3 --quiet
-uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/league.json에 저장
+uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/not_out.db의 league 슬롯에 저장
 uv run main.py --league                    # 저장된 리그를 이어서 한 해 더
 uv run main.py --league --team 호크스        # 한 구단을 맡아 오프시즌 결정(감독·스카우트·드래프트·스토브리그·FA·트레이드)을 직접 내린다 (Enter = 자동 판단)
 uv run main.py --league --new --difficulty hard   # 새 게임: 난이도 → 연고지(20개 도시) → 구단 이름을 고르고 시작 (맡은 구단 결정은 터미널에서)
 uv run main.py --season --difficulty normal --city 8 --name 11 --seed 3 --quiet   # 새 게임 구성으로 한 시즌 (도시·이름은 번호나 이름)
-uv run main.py --league --new --difficulty easy --city 1 --name 1 --auto --years 10 --file /tmp/x.json   # 맡은 구단도 자동, 다른 저장 파일
+uv run main.py --league --new --difficulty easy --city 1 --name 1 --auto --years 10 --db /tmp/x.db   # 맡은 구단도 자동, 다른 저장 파일
 uv run main.py               # 터미널 문자 중계로 한 경기 (풀의 1·2번 팀)
 uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
 uv run main.py --sim 1000    # N경기 일괄 시뮬레이션 → 밸런스 통계
 uv run main.py --gui         # 390×844 세로형 pygame 화면 (새 경기마다 홈 팀·구장이 바뀐다)
 uv run main.py --gui --rain      # 야외 구장 경기마다 경기 중 비 (강우 콜드·서스펜디드 연출, 서스펜디드는 이어서 보기)
 uv run main.py --gui --allstar   # 전반기를 진행한 뒤 올스타전: 선발 결과 → 경기 시작 → MVP
-uv run main.py --gui --season    # 시작 화면(이어 하기 / 새 게임: 난이도 → 도시 → 구단 이름) → 정규시즌 → 시상식(MVP·신인왕·골든글러브, 부문별 1~10위)·순위 → 포스트시즌을 한 경기씩 → 스토브리그·트레이드 → 오프시즌 → 다음 시즌 (saves/gui.json에 저장)
+uv run main.py --gui --season    # 시작 화면(이어 하기 / 새 게임: 난이도 → 도시 → 구단 이름) → 정규시즌 → 시상식(MVP·신인왕·골든글러브, 부문별 1~10위)·순위 → 포스트시즌을 한 경기씩 → 스토브리그·트레이드 → 오프시즌 → 다음 시즌 (saves/not_out.db의 슬롯 1~3에 저장)
 ```
 
 GUI 화면: 위에서부터 이닝별 점수판(R·H·E), 그라운드(주자·투수와 투구 폼·타자 이름), 투수·타자 카드(오늘 기록), 중계 피드, 버튼.
@@ -84,7 +84,9 @@ uv run tools/make_teams.py           # 시드 고정 재생성
 | `ui/pygame_view.py` | 세로형 경기 진행 화면 (이닝별 점수판, 홈 구장 모양 그라운드와 주자 달리기, 투수·타자 카드, 중계 피드), 올스타 명단, 시즌 끝 시상식·순위·포스트시즌 화면, 팀 분석 보고서·스토브리그·트레이드·코치진(감독·스카우트)·드래프트 화면 |
 | `ui/console_office.py` | 터미널에서 맡은 구단의 오프시즌 결정을 묻는다 (`--league --team`) |
 | `ui/console_setup.py` | 터미널에서 새 게임(난이도·연고지·구단 이름)을 고른다 |
-| `ui/gui_save.py` | GUI 시즌 모드 저장(`saves/gui.json`, 한 칸): 그해 시작 리그와 진행 기록(포스트시즌 경기·스토브리그·트레이드·감독·스카우트·드래프트 답)을 남기고, 이어 할 때 같은 시드로 다시 돌려 그 자리로 돌아간다 |
+| `engine/store.py` | SQLite 저장(`saves/not_out.db`, 슬롯 여러 개): 리그 상태와 선수별 시즌 성적·통산·수상·경기 박스스코어·이동·재정 기록 ([저장](docs/storage.md)) |
+| `engine/records.py` | 저장할 기록 모으기: 시즌 성적·순위·수상·박스스코어(오프시즌 전), 이동·교체·재정(오프시즌 뒤) |
+| `ui/gui_save.py` | GUI 시즌 모드 저장(SQLite GUI 슬롯 1~3): 그해 시작 리그와 진행 기록(포스트시즌 경기·스토브리그·트레이드·감독·스카우트·드래프트 답)을 남기고, 이어 할 때 같은 시드로 다시 돌려 그 자리로 돌아간다 |
 | `data/teams.json` | 팀 풀 10개 (가상 선수, 생성기 산출물) |
 
 UI는 `Game.play_next()`를 부를 때마다 타석 하나가 진행되고, 새 중계 문장 목록을 받는다. `Game(..., record_plays=True)`로 만들면 `game.last_play`에 그 타석의 기록(`engine/play.py`의 `Play`: 결과 종류, 짧은 결과 문구, 투구 수와 투구 순서, 공을 처리한 수비 위치, 타석 시작 때 상황)이 남는다. 시즌 시뮬레이션은 기록을 끈다.
@@ -133,7 +135,7 @@ UI는 `Game.play_next()`를 부를 때마다 타석 하나가 진행되고, 새 
 
 ## 다년 리그와 오프시즌
 
-- `--league`로 시즌 → 오프시즌을 여러 해 되풀이한다. 해마다 `saves/league.json`에 저장하고 이어서 진행할 수 있다.
+- `--league`로 시즌 → 오프시즌을 여러 해 되풀이한다. 해마다 `saves/not_out.db`(SQLite)의 슬롯에 지금 상태와 그해 기록(선수 성적·수상·경기·이동)을 저장하고 이어서 진행할 수 있다 ([저장](docs/storage.md)).
 - 오프시즌에는 선수가 잠재력을 향해 성장하거나 나이 들어 하락하고, 팀마다 11명 안팎이 은퇴·방출된다. 그다음 1군 28명을 기량 순으로 다시 뽑는다.
 - 타자 유형(`style`: 파워형·컨택형·균형형)에 따라 성장할 때 더 오르는 능력치가 다르다. 주력 등급(`legs`: 빠름·보통·느림)에 따라 어릴 때 주력이 오르는 폭과 떨어지기 시작하는 나이(31·28·26세)가 다르다. 빠른 선수는 대부분 컨택형이다.
 - 신인 드래프트: 해마다 대상 선수를 생성하고, 그해 순위가 낮은 팀부터 라운드마다 한 명씩 지명한다. 구단은 자기 스카우트가 본 평가로 고르며, 지명된 신인은 2군에서 시작한다.

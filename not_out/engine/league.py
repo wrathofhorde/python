@@ -1,4 +1,4 @@
-"""여러 해에 걸친 리그: 시즌 → 오프시즌을 되풀이하고, 선수단을 파일로 저장한다."""
+"""여러 해에 걸친 리그: 시즌 → 오프시즌을 되풀이한다. 저장은 `engine/store.py`(SQLite)가 맡는다."""
 
 import json
 import random
@@ -14,6 +14,7 @@ from .offseason import (
     finish_offseason,
     start_offseason,
 )
+from .records import offseason_records, season_records
 from .salary import money
 from .season import FIRST_SEASON, Season
 from .stats import BattingLine, PitchingLine
@@ -21,13 +22,19 @@ from .team import Manager, Scout, Team
 from .trade import trade_window
 from .world import Setup, build_league, format_setup
 
-SAVE_VERSION = 1
+SAVE_VERSION = 2  # 2: 선수 번호(pid)
+
+
+def _players_of(team: dict) -> list[dict]:
+    farm = team.get("farm", {})
+    return (team["lineup"] + team["rotation"] + team["bullpen"] + team.get("bench", [])
+            + farm.get("batters", []) + farm.get("pitchers", []))
 
 
 class League:
     def __init__(self, teams: list[dict], year: int = 1, seed: int | None = None,
                  history: list[dict] | None = None, scouts: list[dict] | None = None,
-                 managers: list[dict] | None = None, player: dict | None = None) -> None:
+                 managers: list[dict] | None = None, player: dict | None = None, next_pid: int = 1) -> None:
         self.teams = teams  # 팀별 선수단 (Team.to_dict 형태). 시즌마다 여기서 Team을 새로 만든다
         self.year = year  # 다음에 치를 시즌
         self.seed = seed
@@ -39,6 +46,20 @@ class League:
         self.last_report = ""  # 마지막으로 치른 시즌의 리포트 (keep_report일 때)
         # 구단 약칭별 오프시즌 결정 주체. 여기 없는 구단은 컴퓨터가 자동으로 정한다. 저장하지 않는다
         self.offices: dict[str, FrontOffice] = {}
+        # 선수 번호: 한 번 매긴 번호는 은퇴한 뒤에도 다시 쓰지 않는다
+        used = [x.get("pid", 0) for t in teams for x in _players_of(t)]
+        self.next_pid = max([next_pid, *[n + 1 for n in used]])
+        for t in teams:
+            for x in _players_of(t):
+                if not x.get("pid"):
+                    x["pid"] = self._new_pid()
+        # 저장할 기록 (`engine/records.py`): 시즌 기록은 오프시즌 전에, 이동 기록은 오프시즌 뒤에 채운다.
+        # 저장소가 쓰고 나면 비운다
+        self.pending: dict = {}
+
+    def _new_pid(self) -> int:
+        self.next_pid += 1
+        return self.next_pid - 1
 
     # ---------- 저장 ----------
 
@@ -55,26 +76,17 @@ class League:
                                              "city": setup.city})
 
     @classmethod
-    def load(cls, path: str | Path) -> "League":
-        with open(path, encoding="utf-8") as f:
-            return cls.from_dict(json.load(f))
-
-    @classmethod
     def from_dict(cls, d: dict) -> "League":
         """저장 형태(to_dict)에서. 모르는 키(GUI 진행 기록 등)는 읽지 않는다."""
         return cls(d["teams"], d["year"], d.get("seed"), d.get("history"), d.get("scouts"), d.get("managers"),
-                   d.get("player"))
+                   d.get("player"), d.get("next_pid", 1))
 
     def to_dict(self) -> dict:
         d = {"version": SAVE_VERSION, "year": self.year, "seed": self.seed, "history": self.history,
-             "scouts": self.scouts, "managers": self.managers, "teams": self.teams}
+             "scouts": self.scouts, "managers": self.managers, "teams": self.teams, "next_pid": self.next_pid}
         if self.player:
             d["player"] = self.player
         return d
-
-    def save(self, path: str | Path) -> None:
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(json.dumps(self.to_dict(), ensure_ascii=False, indent=1), encoding="utf-8")
 
     # ---------- 진행 ----------
 
@@ -115,6 +127,7 @@ class League:
         season.play_postseason()  # 이미 치렀으면 그대로
         # 오프시즌이 선수단을 바꾸기 전에 시즌 리포트를 만들어 둔다
         self.last_report = season.format_report() if keep_report else ""
+        self.pending = {"season": season_records(season)}  # 나이·신인 자격이 바뀌기 전에
         pool = [Scout(**d) for d in self.scouts]
         bosses = [Manager(**d) for d in self.managers]
         return start_offseason(season.teams, season, self._rng("offseason"), self.year, pool, bosses, self._expect,
@@ -124,6 +137,11 @@ class League:
         """트레이드(화면에서 플레이어 몫을 마쳤으면 컴퓨터 구단끼리만)와 오프시즌 뒷부분, 다음 해로 넘기기."""
         trade_window(state)
         report = finish_offseason(state)
+        for t in state.teams:  # 새로 온 선수(신인)에게 번호를 매긴다
+            for x in t.org_batters + t.org_pitchers:
+                if not x.pid:
+                    x.pid = self._new_pid()
+        self.pending["offseason"] = {**offseason_records(report, state.teams), "year": state.season.year}
         self.scouts = [asdict(sc) for sc in state.scout_pool]
         self.managers = [asdict(m) for m in state.manager_pool]
         row = self._row

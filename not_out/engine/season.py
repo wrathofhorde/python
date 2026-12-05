@@ -16,6 +16,7 @@ from .game import POSTSEASON_INNINGS, Game
 from .postseason import Postseason, date_label, postseason_games
 from .player import Batter, Pitcher
 from .salary import Payroll, league_level, money, payroll
+from .records import box_of
 from .stats import BattingLine, PitchingLine
 from .team import KEY_FIELDING, KEY_POSITIONS, MANAGER_STYLES, Team
 
@@ -288,6 +289,7 @@ class Season:
         self.farm_cancelled = 0
         self.day_idx = 0
         self.results: list[GameResult] = []
+        self.boxes: list[dict] = []  # 경기별 박스스코어 (`engine/records.py`의 box_of, 저장용)
         self.standings = {t: Standing(t) for t in teams}
         self.batting: dict[Batter, BattingLine] = {}
         self.pitching: dict[Pitcher, PitchingLine] = {}
@@ -578,6 +580,7 @@ class Season:
 
     def _record(self, g: Game) -> None:
         a, h = g.score
+        self.boxes.append(box_of(g, "정규시즌", self.dates[min(self.day_idx, len(self.dates) - 1)], self.crowd_of.get(g)))
         walk_off = "끝내기" in g.result_text
         self.results.append(
             GameResult(self.day_idx + 1, g.away, g.home, a, h, g.inning, walk_off, g.winning_pitcher, g.losing_pitcher)

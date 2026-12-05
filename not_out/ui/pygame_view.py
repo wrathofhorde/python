@@ -40,7 +40,8 @@ from engine.salary import MIN_SALARY
 from engine.salary import money
 from engine.season import FIRST_SEASON, RAIN_LAST_HALF
 from engine.newplayer import COLLEGE_AGE
-from ui.gui_save import GuiSave
+from engine.store import DB_PATH, open_store
+from ui.gui_save import GUI_SLOTS, GuiSave, slot_name
 from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
 
 W, H = 390, 844  # iPhone 14 정도의 논리 해상도
@@ -249,12 +250,13 @@ class GameView:
         season: 정규시즌을 마친 engine.season.Season. 있으면 시상식 화면부터 보여 주고 포스트시즌으로 넘어간다.
         league: season을 만든 engine.league.League. 있으면 포스트시즌 뒤 오프시즌 → 다음 시즌으로 이어 간다.
         rain: 보통 경기(새 경기)마다 야외 구장이면 경기 중에 비가 와서 멈춘다 (멈추는 시점은 무작위).
-        menu: 시즌 모드 시작 화면 {"teams", "games", "farm_games", "seed", "setup", "save"(경로, 없으면 기본)}.
-            있으면 이어 하기 / 새 게임 화면부터 보여 주고, 진행을 saves/gui.json에 저장한다.
-            setup(새 게임 구성)이 있으면 시작 화면 없이 바로 새 게임."""
+        menu: 시즌 모드 시작 화면 {"teams", "games", "farm_games", "seed", "setup", "db"(저장 파일, 없으면 기본),
+            "slot"(1~3)}. 있으면 슬롯 고르기(이어 하기 / 새 게임) 화면부터 보여 주고, 진행을 saves/not_out.db의
+            GUI 슬롯에 저장한다. setup(새 게임 구성)이 있으면 시작 화면 없이 바로 새 게임 (slot, 없으면 빈 슬롯)."""
         self.data_path = data_path
         self.menu = menu
-        self.save = (GuiSave(menu["save"]) if menu.get("save") else GuiSave()) if menu is not None else None
+        self.store = open_store(menu.get("db") or DB_PATH) if menu is not None else None
+        self.save: GuiSave | None = None  # 고른 슬롯 (시작 화면에서 정한다)
         self.replaying = False  # 저장한 진행 기록을 다시 따라가는 중 (그동안은 기록하지 않는다)
         self.office_preset: list[dict] = []  # 이어 하기: 저장한 감독·스카우트·드래프트 답
         self.worker: threading.Thread | None = None  # 오프시즌 뒷부분(감독·스카우트·드래프트)을 돌리는 스레드
@@ -295,6 +297,7 @@ class GameView:
         self.drag, self.dragged, self.now = None, False, 0
         if menu is not None:
             if menu.get("setup") is not None:
+                self.title = {"step": "wait", "rects": [], "slot": self._first_slot(menu.get("slot"))}
                 self._start_new(menu["setup"])
             else:
                 self.title = {"step": "home", "rects": []}
@@ -2377,10 +2380,13 @@ class GameView:
 
     def _stove_done(self) -> None:
         st = self.stove
-        self._log({"e": "stove", "release": [x.name for x in st["release"]], "ticket": st["ticket"],
+        self._log({"e": "stove", "release": sorted(x.name for x in st["release"]), "ticket": st["ticket"],
                    "expand": st["expand"], "plan": [[self._owner(x), x.name, v] for x, v in st["plan"].items()]})
         plan = {x: (None if v == "안 냄" else v) for x, v in st["plan"].items()}
-        self.league.offices[self.player_team.short] = GuiOffice(list(st["release"]), st["ticket"], st["expand"], plan,
+        # 고른 선수는 집합이라 순서가 실행마다 다르다: 정리 대상 순서로 넘겨야 빈자리·드래프트 난수가 같은 결과를 낸다
+        order = {x: i for i, x in enumerate(st["view"].candidates())}
+        release = sorted(st["release"], key=lambda x: (order.get(x, len(order)), x.name))
+        self.league.offices[self.player_team.short] = GuiOffice(release, st["ticket"], st["expand"], plan,
                                                                 self.office_preset)
         self.office_preset = []
         self.stove = None
@@ -2789,7 +2795,7 @@ class GameView:
         sf = self.staff
         kind, choice = sf["kind"], sf["choice"]
         if kind in ("boss", "scout"):
-            label = dict((v, lb) for v, lb in self._verdict_options(sf["payload"][1]))[choice]
+            label = dict(self._verdict_options(sf["payload"][1]))[choice]
             return f"결정: {label}"
         if kind in ("hire_boss", "hire_scout"):
             return f"{choice} 데려오기"
@@ -3096,9 +3102,18 @@ class GameView:
             if self.trade is not None:
                 self.trade["msg"] = ""
 
+    def _first_slot(self, wanted) -> int:
+        """명령줄 새 게임의 슬롯: 고른 번호, 없으면 첫 빈 슬롯, 다 차 있으면 1."""
+        if wanted:
+            return max(1, min(GUI_SLOTS, int(wanted)))
+        return next((n for n in range(1, GUI_SLOTS + 1) if not self.store.exists(slot_name(n))), 1)
+
     def _start_new(self, setup: Setup | None) -> None:
-        """새 게임: 리그를 만들고 첫 해 시작 상태로 저장한 뒤 정규시즌을 진행한다 (setup이 없으면 기본 리그)."""
+        """새 게임: 고른 슬롯을 비우고 리그를 만들어 첫 해 시작 상태로 저장한 뒤 정규시즌을 진행한다
+        (setup이 없으면 기본 리그)."""
         m = self.menu
+        self.save = GuiSave(self.store, slot_name(self.title["slot"]))
+        self.save.new()
         seed = m.get("seed")
         if seed is None:
             seed = random.randrange(2 ** 31)  # 이어 할 때 같은 시즌을 다시 돌리려면 시드가 있어야 한다
@@ -3107,7 +3122,8 @@ class GameView:
         self.title = {"step": "wait", "rects": []}
         self.busy = ("season", "정규시즌을 진행하는 중...")
 
-    def _continue(self) -> None:
+    def _continue(self, n: int) -> None:
+        self.save = GuiSave(self.store, slot_name(n))
         self.league = self.save.read()
         self.title = {"step": "wait", "rects": []}
         self.busy = ("resume", "저장한 곳까지 다시 진행하는 중...")
@@ -3149,12 +3165,23 @@ class GameView:
             sub = self.f_small.render("야구 구단 운영 시뮬레이션", True, DIM)
             s.blit(sub, sub.get_rect(center=(W // 2, 256)))
             if step == "home":
-                y = 380
-                if self.save.exists:
-                    button(pygame.Rect(16, y, W - 32, 76), "이어 하기", "continue", self.save.summary(), BTN)
-                    y += 90
-                note = "새 리그를 만들어요. 저장은 한 칸이라 이어 하던 게임은 지워져요." if self.save.exists else "새 리그를 만들어요."
-                button(pygame.Rect(16, y, W - 32, 76), "새 게임", "new", note)
+                y = 330
+                for n in range(1, GUI_SLOTS + 1):
+                    slot = GuiSave(self.store, slot_name(n))
+                    r = pygame.Rect(16, y, W - 32, 76)
+                    if slot.exists:
+                        button(r, f"슬롯 {n} · 이어 하기", ("continue", n), slot.summary(), BTN)
+                        er = pygame.Rect(r.right - 84, r.y + 10, 72, 26)
+                        sure = t.get("erase") == n
+                        pygame.draw.rect(s, OUT_ON if sure else BTN_ALT, er, border_radius=8)
+                        img = self.f_tiny.render("정말 지우기" if sure else "지우기", True, TEXT)
+                        s.blit(img, img.get_rect(center=er.center))
+                        rects.insert(0, (er, ("erase", n)))  # 카드보다 먼저 받는다
+                    else:
+                        button(r, f"슬롯 {n} · 새 게임", ("new", n), "비어 있어요. 새 리그를 만들어요.")
+                    y += 88
+                note = self.f_tiny.render("지난 시즌의 선수 성적·수상·경기 기록은 슬롯마다 쌓여요", True, DIM)
+                s.blit(note, note.get_rect(center=(W // 2, y + 10)))
         elif step == "difficulty":
             y = heading("새 게임 — 난이도", "플레이어 구단의 구장 관중석과 관중 규모가 정해져요. 연고지 도시와는 상관없어요.")
             from ui.console_setup import TIPS
@@ -3199,12 +3226,18 @@ class GameView:
         for r, what in t["rects"]:
             if not r.collidepoint(ev.pos):
                 continue
-            if what == "continue":
-                self._continue()
-            elif what == "new":
-                t["step"] = "difficulty"
-            elif what == "back":
+            if what == "back":
                 self._title_back()
+            elif what[0] == "erase":
+                if t.get("erase") == what[1]:
+                    self.store.delete(slot_name(what[1]))
+                    t["erase"] = None
+                else:
+                    t["erase"] = what[1]  # 한 번 더 누르면 지운다
+            elif what[0] == "continue":
+                self._continue(what[1])
+            elif what[0] == "new":
+                t["slot"], t["step"], t["erase"] = what[1], "difficulty", None
             elif what[0] == "difficulty":
                 t["difficulty"], t["step"] = what[1], "city"
             elif what[0] == "city":

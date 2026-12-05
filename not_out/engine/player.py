@@ -106,6 +106,7 @@ class Batter(_Body):
     contract: int = -1  # 남은 계약 시즌 수 (FA 자격 선수만. 0이면 이번 오프시즌에 FA, −1이면 리그 시작 때 정한다)
     style: str = ""  # 타자 유형: 파워형 / 컨택형 / 균형형. 성장할 때 어느 능력치가 더 오르는지
     legs: str = ""  # 주력 등급: 빠름 / 보통 / 느림. 주력이 오르는 폭과 떨어지기 시작하는 나이
+    pid: int = 0  # 리그에서 매긴 선수 번호 (기록을 잇는 열쇠, 0이면 아직 없음. `engine/league.py`)
     energy: float = field(default=100.0, repr=False)  # 시즌 체력
     # 연속 출장 피로. 쌓이면 벤치 선수에게 하루 맡기고 쉰다
     fatigue: int = field(default=0, repr=False)
@@ -175,6 +176,7 @@ class Pitcher(_Body):
     last_salary: int = 0  # 지난 시즌 연봉 (만원, 0이면 리그에서 받은 적 없음. 삭감 한도)
     last_war: float = 0.0  # 지난 시즌 1군 WAR (연봉의 성적 가치)
     contract: int = -1  # 남은 계약 시즌 수 (FA 자격 선수만. 0이면 이번 오프시즌에 FA, −1이면 리그 시작 때 정한다)
+    pid: int = 0  # 리그에서 매긴 선수 번호 (기록을 잇는 열쇠, 0이면 아직 없음. `engine/league.py`)
     energy: float = field(default=100.0, repr=False)  # 시즌 체력
     # 이전 경기에서 넘어온 피로(공 개수 단위). 하루 쉴 때마다 recovery만큼 회복
     tired: float = field(default=0.0, repr=False)
