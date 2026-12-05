@@ -66,6 +66,7 @@ class Manager:
     reputation: int = 50  # 평판: 구단이 영입할 때 보는 값. 성적에 따라 오르내린다
     hired: int = 0  # 이 구단에서 처음 맡은 시즌 (0이면 리그 시작부터)
     contract_end: int = 3  # 계약이 끝나는 시즌
+    career: list[dict] = field(default_factory=list)  # 떠난 구단 [{team, from, to, rank 평균 순위, end 떠난 사유}]
 
 
 # ---- 운영 능력 ----
@@ -92,6 +93,7 @@ class Scout:
     reputation: int = 50  # 평판: 구단이 영입할 때 보는 값. 실력을 어느 정도만 반영한다
     hired: int = 0  # 지금 구단에서 처음 맡은 드래프트의 해 (0이면 리그 시작부터)
     contract_end: int = 4  # 계약이 끝나는 해
+    career: list[dict] = field(default_factory=list)  # 떠난 구단 [{team, from, to, end 떠난 사유, note 평가}]
 
 
 # ---- 불펜 분류 ----

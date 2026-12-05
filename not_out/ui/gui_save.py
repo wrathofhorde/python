@@ -10,6 +10,8 @@
 - {"e": "stove", ...}: 스토브리그 결정 (연봉 정리·입장권·증축·FA 조건). 이어 할 때 FA 시장까지 다시 진행한다
 - {"e": "accept"|"reject", "i": n}: 컴퓨터 구단이 낸 트레이드 제안 n번에 답함
 - {"e": "propose", "partner", "theirs", "ours", "cash"}: 성사된 트레이드 제안
+- {"e": "trade_done"}: 트레이드를 마침. 이어 할 때 오프시즌 뒷부분을 다시 돌린다
+- {"e": "office", "k", "v"}: 감독·스카우트·드래프트 물음(k: boss·hire_boss·scout·hire_scout·draft_mode·pick)에 한 답
 오프시즌을 마치면 다음 해 시작 상태로 새로 저장하고 기록을 비운다.
 
 파일은 `League.load`로도 읽힌다 (기록은 "gui" 키에 있어 무시된다): `--league --file saves/gui.json`.

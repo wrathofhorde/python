@@ -142,6 +142,9 @@ def manage_managers(order: list[Team], pool: list[Manager], rng: random.Random, 
         team.head = new
         team.manager = new.style
         head.reputation = max(15, head.reputation - (FIRED_REPUTATION if verdict == FIRE else EXPIRED_REPUTATION))
+        mine = [r["rank"] for r in team.record_log if r["year"] >= max(1, head.hired)]
+        head.career.append({"team": team.short, "from": max(1, head.hired), "to": year, "end": verdict,
+                            "rank": round(sum(mine) / len(mine), 1) if mine else None})
         released.append(head)  # 같은 오프시즌에 바로 다른 구단으로 가지는 않는다
         changes.append(ManagerChange(team, head, new, reason))
     pool.extend(released)

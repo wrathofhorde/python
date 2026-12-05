@@ -193,6 +193,8 @@ def manage_scouts(teams: list[Team], order: list[Team], pool: list[Scout], rng: 
         new.hired, new.contract_end = year, year + CONTRACT_YEARS
         team.scout = new
         old.reputation = max(15, old.reputation - (FIRED_REPUTATION if decided.verdict == FIRE else EXPIRED_REPUTATION))
+        old.career.append({"team": team.short, "from": max(1, old.hired), "to": year, "end": decided.verdict,
+                           "note": decided.reason})
         released.append(old)  # 같은 오프시즌에 바로 다른 구단으로 가지는 않는다
         changes.append(ScoutChange(team, old, new, decided.reason))
     pool.extend(released)

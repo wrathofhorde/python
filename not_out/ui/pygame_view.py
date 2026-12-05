@@ -16,6 +16,8 @@ from pathlib import Path
 
 import math
 import random
+import threading
+from collections import Counter, deque
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -28,7 +30,7 @@ from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
 from engine.postseason import ROUNDS, date_label
 from engine.club import EXPANSION_COST, EXPANSION_SEATS, FA_LEVELS, MAX_CAPACITY, fa_preview, preview_view
 from engine.finance import TICKETS, ledgers, signed
-from engine.front_office import AUTO, FrontOffice
+from engine.front_office import AUTO, EXPIRE, FIRE, KEEP, RENEW, FrontOffice, Verdict
 from engine.league import League
 from engine.player import Batter
 from engine.report import GRADE_SHARE, TeamReport, fa_outlook, team_report
@@ -36,7 +38,8 @@ from engine.world import CITIES, DIFFICULTIES, NICKNAMES, REGIONS, Setup, expect
 from engine.trade import CASH_MAX, PLAYER_TRADES, TradeOffer, control_years, desk_of
 from engine.salary import MIN_SALARY
 from engine.salary import money
-from engine.season import RAIN_LAST_HALF
+from engine.season import FIRST_SEASON, RAIN_LAST_HALF
+from engine.newplayer import COLLEGE_AGE
 from ui.gui_save import GuiSave
 from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
 
@@ -109,7 +112,11 @@ STOVE_CANDIDATES = 8  # 스토브리그 화면의 고액 선수 내보내기(연
 STOVE_FA = 15  # 스토브리그 FA 탭에 보여 주는 선수 수 (우리 구단 선수 먼저, 나머지는 몸값 순)
 TRADE_ROWS = 10  # 트레이드 화면에서 구단마다 보여 주는 선수 수 (기량 순)
 TRADE_CASH_STEP = 10000  # 현금 버튼 한 번에 1억
-STEPS = [("report", "팀 분석"), ("money", "구단 살림"), ("fa", "FA"), ("trade", "트레이드")]  # 오프시즌 결정 단계
+# 오프시즌 결정 단계 (단계 표시에는 짧은 이름)
+STEPS = [("report", "분석"), ("money", "살림"), ("fa", "FA"), ("trade", "트레이드"), ("staff", "코치진"),
+         ("draft", "드래프트")]
+DRAFT_SHOWN = 10  # 지명 차례마다 보여 주는 후보 수 (스카우트 평가 순)
+PICKS_SHOWN = 12  # 지명 화면 아래의 앞선 지명 수
 SPOT_FA = 6  # 보강 후보 화면에 보여 주는 FA 수
 FA_STATES = ["맡김", "없음", "보통", "높음", "안 냄"]  # FA 조건: 누를 때마다 이 순서로 바뀐다 (맡김 = 프런트 추천)
 FIELD_AREA = pygame.Rect(16, FIELD_Y, W - 32, FIELD_H)
@@ -249,6 +256,10 @@ class GameView:
         self.menu = menu
         self.save = (GuiSave(menu["save"]) if menu.get("save") else GuiSave()) if menu is not None else None
         self.replaying = False  # 저장한 진행 기록을 다시 따라가는 중 (그동안은 기록하지 않는다)
+        self.office_preset: list[dict] = []  # 이어 하기: 저장한 감독·스카우트·드래프트 답
+        self.worker: threading.Thread | None = None  # 오프시즌 뒷부분(감독·스카우트·드래프트)을 돌리는 스레드
+        self.worker_out: dict = {}
+        self.staff: dict | None = None  # 감독·스카우트·드래프트 결정 화면 (작업 스레드가 묻는 동안)
         self.title: dict | None = None  # 시작 화면·새 게임 화면
         self.rain = rain
         self.seed = seed
@@ -677,7 +688,11 @@ class GameView:
             self._draw_star(s)
             return
         if self.hall:
-            if self.trade is not None:
+            if self.staff is not None:
+                self._draw_staff(s)
+            elif self.worker is not None:
+                self._draw_wait(s)  # 작업 스레드가 선수단을 바꾸는 중이라 시상식 화면을 그리지 않는다
+            elif self.trade is not None:
                 self._draw_trade(s)
             elif self.stove is not None:
                 self._draw_stove(s)
@@ -1846,6 +1861,10 @@ class GameView:
             if (ev.type == pygame.MOUSEBUTTONUP and ev.button == 1) or ev.type == pygame.KEYDOWN:
                 self.popup = None
             return True
+        if self.staff is not None:
+            return self._handle_staff(ev)
+        if self.worker is not None:
+            return not (ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE)
         if self.trade is not None:
             return self._handle_trade(ev)
         if self.stove is not None:
@@ -2154,14 +2173,14 @@ class GameView:
         return False
 
     def _draw_steps(self, s: pygame.Surface, x0: int, x1: int, y: int, now: str, can: set, rects: list) -> int:
-        """위쪽 단계 표시: 1 팀 분석 · 2 구단 살림 · 3 FA · 4 트레이드. can에 든 단계만 누를 수 있다."""
+        """위쪽 단계 표시: 분석 · 살림 · FA · 트레이드 · 코치진 · 드래프트. can에 든 단계만 누를 수 있다."""
         n = len(STEPS)
-        bw = (x1 - x0 - 6 * (n - 1)) // n
+        bw = (x1 - x0 - 4 * (n - 1)) // n
         for k, (key, label) in enumerate(STEPS):
-            r = pygame.Rect(x0 + k * (bw + 6), y, bw, 30)
+            r = pygame.Rect(x0 + k * (bw + 4), y, bw, 30)
             on = key == now
             pygame.draw.rect(s, BTN if on else CARD, r, border_radius=10)
-            t = self.f_small.render(f"{k + 1} {label}", True, TEXT if on or key in can else FAINT)
+            t = self.f_tiny.render(label, True, TEXT if on or key in can else FAINT)
             s.blit(t, t.get_rect(center=r.center))
             if key in can and not on:
                 rects.append((r, ("step", key)))
@@ -2361,7 +2380,9 @@ class GameView:
         self._log({"e": "stove", "release": [x.name for x in st["release"]], "ticket": st["ticket"],
                    "expand": st["expand"], "plan": [[self._owner(x), x.name, v] for x, v in st["plan"].items()]})
         plan = {x: (None if v == "안 냄" else v) for x, v in st["plan"].items()}
-        self.league.offices[self.player_team.short] = GuiOffice(list(st["release"]), st["ticket"], st["expand"], plan)
+        self.league.offices[self.player_team.short] = GuiOffice(list(st["release"]), st["ticket"], st["expand"], plan,
+                                                                self.office_preset)
+        self.office_preset = []
         self.stove = None
         self.busy = ("offseason", "오프시즌을 진행하는 중...")
 
@@ -2581,9 +2602,247 @@ class GameView:
                        "cash": cash})
 
     def _trade_done(self) -> None:
+        self._log({"e": "trade_done"})
         self.off_state.player_done = True
         self.trade = None
-        self.busy = ("offseason_end", "오프시즌을 마무리하는 중...")
+        self._start_worker()
+
+    # ---------- 감독·스카우트·드래프트 (트레이드 뒤, 작업 스레드가 묻는 대로) ----------
+
+    def _office(self) -> "GuiOffice | None":
+        office = self.league.offices.get(self.player_team.short) if self.player_team is not None else None
+        return office if isinstance(office, GuiOffice) else None
+
+    def _start_worker(self) -> None:
+        """오프시즌 뒷부분(컴퓨터 구단 트레이드·감독·스카우트·드래프트·재편)을 작업 스레드에서 돌린다.
+        우리 구단 차례가 오면 GuiOffice가 물음을 걸어 두고 기다리고, update가 그 물음을 화면으로 연다."""
+        state, out = self.off_state, {}
+        self.worker_out = out
+
+        def run() -> None:
+            try:
+                out["report"] = self.league.end_offseason(state)
+            except BaseException as e:  # 화면 스레드에서 다시 던진다
+                out["error"] = e
+
+        self.worker = threading.Thread(target=run, daemon=True)
+        self.worker.start()
+
+    def _poll_worker(self) -> None:
+        if self.worker is None or self.staff is not None:
+            return
+        if not self.worker.is_alive():
+            self.worker.join()
+            self.worker = None
+            if "error" in self.worker_out:
+                raise self.worker_out["error"]
+            self._offseason_over(self.worker_out["report"])
+            return
+        office = self._office()
+        ask = office.pending if office is not None else None
+        if ask is not None:
+            kind, payload, auto = ask
+            self.staff = {"kind": kind, "payload": payload, "auto": auto, "choice": auto, "scroll": 0, "drag": None,
+                          "hits": [], "rects": []}
+
+    def _draw_wait(self, s: pygame.Surface) -> None:
+        s.fill(BG)
+        self._pill(s, "오프시즌을 마무리하는 중...", (W // 2, H // 2), BG, ACCENT, self.f_big)
+
+    def _year_label(self, year: int) -> str:
+        return f"{FIRST_SEASON + year - 1}"
+
+    def _career_text(self, c: dict, scout: bool) -> str:
+        span = f"{c['team']} {self._year_label(c['from'])}~{self._year_label(c['to'])}"
+        end = {FIRE: "해임", EXPIRE: "결별"}.get(c["end"], c["end"])
+        if scout:
+            return f"{span} · {end}" + (f" ({c['note']})" if c.get("note") else "")
+        return f"{span} · " + (f"평균 {c['rank']}위 · " if c.get("rank") else "") + end
+
+    def _careers(self, person, scout: bool) -> list[str]:
+        if not person.career:
+            return ["프로 구단 경력 없음"]
+        return [self._career_text(c, scout) for c in person.career[-2:]]
+
+    def _verdict_options(self, verdict: Verdict) -> list[tuple[str, str]]:
+        return [(RENEW, "재계약"), (EXPIRE, "결별")] if verdict.expired else [(KEEP, "유임"), (FIRE, "해임")]
+
+    def _prospect_kind(self, d: dict) -> str:
+        school = "대졸" if d["age"] >= COLLEGE_AGE else "고졸"
+        if "stuff" in d:
+            kind = ("좌완 " if d["throws"] == "L" else "우완 ") + _star_pos(d["role"])
+        else:
+            kind = POS_SHORT.get(d["position"], d["position"])
+        return f"{kind} · {school} {d['age']}세"
+
+    def _key_label(self, key: tuple[str, str]) -> str:
+        return POS_SHORT.get(key[1], key[1]) if key[0] == "B" else _star_pos(key[1])
+
+    def _staff_rows(self, width: int) -> list[tuple]:
+        sf = self.staff
+        kind, payload, choice = sf["kind"], sf["payload"], sf["choice"]
+        tiny, small = self.f_tiny, self.f_small
+        rows: list[tuple] = []
+        if kind in ("boss", "scout"):
+            team, verdict = payload
+            person = team.head if kind == "boss" else team.scout
+            role = "감독" if kind == "boss" else "스카우트"
+            rows.append(("head", 28, f"{person.name} {role}", f"평판 {person.reputation}"))
+            if kind == "boss":
+                rows += self._text_rows(f"{person.style} · 선발 교체 {person.hook} · 대타 {person.pinch} · 작전 {person.play}",
+                                        width)
+            else:
+                rows += self._text_rows(f"전문 분야 {person.focus}", width)
+            since = f"{self._year_label(person.hired)}부터" if person.hired else "리그 시작부터"
+            rows += self._text_rows(f"{since} · {self._year_label(person.contract_end)}년까지 계약"
+                                    + (" (올해 끝나요)" if verdict.expired else ""), width, DIM, tiny)
+            rows.append(("gap", 6))
+            if kind == "boss":
+                rows.append(("head", 28, "이 감독과 함께한 성적", "순위 (시즌 전 전력 순위)"))
+                mine = [r for r in team.record_log if r["year"] >= max(1, person.hired)]
+                for r in mine[-4:]:
+                    rows += self._text_rows(f"{self._year_label(r['year'])}  {r['rank']}위 (전력 {r['expect']}위) · {r['wins']}승",
+                                            width)
+                if not mine:
+                    rows += self._text_rows("아직 기록이 없어요", width, DIM, tiny)
+            else:
+                rows.append(("head", 28, "이 스카우트가 뽑은 선수", "지명 해 · 순번 · 지금 기량"))
+                start = max(1, person.hired)
+                picks = sorted((x for x in team.org_batters + team.org_pitchers if x.draft_year and x.draft_year >= start),
+                               key=lambda x: (x.draft_year, x.draft_pick))
+                for x in picks[-8:]:
+                    rows += self._text_rows(f"{self._year_label(x.draft_year)} {x.draft_pick}순위  {x.name} {self._kind(x)}"
+                                            f" {x.age}세 · {x.overall:.0f}", width, TEXT, tiny)
+                if not picks:
+                    rows += self._text_rows("아직 뽑은 선수가 없어요", width, DIM, tiny)
+            rows.append(("gap", 6))
+            rows.append(("head", 28, "프런트 의견", ""))
+            rows += self._text_rows(verdict.verdict + (f" — {verdict.reason}" if verdict.reason else ""), width,
+                                    OUT_ON if verdict.leaves else BALL_ON)
+            rows.append(("gap", 4))
+            rows.append(("buttons", 42, [(label, ("choice", v), choice == v) for v, label in self._verdict_options(verdict)]))
+            rows += self._text_rows(f"해임·결별하면 바로 다음 화면에서 새 {role}를 골라요. 해임하면 평판이 8, "
+                                    "결별하면 3 떨어져요. 육성·운영 능력과 스카우트 실력은 구단도 몰라요.", width, DIM, tiny)
+        elif kind in ("hire_boss", "hire_scout"):
+            team, pool = payload
+            scout = kind == "hire_scout"
+            rows += self._text_rows(("새 스카우트" if scout else "새 감독") + "를 골라요. 평판 순이에요. 평판은 실제 "
+                                    + ("실력을" if scout else "육성·운영 능력을") + " 어느 정도만 반영해요.", width, DIM, tiny)
+            best = max(pool, key=lambda m: m.reputation).name
+            for m in sorted(pool, key=lambda m: -m.reputation):
+                lines = [(f"{m.name} · 평판 {m.reputation}", TEXT, small)]
+                if scout:
+                    lines.append((f"전문 분야 {m.focus}", DIM, tiny))
+                else:
+                    lines.append((f"{m.style} · 선발 교체 {m.hook} · 대타 {m.pinch} · 작전 {m.play}", DIM, tiny))
+                lines += [(c, DIM, tiny) for c in self._careers(m, scout)]
+                rows.append(self._card(lines, ("추천", ACCENT) if m.name == best else None,
+                                       BTN if m.name == choice else CARD, ("choice", m.name)))
+        elif kind == "draft_mode":
+            turn, cands = payload
+            sc = turn.team.scout
+            rows.append(("head", 28, "신인 드래프트", f"우리 첫 지명 전체 {turn.number}순위"))
+            need = Counter(turn.open_keys)
+            rows += self._text_rows(f"빈자리 {len(turn.open_keys)}곳: " + ", ".join(
+                self._key_label(k) + (f" {n}" if n > 1 else "") for k, n in need.items()), width)
+            rows += self._text_rows(f"스카우트 {sc.name} (전문 {sc.focus}) · 순위가 낮은 팀부터 라운드마다 한 명씩, "
+                                    "빈자리와 같은 포지션만 지명해요", width, DIM, tiny)
+            rows.append(("gap", 6))
+            rows.append(("buttons", 44, [("직접 지명", ("choice", "direct"), choice == "direct"),
+                                         ("스카우트에게 맡기기", ("choice", "auto"), choice == "auto")]))
+            rows += self._text_rows("직접 지명하면 우리 차례마다 스카우트 보고서 상위 10명 중에서 골라요. "
+                                    "중간에 남은 지명을 맡길 수도 있어요. 맡기면 스카우트 평가 1위를 뽑아요.", width, DIM, tiny)
+            rows.append(("gap", 6))
+            rows.append(("head", 28, "스카우트 보고서 상위", "평가 · 본 잠재력"))
+            for c in sorted(cands, key=lambda c: -c.grade)[:5]:
+                d = c.prospect.data
+                rows += self._text_rows(f"{d['name']} {self._prospect_kind(d)} · {c.grade:.1f} · {c.seen_potential:.0f}",
+                                        width, TEXT, tiny)
+        else:  # pick
+            turn, cands = payload
+            need = Counter(turn.open_keys)
+            rows.append(("head", 28, f"{turn.round}라운드 · 전체 {turn.number}순위", f"빈자리 {len(turn.open_keys)}곳"))
+            rows += self._text_rows("남은 빈자리: " + ", ".join(
+                self._key_label(k) + (f" {n}" if n > 1 else "") for k, n in need.items()), width, DIM, tiny)
+            rows.append(("buttons", 38, [("남은 지명 스카우트에게 맡기기", ("choice", "auto"), choice == "auto")]))
+            ranked = sorted(cands, key=lambda c: -c.grade)[:DRAFT_SHOWN]
+            for i, c in enumerate(ranked):
+                d = c.prospect.data
+                lines = [(f"{d['name']} {self._prospect_kind(d)}", TEXT, small),
+                         (f"평가 {c.grade:.1f} · 본 잠재력 {c.seen_potential:.0f}", DIM, tiny)]
+                lines += [(part, DIM, tiny) for part in _wrap(c.prospect.line, tiny, width - 8)[:2]]
+                rows.append(self._card(lines, ("스카우트 1위", ACCENT) if i == 0 else None,
+                                       BTN if d["name"] == choice else CARD, ("choice", d["name"])))
+            rows += self._text_rows("평가는 우리 스카우트가 본 잠재력 × 0.7 + 지금 기량 × 0.3이에요. 실제 잠재력은 몰라요.",
+                                    width, DIM, tiny)
+            picks = self.off_state.report.picks if self.off_state is not None else []
+            if picks:
+                rows.append(("gap", 6))
+                rows.append(("head", 28, "앞선 지명", "최근 순서"))
+                for pk in reversed(picks[-PICKS_SHOWN:]):
+                    mine = pk.team is self.player_team
+                    rows += self._text_rows(f"{pk.number}  {pk.team.short}  {pk.player.name} {self._kind(pk.player)}",
+                                            width, ACCENT if mine else TEXT, tiny)
+        return rows
+
+    def _staff_button(self) -> str:
+        sf = self.staff
+        kind, choice = sf["kind"], sf["choice"]
+        if kind in ("boss", "scout"):
+            label = dict((v, lb) for v, lb in self._verdict_options(sf["payload"][1]))[choice]
+            return f"결정: {label}"
+        if kind in ("hire_boss", "hire_scout"):
+            return f"{choice} 데려오기"
+        if kind == "draft_mode":
+            return "직접 지명하기" if choice == "direct" else "스카우트에게 맡기기"
+        return "남은 지명 맡기기" if choice == "auto" else f"{choice} 지명"
+
+    def _draw_staff(self, s: pygame.Surface) -> None:
+        sf, team = self.staff, self.player_team
+        kind = sf["kind"]
+        s.fill(BG)
+        title = {"boss": "감독 평가", "hire_boss": "새 감독", "scout": "스카우트 평가", "hire_scout": "새 스카우트",
+                 "draft_mode": "신인 드래프트", "pick": "신인 드래프트"}[kind]
+        s.blit(self.f_title.render(title, True, ACCENT), (16, 12))
+        sub = self.f_tiny.render(team.name, True, DIM)
+        s.blit(sub, (W - 16 - sub.get_width(), 20))
+        area = pygame.Rect(16, LINE_Y, W - 32, BTN_Y - 10 - LINE_Y)
+        pygame.draw.rect(s, PANEL, area, border_radius=12)
+        x0, x1 = area.x + 14, area.right - 14
+        rects: list = []
+        step = "draft" if kind in ("draft_mode", "pick") else "staff"
+        y = self._draw_steps(s, x0, x1, area.y + 10, step, set(), rects)
+        self._draw_rows(s, pygame.Rect(area.x, y, area.width, area.bottom - 6 - y), self._staff_rows(x1 - x0), sf)
+        r = pygame.Rect(16, BTN_Y, W - 32, BTN_H)
+        pygame.draw.rect(s, BTN, r, border_radius=14)
+        t = self.f_big.render(self._staff_button(), True, TEXT)
+        s.blit(t, t.get_rect(center=r.center))
+        sf["rects"] = [(r, ("ok",))]
+
+    def _handle_staff(self, ev: pygame.event.Event) -> bool:
+        sf = self.staff
+        if self._scroll_event(ev, sf):
+            return True
+        if ev.type == pygame.KEYDOWN:
+            if ev.key in (pygame.K_SPACE, pygame.K_RETURN):
+                self._staff_answer()
+            return ev.key != pygame.K_ESCAPE
+        if ev.type != pygame.MOUSEBUTTONUP or ev.button != 1:
+            return True
+        for r, action in sf["rects"] + sf["hits"]:
+            if r.collidepoint(ev.pos):
+                if action[0] == "ok":
+                    self._staff_answer()
+                else:
+                    sf["choice"] = action[1]
+                return True
+        return True
+
+    def _staff_answer(self) -> None:
+        """고른 답을 기록하고 작업 스레드에 넘긴다. 다음 물음은 update가 연다."""
+        sf, self.staff = self.staff, None
+        self._log({"e": "office", "k": sf["kind"], "v": sf["choice"]})
+        self._office().answer(sf["choice"])
 
     def _draw_popup(self, s: pygame.Surface) -> None:
         title, lines = self.popup
@@ -2618,19 +2877,7 @@ class GameView:
                 self.offseason = self.league.finish_year(self.season)
             else:
                 self.offseason, self.off_state = self.league.end_offseason(self.off_state), None
-            if self.save is not None:  # 다음 해 시작 상태로 저장 (기록은 비운다)
-                self.save.start_year(self.league, self.season.games_per_team, self.season.farm_games)
-            self.hall_tab, self.hall_scroll = self.hall_tabs.index("리그"), 0
-            team = self.player_team
-            if team is not None:
-                lines = [f"{x.name} 내보냄 (예상 연봉 {money(pay)})" for t, x, pay in self.offseason.money_cuts if t is team]
-                office = self.league.offices.get(team.short)
-                gone = {x for t, x in self.offseason.retired + self.offseason.released if t is team}
-                cut = {x for t, x, _ in self.offseason.money_cuts}
-                lines += [f"{x.name}은(는) 은퇴·방출로 이미 떠났어요" for x in getattr(office, "release", [])
-                          if x in gone and x not in cut]
-                lines += self.offseason.news_of(team)
-                self.popup = (f"{team.name} 구단 소식", lines or ["별일 없었어요"])
+            self._offseason_over(self.offseason)
         elif what == "next":
             old = self.season
             season = self.league.begin_year(old.games_per_team, old.farm_games)
@@ -2645,6 +2892,35 @@ class GameView:
             if what == "resume" and self.save.log:
                 self._replay(self.save.log)
                 self.popup = ("이어 하기", [f"{self.season.year} 시즌, 저장한 곳에서 이어요."])
+
+    def _offseason_over(self, report) -> None:
+        """오프시즌을 다 마친 뒤: 다음 해 시작 상태로 저장하고 우리 구단 소식을 띄운다."""
+        self.offseason, self.off_state = report, None
+        if self.save is not None:  # 다음 해 시작 상태로 저장 (기록은 비운다)
+            self.save.start_year(self.league, self.season.games_per_team, self.season.farm_games)
+        self.hall_tab, self.hall_scroll = self.hall_tabs.index("리그"), 0
+        team = self.player_team
+        if team is None:
+            return
+        lines = [f"{x.name} 내보냄 (예상 연봉 {money(pay)})" for t, x, pay in report.money_cuts if t is team]
+        office = self.league.offices.get(team.short)
+        gone = {x for t, x in report.retired + report.released if t is team}
+        cut = {x for t, x, _ in report.money_cuts}
+        lines += [f"{x.name}은(는) 은퇴·방출로 이미 떠났어요" for x in getattr(office, "release", [])
+                  if x in gone and x not in cut]
+        lines += report.news_of(team)
+        for role, changes in (("감독", report.manager_changes), ("스카우트", report.scout_changes)):
+            for c in changes:
+                if c.team is not team:
+                    continue
+                with_ = "과" if role == "감독" else "와"
+                lines.append(f"{c.old.name} {role} 재계약" if c.new is None
+                             else f"새 {role} {c.new.name} (평판 {c.new.reputation}) — {c.old.name} {role}{with_} 결별")
+        rookies = [f"{p.player.name}({self._kind(p.player)})" for p in report.picks if p.team is team]
+        if rookies:
+            more = f" 외 {len(rookies) - 5}명" if len(rookies) > 5 else ""
+            lines.append(f"신인 {len(rookies)}명 지명: " + ", ".join(rookies[:5]) + more)
+        self.popup = (f"{team.name} 구단 소식", lines or ["별일 없었어요"])
 
     def _next_post_game(self) -> None:
         """앞 경기 결과를 시리즈에 넣고 다음 포스트시즌 경기를 꺼낸다. 다 끝났으면 None."""
@@ -2752,6 +3028,7 @@ class GameView:
         self.now = now
         if self.busy is not None and self.busy_shown:
             self._do_busy()
+        self._poll_worker()
         if self.picking or self.hall or self.title is not None:
             return
         if self.star is not None and self.game.is_over and self.star.mvp is None:
@@ -2786,6 +3063,7 @@ class GameView:
     def _replay(self, log: list[dict]) -> None:
         """저장한 진행 기록을 다시 따라간다. 시뮬레이션은 시드로 정해져서 처음과 같은 결과가 나온다."""
         self.replaying = True
+        self.office_preset = [e for e in log if e.get("e") == "office"]  # 감독·스카우트·드래프트 답은 작업 스레드가 쓴다
         try:
             for e in log:
                 kind = e.get("e")
@@ -2804,6 +3082,8 @@ class GameView:
                     self._do_busy()  # FA 시장까지 진행하고 트레이드 화면을 연다
                 elif kind in ("accept", "reject") and self.trade is not None:
                     self._trade_answer(e["i"], kind == "accept")
+                elif kind == "trade_done" and self.trade is not None:
+                    self._trade_done()  # 남은 오프시즌을 작업 스레드로 돌린다 (저장한 답을 먼저 쓴다)
                 elif kind == "propose" and self.trade is not None:
                     partner = next((t for t in self.season.teams if t.short == e["partner"]), None)
                     theirs, ours = self._player(e["partner"], e["theirs"]), self._player(self.player_team.short, e["ours"])
@@ -2940,11 +3220,69 @@ class GameView:
 
 
 class GuiOffice(FrontOffice):
-    """스토브리그 화면에서 고른 돈 결정과 FA 조건을 오프시즌에 그대로 낸다. 감독·스카우트·드래프트는 자동."""
+    """스토브리그 화면에서 고른 돈 결정과 FA 조건을 오프시즌에 그대로 내고, 감독·스카우트·드래프트는 화면에 묻는다.
 
-    def __init__(self, release: list, ticket: str, expand: bool, fa_plan: dict | None = None) -> None:
+    감독·스카우트·드래프트 자리는 오프시즌 뒷부분을 돌리는 작업 스레드에서 불린다. 물음을 pending에 걸어 두고
+    화면이 answer로 답할 때까지 기다린다. 이어 하기에서는 저장한 답(preset)을 순서대로 먼저 쓴다.
+    답은 이름·판정 같은 글자라 저장 파일에 그대로 남는다."""
+
+    def __init__(self, release: list, ticket: str, expand: bool, fa_plan: dict | None = None,
+                 preset: list[dict] | None = None) -> None:
         self.release, self.ticket, self.expand = release, ticket, expand
         self.fa_plan = fa_plan or {}  # 선수별 계약금 단계 (None = 조건 안 냄). 없는 선수는 프런트 추천
+        self.preset = deque(preset or [])  # 저장한 답 [{"k": 종류, "v": 답}]
+        self.pending: tuple | None = None  # (종류, 내용, 자동 답): 화면이 답하기를 기다리는 물음
+        self.reply = None
+        self.answered = threading.Event()
+        self.draft_year = 0
+        self.delegate = False  # 이번 드래프트의 남은 지명을 스카우트에게 맡겼는지
+
+    def _ask(self, kind: str, payload, auto):
+        while self.preset:
+            e = self.preset.popleft()
+            if e.get("k") == kind:
+                return e["v"]
+            self.preset.clear()  # 기록이 어긋나면 여기부터는 화면에 묻는다
+        self.answered.clear()
+        self.pending = (kind, payload, auto)
+        self.answered.wait()
+        return self.reply
+
+    def answer(self, value) -> None:
+        """화면 스레드에서 부른다."""
+        self.reply, self.pending = value, None
+        self.answered.set()
+
+    def decide_manager(self, team, verdict):
+        v = self._ask("boss", (team, verdict), verdict.verdict)
+        return verdict if v == verdict.verdict else Verdict(v, verdict.reason, verdict.expired)
+
+    def choose_manager(self, team, pool):
+        auto = super().choose_manager(team, pool)
+        name = self._ask("hire_boss", (team, pool), auto.name)
+        return next((m for m in pool if m.name == name), auto)
+
+    def decide_scout(self, team, verdict):
+        v = self._ask("scout", (team, verdict), verdict.verdict)
+        return verdict if v == verdict.verdict else Verdict(v, verdict.reason, verdict.expired)
+
+    def choose_scout(self, team, pool):
+        auto = super().choose_scout(team, pool)
+        name = self._ask("hire_scout", (team, pool), auto.name)
+        return next((x for x in pool if x.name == name), auto)
+
+    def choose_pick(self, turn, candidates):
+        best = super().choose_pick(turn, candidates)
+        if turn.year != self.draft_year:  # 새 드래프트: 직접 지명할지 먼저 묻는다
+            self.draft_year = turn.year
+            self.delegate = self._ask("draft_mode", (turn, candidates), "direct") == "auto"
+        if self.delegate:
+            return best
+        name = self._ask("pick", (turn, candidates), best.prospect.data["name"])
+        if name == "auto":
+            self.delegate = True
+            return best
+        return next((c for c in candidates if c.prospect.data["name"] == name), best)
 
     def offer_fa(self, team, look, market) -> str | None:
         x = look.fa.player
