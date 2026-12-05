@@ -141,6 +141,12 @@ class Team:
     travel_days: int = field(default=0, repr=False)
     # 접전이 아닐 때 불펜을 고르는 기준 (값이 큰 투수부터). None이면 시즌 체력이 많이 남은 순서
     reliever_key: "Callable[[Pitcher], object] | None" = field(default=None, repr=False)
+    # 플레이어가 정한 운영 방침: hook·pinch·play·style 중 정한 것만. 없는 값은 감독 성향을 따른다
+    policy: dict = field(default_factory=dict)
+    # 플레이어가 정한 타순 [(pid, 수비 위치)] 9명. 시즌 동안만 쓰고, 한 명이라도 1군에 없으면 감독이 정한다
+    lineup_plan: list | None = field(default=None, init=False, repr=False)
+    win_pins: list = field(default_factory=list, init=False, repr=False)  # 플레이어가 고른 승리조 (pid)
+    _auto_slots: list | None = field(default=None, init=False, repr=False)  # 타순 계획 전의 자리별 수비 위치
 
     def __post_init__(self) -> None:
         self.pitcher = self.rotation[0]
@@ -159,6 +165,7 @@ class Team:
 
     def reset_season(self) -> None:
         """시즌 시작 상태로: 1군·2군 명단과 체력·피로 초기화."""
+        self.clear_plan()
         starters, bench, rotation, bullpen, farm_b, farm_p, roles = self._initial
         self.starters, self.bench = list(starters), list(bench)
         self.rotation, self.bullpen = list(rotation), list(bullpen)
@@ -217,8 +224,12 @@ class Team:
 
     @property
     def win_group(self) -> list[Pitcher]:
-        """승리조: 마무리를 뺀 불펜 중 기량이 좋은 투수들. 이기고 있거나 동점인 후반에 나선다."""
+        """승리조: 마무리를 뺀 불펜 중 기량이 좋은 투수들. 이기고 있거나 동점인 후반에 나선다.
+        플레이어가 고른 투수(win_pins)가 있으면 그 투수들이 먼저 들어간다."""
         relievers = sorted((p for p in self.bullpen if p.role != "CL"), key=lambda p: -self.judged_pitcher(p))
+        if self.win_pins:
+            pinned = [p for p in relievers if p.pid in self.win_pins]
+            relievers = pinned + [p for p in relievers if p not in pinned]
         return relievers[:WIN_GROUP_SIZE]
 
     @property
@@ -288,7 +299,61 @@ class Team:
 
     @property
     def style(self) -> ManagerStyle:
-        return MANAGER_STYLES[self.manager]
+        return MANAGER_STYLES[self.policy.get("style", self.manager)]
+
+    def tactic(self, key: str) -> str:
+        """운영 성향 (hook 선발 교체 / pinch 대타·대주자 / play 작전): 플레이어가 정했으면 그 값, 아니면 감독 성향."""
+        return self.policy.get(key) or getattr(self.head, key)
+
+    # ---------- 플레이어의 라인업·투수진 계획 ----------
+
+    def set_lineup_plan(self, plan: list | None) -> None:
+        """타순 계획 [(pid, 수비 위치)] 9명을 정한다 (None이면 감독에게 맡긴다). 곧바로 주전을 다시 정한다."""
+        if plan is not None and self._auto_slots is None:
+            self._auto_slots = list(self.slot_positions)
+        if plan is None and self._auto_slots is not None:
+            self.slot_positions, self._auto_slots = self._auto_slots, None
+        self.lineup_plan = [tuple(x) for x in plan] if plan is not None else None
+        self.reorder_batters()
+
+    def clear_plan(self) -> None:
+        """시즌 동안만 쓰는 계획(타순·승리조)을 지운다."""
+        if self._auto_slots is not None:
+            self.slot_positions, self._auto_slots = self._auto_slots, None
+        self.lineup_plan, self.win_pins = None, []
+
+    def _plan_fits(self) -> bool:
+        """타순 계획을 지금 1군 명단으로 그대로 쓸 수 있으면 주전을 계획대로 세운다."""
+        plan = self.lineup_plan
+        if not plan:
+            return False
+        players = {b.pid: b for b in self.starters + self.bench}
+        pids = [pid for pid, _ in plan]
+        if len(set(pids)) != len(pids) or any(pid not in players for pid in pids):
+            return False
+        if sorted(pos for _, pos in plan) != sorted(self._auto_slots or self.slot_positions):
+            return False
+        everyone = self.starters + self.bench
+        self.starters = [players[pid] for pid in pids]
+        self.slot_positions = [pos for _, pos in plan]
+        self.bench = [b for b in everyone if b not in self.starters]
+        return True
+
+    def set_rotation(self, pids: list[int]) -> None:
+        """다음 등판 순서를 정한다 (선발진 pid 순서). 빠진 선발은 뒤에 원래 순서대로."""
+        by = {p.pid: p for p in self.rotation_order}
+        first = [by[i] for i in pids if i in by]
+        self.rotation_order = first + [p for p in self.rotation_order if p not in first]
+
+    def set_closer(self, pid: int) -> None:
+        """불펜의 이 투수에게 마무리를 맡긴다."""
+        new = next((p for p in self.bullpen if p.pid == pid), None)
+        if new is None:
+            return
+        for p in self.bullpen:
+            if p.role == "CL":
+                p.role = "RP"
+        new.role = "CL"
 
     def key_exempt(self, b: Batter) -> bool:
         """이 감독이 타격만 보고 센터라인 주전을 맡길 만한 선수인지."""
@@ -310,6 +375,8 @@ class Team:
 
         맞는 선수가 없는 자리와 지명타자 자리는 같은 포지션 그룹의 남은 선수 중 가장 좋은 선수가 맡는다.
         """
+        if self._plan_fits():
+            return
         players = self.starters + self.bench
         starters: list[Batter | None] = [None] * len(self.starters)
         for group in ("C", "IF", "OF"):
@@ -467,6 +534,7 @@ class Team:
             manager=d.get("manager", DEFAULT_MANAGER),
             slots=d.get("slots"),
             head=Manager(**d["head"]) if d.get("head") else None,
+            policy=dict(d.get("policy", {})),
             record_log=[dict(r) for r in d.get("record_log", [])],
             scout=Scout(**d["scout"]) if d.get("scout") else Scout(),
             city=d.get("city", ""),
@@ -501,6 +569,7 @@ class Team:
             **({"fans": self.fans} if self.fans else {}),
             **({"ticket": self.ticket} if self.ticket != "보통" else {}),
             **({"building": self.building} if self.building else {}),
+            **({"policy": dict(self.policy)} if self.policy else {}),
             **({"park": asdict(self.ballpark)} if self.ballpark is not None else {}),
             "rotation": [p.to_dict() for p in self.rotation],
             "lineup": [b.to_dict() for b in self.starters],

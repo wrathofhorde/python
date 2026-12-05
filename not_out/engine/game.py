@@ -274,6 +274,12 @@ class Game:
             [[(b, pos)] for b, pos in zip(t.lineup, t.slot_positions)] for t in (away, home)
         ]
         self._hit_run = False  # 이번 타석에 히트 앤드 런을 걸었는지
+        # ---- 플레이어 지시 (`command`) ----
+        self.steps = 0  # 지금까지 진행한 차례 수 (play_next를 부른 횟수). 지시가 몇 번째 차례 앞에서 나왔는지 가리킨다
+        self._order: tuple[Team, str] | None = None  # 다음 차례의 공격 작전: steal / bunt / squeeze / swing
+        self._act: str | None = None  # 이번 차례에 쓰는 공격 작전
+        self._held: set[Pitcher] = set()  # 지시로 올린 투수: 한 타자를 상대하기 전에는 감독이 바꾸지 않는다
+        self._ordered: set[Batter] = set()  # 지시로 낸 대타: 감독이 그 타석에 다시 대타를 내지 않는다
         for team in (away, home):
             for b in team.lineup:
                 self.batting_lines[b] = BattingLine(games=1)
@@ -342,6 +348,9 @@ class Game:
         self._pending = []
         self.last_play = None
         self.last_moves = []
+        self.steps += 1
+        order, self._order = self._order, None
+        self._act = order[1] if order is not None and order[0] is self.batting else None
 
         self._manage_pitching(lines)
         self._maybe_pinch_run(lines)
@@ -385,12 +394,17 @@ class Game:
         self._sure_call = False
         self._infield_hit = False  # 1루 접전 끝에 세이프가 된 내야 안타
         self._hit_run = False
-        if self._wants_squeeze(batter):
+        act, self._act = self._act, None
+        if act == "squeeze" and self._can_squeeze():
             text = self._squeeze(batter, st, bl, pl)
-        elif self._wants_bunt(batter):
+        elif act == "bunt" and self._can_bunt():
+            text = self._bunt(batter, st, bl, pl)
+        elif act != "swing" and self._wants_squeeze(batter):
+            text = self._squeeze(batter, st, bl, pl)
+        elif act != "swing" and self._wants_bunt(batter):
             text = self._bunt(batter, st, bl, pl)
         else:
-            self._hit_run = self._wants_hit_run(batter)
+            self._hit_run = act != "swing" and self._wants_hit_run(batter)
             text = self._swing(batter, pitcher, st, bl, pl, seen, cold)
             if self._hit_run:
                 self.events["히트 앤드 런"] += 1
@@ -533,6 +547,92 @@ class Game:
             self.play_next()
         return self.log
 
+    # ---------- 플레이어 지시 ----------
+    # 감독(AI)이 경기를 운영하는 중에 플레이어가 끼어든다. 지시는 다음 차례(play_next)부터 듣는다.
+    # 지시는 경기 난수를 쓰지 않아서, 같은 차례 앞에서 같은 지시를 다시 넣으면 결과가 같다 (이어 하기).
+
+    def _can_bunt(self) -> bool:
+        """희생번트: 2사 전 1루나 2루에 주자가 있고 3루는 비었을 때."""
+        return self.outs < 2 and not self.bases[2] and bool(self.bases[0] or self.bases[1])
+
+    def _can_squeeze(self) -> bool:
+        return self.outs < 2 and self.bases[2] is not None
+
+    def options(self, team: Team) -> dict:
+        """team이 다음 차례 앞에서 낼 수 있는 지시.
+        수비면 {"side": "field", "pitchers": 바꿀 수 있는 불펜}, 공격이면 {"side": "bat", "pinch_hit": 벤치,
+        "pinch_run": {베이스: 주자}, "steal": 뛸 주자 또는 None, "bunt", "squeeze": 가능 여부}."""
+        if self.is_over or self.exhibition or team not in (self.away, self.home):
+            return {}
+        if team is self.fielding:
+            used = self.pitchers_used[0 if team is self.away else 1]
+            return {"side": "field", "pitcher": team.pitcher,
+                    "pitchers": [p for p in team.bullpen if p not in used and p is not team.pitcher]}
+        target = self._steal_target()
+        return {"side": "bat", "batter": team.lineup[team.order_idx], "pinch_hit": list(team.bench_today),
+                "pinch_run": {i: r for i, r in enumerate(self.bases) if r is not None and r in team.lineup},
+                "steal": target[0] if target else None, "bunt": self._can_bunt(), "squeeze": self._can_squeeze(),
+                "order": self._order[1] if self._order is not None else None}
+
+    def _member(self, team: Team, pid: int):
+        return next((x for x in team.org_batters + team.org_pitchers if x.pid == pid), None)
+
+    def command(self, team: Team, cmd: dict) -> list[str]:
+        """지시 하나를 넣는다. cmd: {"c": pitcher·pinch_hit·pinch_run·steal·bunt·squeeze·swing, "p": 선수 pid,
+        "b": 대주자를 낼 베이스(0~2)}. 들은 지시는 중계 문장을 돌려주고, 지금 낼 수 없는 지시면 빈 목록."""
+        opt = self.options(team)
+        kind = cmd.get("c")
+        x = self._member(team, cmd["p"]) if "p" in cmd else None
+        lines: list[str] = []
+        if kind == "pitcher" and opt.get("side") == "field" and x in opt["pitchers"]:
+            fi = 0 if team is self.away else 1
+            self._bring_in(x, self.stats[fi].runs - self.stats[1 - fi].runs, "지시", lines)
+            self._held.add(x)
+        elif kind == "pinch_hit" and opt.get("side") == "bat" and x in opt["pinch_hit"]:
+            idx = team.order_idx
+            old = team.lineup[idx]
+            team.lineup[idx] = x
+            self.lineage[self.batting_idx][idx].append((x, "대타"))
+            self._cold.add(x)
+            self._ordered.add(x)
+            team.bench_today.remove(x)
+            self.batting_lines[x] = BattingLine(games=1)
+            self.pinch_hits += 1
+            lines.append(f"  ↳ 대타({team.short}): {old.name} → {x.name}")
+        elif kind == "pinch_run" and opt.get("side") == "bat" and x in opt["pinch_hit"] and cmd.get("b") in opt["pinch_run"]:
+            base = cmd["b"]
+            runner = self.bases[base]
+            idx = team.lineup.index(runner)
+            team.lineup[idx] = x
+            self.lineage[self.batting_idx][idx].append((x, "대주자"))
+            team.bench_today.remove(x)
+            self.bases[base] = x
+            self._resp[x] = self._resp.get(runner, self.fielding.pitcher)
+            if runner in self._unearned:
+                self._unearned.add(x)
+            self.batting_lines[x] = BattingLine(games=1)
+            self.pinch_runs += 1
+            lines.append(f"  ↳ 대주자({team.short}): {runner.name} → {x.name}")
+        elif opt.get("side") == "bat" and (kind == "swing" or (kind == "steal" and opt["steal"] is not None)
+                                           or (kind in ("bunt", "squeeze") and opt[kind])):
+            self._order = (team, kind)
+            label = f"{opt['steal'].name} 도루" if kind == "steal" else {"bunt": "희생번트", "squeeze": "스퀴즈", "swing": "강공"}[kind]
+            lines.append(f"  ↳ 작전({team.short}): {label}")
+        if lines:
+            lines[0] = lines[0].replace("투수 교체(", "투수 교체 지시(", 1)
+            self.log.extend(lines)
+        return lines
+
+    def play_through(self, team: Team | None, cmds: list[dict]) -> None:
+        """끝까지 진행하면서 기록해 둔 지시(cmd["s"]: 몇 번째 차례 앞에서 냈는지)를 그 차례 앞에서 다시 넣는다."""
+        todo = sorted(cmds, key=lambda c: c["s"])
+        i = 0
+        while not self.is_over:
+            while team is not None and i < len(todo) and todo[i]["s"] <= self.steps:
+                self.command(team, todo[i])
+                i += 1
+            self.play_next()
+
     # ---------- 득점 기록 ----------
 
     def _score(self, st: TeamStats, runner: Batter, home_run: bool = False, earned: bool = True) -> None:
@@ -609,6 +709,10 @@ class Game:
         if self.exhibition:
             self._exhibition_pitching(lines, inning_start)
             return
+        if p in self._held:
+            if not self._faced.get(p, 0):
+                return  # 지시로 올린 투수는 한 타자는 상대한다
+            self._held.discard(p)
         f = self._judged_fatigue(team, p)  # 감독이 보는 피로도
         lead = self.stats[fi].runs - self.stats[self.batting_idx].runs
         save_situation = self.inning >= REGULATION_INNINGS and 1 <= lead <= 3
@@ -617,7 +721,7 @@ class Game:
         reason = None
         if started:
             going_for_cg = self.inning >= 8 and pl.r <= 1
-            limit = (COMPLETE_GAME_LIMIT if going_for_cg else STARTER_LIMIT) + HOOK_SHIFT[team.head.hook]
+            limit = (COMPLETE_GAME_LIMIT if going_for_cg else STARTER_LIMIT) + HOOK_SHIFT[team.tactic("hook")]
             judged = f + self._third_time(team, p)
             if judged >= limit or (inning_start and judged >= limit - 0.1):
                 reason = "투구 수"
@@ -717,14 +821,14 @@ class Game:
         now = judged(p, max(0.0, self._judged_fatigue(team, p) - FATIGUE_START) * FATIGUE_PENALTY + p.condition_penalty)
         scores = {x: judged(x, x.condition_penalty) for x in cands}
         best = max(cands, key=scores.__getitem__)
-        if scores[best] - now < ONE_POINT_GAP[team.head.pinch]:
+        if scores[best] - now < ONE_POINT_GAP[team.tactic("pinch")]:
             return None
         return best
 
     def _maybe_pinch_hit(self, lines: list[str]) -> None:
         """7회 이후 지고 있거나 동점인 승부처에서 약한 타자 대신 벤치의 더 좋은 타자를 낸다."""
         team = self.batting
-        if self.inning < 7 or not team.bench_today:
+        if self.inning < 7 or not team.bench_today or team.lineup[team.order_idx] in self._ordered:
             return
         diff = self.stats[self.batting_idx].runs - self.stats[1 - self.batting_idx].runs
         if diff > 0 or diff < -4:
@@ -744,7 +848,7 @@ class Game:
 
         seen = {b: rating(b) for b in cands}
         best = max(cands, key=seen.__getitem__)
-        if seen[best] - rating(batter) < PINCH_GAP[team.head.pinch]:
+        if seen[best] - rating(batter) < PINCH_GAP[team.tactic("pinch")]:
             return
         team.lineup[idx] = best
         self.lineage[self.batting_idx][idx].append((best, "대타"))
@@ -765,7 +869,7 @@ class Game:
         team = self.batting
         if self.inning < PINCH_RUN_INNING or not team.bench_today or not -1 <= self._lead() <= 0:
             return
-        gap = PINCH_RUN_GAP[team.head.pinch]
+        gap = PINCH_RUN_GAP[team.tactic("pinch")]
         for base in (2, 1, 0):  # 앞선 주자부터 한 명만
             runner = self.bases[base]
             if runner is None or runner not in team.lineup:
@@ -824,6 +928,13 @@ class Game:
         2사 3루 접전 후반에는 아주 가끔 홈 스틸을 한다.
         """
         r1, r2, r3 = self.bases
+        if self._act == "steal":  # 지시한 도루: 앞 베이스가 빈 주자 한 명이 뛴다
+            self._act = None
+            target = self._steal_target()
+            if target is not None:
+                runner, base = target
+                self._steal_attempt(lines, runner, base, False, self.steal_chance(runner, base == 1))
+            return
         lead = self._lead()
         if (self.inning >= 7 and (lead >= 5 or lead <= -4)) or lead >= 7 or lead <= -6:
             return  # 승부가 기운 경기에서는 뛰지 않는다
@@ -837,13 +948,28 @@ class Game:
             return
         team = self.batting
         to_third = base == 1
-        need = PLAY_STYLES[team.head.play].steal_need + (STEAL_THIRD_EXTRA if to_third else 0.0)
+        need = PLAY_STYLES[team.tactic("play")].steal_need + (STEAL_THIRD_EXTRA if to_third else 0.0)
         p = self.steal_chance(runner, to_third)
         sd = math.hypot(STEAL_READ, MISREAD_STEAL * team.sloppiness)
         judged = p + self.rng.gauss(0, sd)
         if judged <= need or self.rng.random() >= min(STEAL_TRY_MAX, (judged - need) * STEAL_TRY):
             return
         double = bool(to_third and r1 and self.rng.random() < DOUBLE_STEAL_SHARE)
+        self._steal_attempt(lines, runner, base, double, p)
+
+    def _steal_target(self) -> tuple[Batter, int] | None:
+        """지시로 뛸 주자와 그 주자의 베이스(0: 1루, 1: 2루). 2루 주자가 3루를, 아니면 1루 주자가 2루를."""
+        r1, r2, r3 = self.bases
+        if r2 and not r3:
+            return r2, 1
+        if r1 and not r2:
+            return r1, 0
+        return None
+
+    def _steal_attempt(self, lines: list[str], runner: Batter, base: int, double: bool, p: float) -> None:
+        """도루를 시도한다. double: 1·2루에서 두 주자가 같이 뛰는 이중 도루."""
+        r1 = self.bases[0]
+        to_third = base == 1
         bl = self.batting_lines[runner]
         target = "3루" if to_third else "2루"
         situation = self._situation()
@@ -880,7 +1006,7 @@ class Game:
         """2사 3루, 7회 이후 동점이거나 1점 지고 있을 때 빠른 3루 주자가 홈을 훔친다. 뛰었으면 True."""
         team = self.batting
         if (self.outs != 2 or self.inning < 7 or not -1 <= lead <= 0 or runner.speed < HOME_STEAL_SPEED
-                or team.head.play == "신중" or self.rng.random() >= HOME_STEAL_TRY):
+                or team.tactic("play") == "신중" or self.rng.random() >= HOME_STEAL_TRY):
             return False
         p = HOME_STEAL_BASE + (runner.speed - HOME_STEAL_SPEED) * 0.01
         if self.fielding.pitcher.throws == "L":
@@ -1055,7 +1181,7 @@ class Game:
         avg = sum(b.contact + b.power + b.eye for b in team.lineup) / (3 * len(team.lineup))
         if bat >= avg + BUNT_MAX_BAT:
             return False
-        style = PLAY_STYLES[team.head.play]
+        style = PLAY_STYLES[team.tactic("play")]
         lead = self._lead()
         late = self.inning >= style.bunt_inning and -1 <= lead <= style.bunt_lead
         weak = bat < avg - style.bunt_weak and abs(lead) <= 2
@@ -1123,7 +1249,7 @@ class Game:
         bat, avg = self._bat_vs_team(batter)
         if bat >= avg:
             return False
-        return self.rng.random() < SQUEEZE_RATE[self.batting.head.play]
+        return self.rng.random() < SQUEEZE_RATE[self.batting.tactic("play")]
 
     def _squeeze(self, batter: Batter, st: TeamStats, bl: BattingLine, pl: PitchingLine) -> str:
         """스퀴즈 번트: 성공(3루 주자 득점, 타자 아웃) / 번트 안타 / 실패(3루 주자 홈에서 아웃, 타자 1루)."""
@@ -1176,7 +1302,7 @@ class Game:
         lead = self._lead()
         if (self.inning >= 7 and (lead >= 5 or lead <= -4)) or lead >= 7 or lead <= -6:
             return False
-        return self.rng.random() < HIT_RUN_RATE[self.batting.head.play]
+        return self.rng.random() < HIT_RUN_RATE[self.batting.tactic("play")]
 
     def _hit_run_steal(self) -> None:
         """히트 앤드 런에 타자가 삼진: 뛰던 1루 주자는 도루와 같다."""
@@ -1204,7 +1330,7 @@ class Game:
         lead = self.stats[fi].runs - self.stats[self.batting_idx].runs
         if self.inning < DEF_SUB_INNING or not 1 <= lead <= DEF_SUB_MAX_LEAD:
             return
-        gap = DEF_SUB_GAP[team.head.pinch]
+        gap = DEF_SUB_GAP[team.tactic("pinch")]
         for _ in range(DEF_SUB_MAX):
             best = None
             for idx, (b, pos) in enumerate(zip(team.lineup, team.slot_positions)):

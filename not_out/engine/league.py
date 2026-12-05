@@ -128,6 +128,8 @@ class League:
         # 오프시즌이 선수단을 바꾸기 전에 시즌 리포트를 만들어 둔다
         self.last_report = season.format_report() if keep_report else ""
         self.pending = {"season": season_records(season)}  # 나이·신인 자격이 바뀌기 전에
+        for t in season.teams:
+            t.clear_plan()  # 플레이어가 시즌 동안 정한 타순·승리조는 시즌과 함께 끝난다
         pool = [Scout(**d) for d in self.scouts]
         bosses = [Manager(**d) for d in self.managers]
         return start_offseason(season.teams, season, self._rng("offseason"), self.year, pool, bosses, self._expect,

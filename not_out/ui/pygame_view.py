@@ -33,6 +33,7 @@ from engine.finance import TICKETS, ledgers, signed
 from engine.front_office import AUTO, EXPIRE, FIRE, KEEP, RENEW, FrontOffice, Verdict
 from engine.league import League
 from engine.player import Batter
+from engine.team import HOOK_STYLES, MANAGER_STYLES, PINCH_STYLES, PLAY_STYLES, WIN_GROUP_SIZE
 from engine.report import GRADE_SHARE, TeamReport, fa_outlook, team_report
 from engine.world import CITIES, DIFFICULTIES, NICKNAMES, REGIONS, Setup, expected_crowd
 from engine.trade import CASH_MAX, PLAYER_TRADES, TradeOffer, control_years, desk_of
@@ -118,6 +119,14 @@ STEPS = [("report", "분석"), ("money", "살림"), ("fa", "FA"), ("trade", "트
          ("draft", "드래프트")]
 DRAFT_SHOWN = 10  # 지명 차례마다 보여 주는 후보 수 (스카우트 평가 순)
 PICKS_SHOWN = 12  # 지명 화면 아래의 앞선 지명 수
+DESK_PAGES = [("hub", "오늘"), ("policy", "운영 방침"), ("lineup", "타순"), ("pitch", "투수진")]  # 정규시즌 허브 탭
+DESK_EVENTS = ("policy", "lineup", "rotation", "closer", "win")  # 허브에서 바꾼 운영 (진행 기록)
+POLICY_KEYS = [  # (키, 이름, 고를 값, 설명): 운영 방침 화면
+    ("hook", "선발 교체", HOOK_STYLES, "길게: 선발을 오래 던지게 해요. 일찍: 지치기 전에 불펜으로 넘겨요."),
+    ("pinch", "대타·대주자", PINCH_STYLES, "적극: 대타·대주자·대수비·원포인트 교체를 자주 해요. 신중: 차이가 클 때만."),
+    ("play", "작전", PLAY_STYLES, "적극: 도루·희생번트·스퀴즈·히트 앤드 런을 자주 걸어요."),
+    ("style", "주전 기용", tuple(MANAGER_STYLES), "2루·유격·중견 주전을 고를 때 타격(공격형)과 수비(수비형) 중 어디를 볼지."),
+]
 SPOT_FA = 6  # 보강 후보 화면에 보여 주는 FA 수
 FA_STATES = ["맡김", "없음", "보통", "높음", "안 냄"]  # FA 조건: 누를 때마다 이 순서로 바뀐다 (맡김 = 프런트 추천)
 FIELD_AREA = pygame.Rect(16, FIELD_Y, W - 32, FIELD_H)
@@ -272,6 +281,12 @@ class GameView:
         self.busy: tuple[str, str] | None = None  # (할 일, 안내 문구): 한 프레임 안내를 그린 뒤 오래 걸리는 일을 한다
         self.busy_shown = False
         self.hall = season is not None  # 시즌 끝 화면 (시상식·순위·포스트시즌·리그)
+        self.desk: dict | None = None  # 정규시즌 허브 (플레이어 구단의 경기를 하루씩)
+        self.watching = False  # 허브에서 우리 경기를 화면으로 보는 중
+        self.player_team = None
+        self.orders: dict | None = None  # 경기 중 작전 창
+        self.game_cmds: list[dict] = []  # 보는 경기에서 넣은 지시 (몇 번째 차례 앞에서 냈는지와 함께)
+        self.btn_order: pygame.Rect | None = None
         self.hall_btns: list[tuple[pygame.Rect, str]] = []
         if season is not None:
             self._open_season(season)
@@ -352,6 +367,8 @@ class GameView:
     def _set_game(self, game: Game) -> None:
         """보여 줄 경기를 바꾸고 화면 상태를 처음으로 돌린다."""
         self.game = game
+        self.orders, self.game_cmds = None, []
+        self._layout_buttons()
         if self.game.park is not self._park:  # 구장마다 담장 모양이 다르다
             self._park = self.game.park
             self._field_bg = self._build_field_bg(FIELD_AREA)
@@ -370,6 +387,20 @@ class GameView:
         self.anim: dict | None = None  # 지금 보여 주는 타석 연출
         self.rain_from: int | None = None  # 비로 경기가 멈춘 장면을 보여 주기 시작한 때
         self.now = getattr(self, "now", 0)
+
+    def _layout_buttons(self) -> None:
+        """아래 버튼: 다음 타석 · 이닝 끝 · 자동, 우리 구단 경기면 작전 버튼을 더한다."""
+        gap = 8
+        if self._mine_in_game():
+            self.btn_next = pygame.Rect(16, BTN_Y, 116, BTN_H)
+            self.btn_inning = pygame.Rect(self.btn_next.right + gap, BTN_Y, 74, BTN_H)
+            self.btn_auto = pygame.Rect(self.btn_inning.right + gap, BTN_Y, 66, BTN_H)
+            self.btn_order = pygame.Rect(self.btn_auto.right + gap, BTN_Y, W - 16 - self.btn_auto.right - gap, BTN_H)
+        else:
+            self.btn_next = pygame.Rect(16, BTN_Y, 150, BTN_H)
+            self.btn_inning = pygame.Rect(self.btn_next.right + gap, BTN_Y, 96, BTN_H)
+            self.btn_auto = pygame.Rect(self.btn_inning.right + gap, BTN_Y, W - 16 - self.btn_inning.right - gap, BTN_H)
+            self.btn_order = None
 
     def step(self, animate: bool = True) -> None:
         """타석 하나를 진행한다. 결과는 엔진이 바로 정하고, 화면은 투구·타구를 차례로 보여 준 뒤 중계 문장을 붙인다."""
@@ -690,6 +721,12 @@ class GameView:
         if self.picking:
             self._draw_star(s)
             return
+        if self.desk is not None and not self.watching:
+            self._draw_desk(s)
+            if self.popup is not None and self.busy is None:
+                self._draw_popup(s)
+            self._draw_busy(s)
+            return
         if self.hall:
             if self.staff is not None:
                 self._draw_staff(s)
@@ -716,6 +753,8 @@ class GameView:
             self._draw_rain(s)
             self._draw_cards(s)
             self._draw_feed(s, self.feed_rect)
+        if self.orders is not None:
+            self._draw_orders(s)
         self._draw_buttons(s)
 
     def _draw_busy(self, s: pygame.Surface) -> None:
@@ -1446,10 +1485,12 @@ class GameView:
     def _draw_buttons(self, s: pygame.Surface) -> None:
         over = self.sc.is_over
         for rect, label, color in (
-            (self.btn_next, ("이어서 보기" if self.game.suspended else "명단 보기" if self.star
-                             else "포스트시즌" if self.season else "새 경기") if over else "다음 타석", BTN),
+            (self.btn_next, ("돌아가기" if self.desk is not None else "이어서 보기" if self.game.suspended
+                             else "명단 보기" if self.star else "포스트시즌" if self.season else "새 경기")
+             if over else "다음 타석", BTN),
             (self.btn_inning, "이닝 끝", BTN_ALT),
             (self.btn_auto, "정지" if self.auto else "자동", OUT_ON if self.auto else BTN_ALT),
+            *([(self.btn_order, "작전", BTN if self.orders is not None else (150, 104, 40))] if self.btn_order else []),
         ):
             if over and rect is not self.btn_next:
                 color = (44, 52, 64)
@@ -2139,6 +2180,12 @@ class GameView:
                     s.blit(rt, (x1 - rt.get_width(), y + 7))
                 if action is not None:
                     hits.append((r, action))
+            elif kind == "cols":
+                texts, xs, color, bg = row[2:6]
+                if bg is not None:
+                    pygame.draw.rect(s, bg, (x0 - 6, y + 1, x1 - x0 + 12, h - 2), border_radius=6)
+                for cx, txt in zip(xs, texts):
+                    s.blit(self.f_small.render(txt, True, color), (x0 + cx, y + 2))
             elif kind == "buttons":
                 items = row[2]
                 bw = (x1 - x0 - 6 * (len(items) - 1)) // len(items)
@@ -2886,18 +2933,24 @@ class GameView:
             self._offseason_over(self.offseason)
         elif what == "next":
             old = self.season
-            season = self.league.begin_year(old.games_per_team, old.farm_games)
-            season.play_regular_season()
-            self._open_season(season)
+            self._begin(self.league.begin_year(old.games_per_team, old.farm_games))
+        elif what.startswith("desk:"):
+            self._desk_run(what[5:])
         elif what in ("season", "resume"):
             # 새 게임의 첫 시즌, 또는 저장한 해의 시즌을 처음부터 다시 돌린 뒤 기록대로 따라간다
-            season = self.league.begin_year(self.save.games, self.save.farm_games)
-            season.play_regular_season()
             self.title = None
-            self._open_season(season)
+            self._begin(self.league.begin_year(self.save.games, self.save.farm_games))
             if what == "resume" and self.save.log:
                 self._replay(self.save.log)
                 self.popup = ("이어 하기", [f"{self.season.year} 시즌, 저장한 곳에서 이어요."])
+
+    def _begin(self, season) -> None:
+        """새 시즌: 플레이어 구단이 있으면 하루씩 진행하는 허브로, 없으면 정규시즌을 한 번에 치르고 시상식으로."""
+        if self._has_player():
+            self._open_desk(season)
+        else:
+            season.play_regular_season()
+            self._open_season(season)
 
     def _offseason_over(self, report) -> None:
         """오프시즌을 다 마친 뒤: 다음 해 시작 상태로 저장하고 우리 구단 소식을 띄운다."""
@@ -2935,8 +2988,527 @@ class GameView:
     def _back_to_hall(self) -> None:
         """포스트시즌 경기를 다 본 뒤: 결과를 넣고 포스트시즌 탭으로 돌아간다."""
         self._next_post_game()
-        self._log({"e": "game"})
+        self._log({"e": "game", **({"cmds": self.game_cmds} if self.game_cmds else {})})
         self.hall, self.hall_tab, self.hall_scroll = True, self.hall_tabs.index("포스트시즌"), 10 ** 6
+
+    # ---------- 정규시즌: 우리 경기를 하루씩 (플레이어 구단) ----------
+    # 허브(오늘)에서 다음 경기를 화면으로 보거나 결과만 내고, 주·올스타·시즌 끝까지 건너뛴다.
+    # 운영 방침·타순·투수진은 경기일 사이에만 바꾼다. 진행 기록에는 마친 경기일 수와 그날 넣은 지시를 남긴다.
+
+    def _has_player(self) -> bool:
+        return bool(self.league is not None and self.league.player and self.league.player.get("team"))
+
+    def _open_desk(self, season) -> None:
+        self.season = season
+        mine = self.league.player["team"]
+        self.player_team = next(t for t in season.teams if t.short == mine)
+        self.hall, self.watching, self.popup = False, False, None
+        self.desk = {"page": "hub", "scroll": 0, "hits": [], "rects": [], "sel": None, "mode": "closer"}
+        self.day_iter = None  # 진행 중인 경기일 (Season.day_games 생성기)
+        self.day_next = None  # 그날 치를 차례가 된 우리 경기 (더블헤더 2차전 같은)
+        self.day_d, self.day_k = 0, -1  # 진행 중인 경기일과 그날 몇 번째 우리 경기인지
+        self.day_cmds: dict[tuple[int, int], list[dict]] = {}  # (경기일, k) → 지시. 그날을 마치면 기록에 남긴다
+        self.logged_to = season.day_idx  # 진행 기록에 남긴 마친 경기일 수
+        self.post_iter = self.post_next = None  # 시상식 화면 상태 (정규시즌이 끝나면 _open_season이 연다)
+        self.stove = self.trade = self.offseason = None
+
+    def _close_desk(self) -> None:
+        """정규시즌이 끝났다: 시상식 화면으로."""
+        self.desk, self.watching, self.day_iter, self.day_next = None, False, None, None
+        self._open_season(self.season)
+
+    def _day_step(self):
+        """경기일을 다음 우리 경기 앞까지 진행한다 (없으면 새 경기일을 연다). 우리 경기면 그 경기, 하루가 끝나면 None."""
+        if self.day_iter is None:
+            self.day_iter = self.season.day_games(self.player_team)
+            self.day_d, self.day_k = self.season.day_idx, -1
+        g = next(self.day_iter, None)
+        if g is None:
+            self.day_iter = None
+            return None
+        self.day_k += 1
+        return g
+
+    def _desk_logged(self) -> None:
+        """마친 경기일까지를 진행 기록에 남긴다 (그날들의 지시와 함께)."""
+        to = self.season.day_idx
+        done = sorted(k for k in self.day_cmds if k[0] < to)
+        cmds = [[d, k, self.day_cmds.pop((d, k))] for d, k in done]
+        cmds = [c for c in cmds if c[2]]
+        if to > self.logged_to or cmds:
+            self._log({"e": "day", "to": to, **({"cmds": cmds} if cmds else {})})
+            self.logged_to = to
+
+    def _desk_run(self, what: str) -> None:
+        """watch: 다음 우리 경기를 화면으로. sim: 다음 우리 경기까지 결과만. week·star·end: 일주일·올스타 휴식·시즌 끝까지."""
+        season, me = self.season, self.player_team
+        if self.day_next is not None:  # 그날 남은 우리 경기부터
+            if what == "watch":
+                self._watch(self.day_next)
+                return
+            self.day_next = None
+            while self._day_step() is not None:
+                pass
+            if what == "sim":
+                what = "done"
+        start = season.dates[season.day_idx] if not season.is_over else None
+        while what != "done" and not season.is_over:
+            d = season.day_idx
+            date = season.dates[d]
+            if (what == "week" and (date - start).days >= 7) or (what == "star" and date > season.all_star_date):
+                break
+            ours = any(me in pair for pair in season.days[d])
+            while (g := self._day_step()) is not None:
+                if what == "watch":
+                    self._desk_logged()
+                    self._watch(g)
+                    return
+            if what in ("watch", "sim") and ours:
+                if what == "watch":
+                    self.popup = ("우천 취소", [f"{date_label(date)} 우리 경기는 비로 열리지 못했어요."])
+                break
+        self._desk_logged()
+        if season.is_over:
+            self._close_desk()
+
+    def _watch(self, g: Game) -> None:
+        self.day_next = None
+        self._set_game(g)
+        self.watching = True
+        self.drag = None
+
+    def _desk_back(self) -> None:
+        """화면으로 본 우리 경기가 끝났다: 그날의 남은 경기를 진행하고 허브로 (더블헤더면 2차전 앞에서 멈춘다)."""
+        self.watching = False
+        self.day_cmds[(self.day_d, self.day_k)] = list(self.game_cmds)
+        self.day_next = self._day_step()
+        self._desk_logged()
+        self.desk["scroll"] = 0
+        if self.season.is_over:
+            self._close_desk()
+
+    def _desk_replay(self, e: dict) -> None:
+        """진행 기록의 경기일들을 다시 돌린다 (지시는 같은 차례 앞에서 다시 넣는다)."""
+        season, me = self.season, self.player_team
+        cmds = {(d, k): c for d, k, c in e.get("cmds", [])}
+        while not season.is_over and season.day_idx < e["to"]:
+            d = season.day_idx
+            for k, g in enumerate(season.day_games(me)):
+                g.play_through(me, cmds.get((d, k), []))
+        self.logged_to = season.day_idx
+        if season.is_over:
+            self._close_desk()
+
+    def _desk_apply(self, e: dict) -> None:
+        """운영 방침·타순·투수진 바꾸기 (화면에서 누를 때와 이어 하기에서 다시 따라갈 때 같이 쓴다)."""
+        me, kind = self.player_team, e["e"]
+        if kind == "policy":
+            if e["v"] is None:
+                me.policy.pop(e["k"], None)
+            else:
+                me.policy[e["k"]] = e["v"]
+            if e["k"] == "style":
+                me.reorder_batters()  # 주전 기용 성향이 바뀌면 주전을 다시 고른다
+        elif kind == "lineup":
+            me.set_lineup_plan(e["plan"])
+        elif kind == "rotation":
+            me.set_rotation(e["order"])
+        elif kind == "closer":
+            me.set_closer(e["p"])
+        elif kind == "win":
+            me.win_pins = list(e["pins"])
+        self._log(e)
+
+    def _next_game_lines(self) -> list[tuple]:
+        season, me = self.season, self.player_team
+        g = self.day_next
+        if g is not None:
+            vs, home = (g.home, False) if g.away is me else (g.away, True)
+            return [("오늘 남은 경기 · 지금 치를 차례" + (" (더블헤더)" if g.doubleheader else ""), ACCENT, self.f_tiny),
+                    (f"{'vs' if home else '@'} {vs.name}", TEXT, self.f_mid_b),
+                    (f"선발 {g.away.pitcher.name} : {g.home.pitcher.name}", DIM, self.f_tiny)]
+        for d in range(season.day_idx, len(season.days)):
+            pair = next((p for p in season.days[d] if me in p), None)
+            if pair is None:
+                continue
+            away, home = pair
+            vs = home if away is me else away
+            where = "홈" if home is me else f"원정 · {home.park.name}"
+            return [(f"다음 경기 · {date_label(season.dates[d])}", ACCENT, self.f_tiny),
+                    (f"{'vs' if home is me else '@'} {vs.name}", TEXT, self.f_mid_b), (where, DIM, self.f_tiny)]
+        return [("남은 경기 없음", DIM, self.f_small)]
+
+    def _standing_rows(self) -> list[tuple]:
+        season = self.season
+        ranked = season.ranked()
+        top = ranked[0]
+        xs = (0, 24, 104, 140, 172, 204, 236, 286)
+        rows: list[tuple] = [("cols", 22, ["", "팀", "경기", "승", "패", "무", "승률", "차"], xs, DIM, None)]
+        for i, st in enumerate(ranked, 1):
+            gb = season.games_behind(st, top)
+            mine = st.team is self.player_team
+            rows.append(("cols", 22, [str(i), st.team.short, str(st.games), str(st.w), str(st.l), str(st.t),
+                                      f"{st.pct:.3f}"[1:] if st.pct < 1 else "1.000", f"{gb:g}" if gb else "-"],
+                         xs, MINE if mine else ACCENT if i <= 5 else TEXT, MINE_BG if mine else None))
+        return rows
+
+    def _hub_rows(self, width: int) -> list[tuple]:
+        season, me = self.season, self.player_team
+        st = season.standings[me]
+        rank = season.ranked().index(st) + 1
+        rows: list[tuple] = [("head", 28, me.name, f"{rank}위 · {st.w}승 {st.l}패 {st.t}무")]
+        rows.append(self._card(self._next_game_lines()))
+        free = self.day_next is None and not season.is_over
+        past_star = season.is_over or season.dates[season.day_idx] > season.all_star_date
+        rows.append(("buttons", 44, [("다음 주", ("run", "week") if free else None, False),
+                                     ("올스타까지", ("run", "star") if free and not past_star else None, False),
+                                     ("시즌 끝까지", ("run", "end") if free else None, False)]))
+        recent = [r for r in season.results if me in (r.away, r.home)][-5:]
+        if recent:
+            rows.append(("gap", 6))
+            rows.append(("head", 28, "최근 경기", st.streak if hasattr(st, "streak") else ""))
+            for r in reversed(recent):
+                ours, theirs = (r.away_runs, r.home_runs) if r.away is me else (r.home_runs, r.away_runs)
+                mark = "승" if ours > theirs else "패" if ours < theirs else "무"
+                color = BALL_ON if mark == "승" else OUT_ON if mark == "패" else DIM
+                date = date_label(season.dates[r.day - 1]) if 0 < r.day <= len(season.dates) else ""
+                rows.append(("cols", 22, [date, f"{r.away.short} {r.away_runs}:{r.home_runs} {r.home.short}", mark],
+                             (0, 110, 300), color, None))
+        rows.append(("gap", 6))
+        rows.append(("head", 28, "순위", "1~5위 포스트시즌"))
+        rows += self._standing_rows()
+        return rows
+
+    def _policy_rows(self, width: int) -> list[tuple]:
+        me = self.player_team
+        rows: list[tuple] = [("head", 28, "운영 방침", f"{me.head.name} 감독")]
+        rows += self._text_rows("정하지 않은 항목은 감독 성향대로 해요. 판단의 정확도는 감독의 운영 능력"
+                                f"({me.head.tactics})에 달렸어요.", width, DIM, self.f_tiny)
+        for key, label, options, note in POLICY_KEYS:
+            cur = me.policy.get(key)
+            base = me.manager if key == "style" else getattr(me.head, key)
+            rows.append(("gap", 4))
+            rows.append(("head", 28, label, f"감독 성향 {base}"))
+            rows.append(("buttons", 40, [("감독", ("policy", key, None), cur is None)]
+                         + [(o, ("policy", key, o), cur == o) for o in options]))
+            rows += self._text_rows(note, width, DIM, self.f_tiny)
+        return rows
+
+    def _bat_line(self, b) -> str:
+        line = self.season.batting.get(b)
+        if line is None or not line.pa:
+            return "기록 없음"
+        avg = f"{line.avg:.3f}"[1:] if line.avg < 1 else "1.000"
+        return f"타율 {avg} · OPS {line.ops:.3f} · {line.hr}홈런"
+
+    def _pit_line(self, p) -> str:
+        line = self.season.pitching.get(p)
+        if line is None or not line.outs:
+            return "기록 없음"
+        return f"ERA {line.era:.2f} · {line.innings}이닝"
+
+    def _lineup_rows(self, width: int) -> list[tuple]:
+        me, sel = self.player_team, self.desk["sel"]
+        plan = me.lineup_plan
+        fits = bool(plan) and [b.pid for b in me.starters] == [pid for pid, _ in plan]
+        state = "내가 정함" if fits else "감독이 정함 (명단이 바뀜)" if plan else "감독이 정함"
+        rows: list[tuple] = [("head", 28, "타순", state)]
+        rows += self._text_rows("선수를 누른 뒤 다른 타순이나 벤치 선수를 누르면 바꿔요. 지친 주전은 그날 감독이 쉬게 해요.",
+                                width, DIM, self.f_tiny)
+        for i, (b, pos) in enumerate(zip(me.starters, me.slot_positions)):
+            off = "" if b.position == pos or pos == "DH" else f" (본래 {POS_SHORT.get(b.position, b.position)})"
+            rows.append(self._card([(f"{i + 1}. {POS_SHORT.get(pos, pos)}  {b.name}{off}", TEXT, self.f_small),
+                                    (f"{self._bat_line(b)} · 체력 {b.energy:.0f}", DIM, self.f_tiny)],
+                                   None, BTN if sel == ("s", i) else CARD, ("s", i)))
+        rows.append(("gap", 4))
+        rows.append(("head", 28, "벤치", f"{len(me.bench)}명"))
+        for b in me.bench:
+            rows.append(self._card([(f"{POS_SHORT.get(b.position, b.position)}  {b.name}", TEXT, self.f_small),
+                                    (f"{self._bat_line(b)} · 체력 {b.energy:.0f}", DIM, self.f_tiny)],
+                                   None, BTN if sel == ("b", b.pid) else CARD, ("b", b.pid)))
+        rows.append(("buttons", 44, [("감독에게 맡기기", ("auto",) if plan else None, False)]))
+        return rows
+
+    def _pitch_rows(self, width: int) -> list[tuple]:
+        me, sel, mode = self.player_team, self.desk["sel"], self.desk["mode"]
+        rows: list[tuple] = [("head", 28, "선발 순서", "다음 등판부터")]
+        rows += self._text_rows("두 투수를 차례로 누르면 순서를 바꿔요. 체력이 떨어진 선발은 감독이 한 번 거르게 해요.",
+                                width, DIM, self.f_tiny)
+        for i, p in enumerate(me.rotation_order):
+            rows.append(self._card([(f"{i + 1}. {p.name}  {p.arm_label}", TEXT, self.f_small),
+                                    (f"{self._pit_line(p)} · 체력 {p.energy:.0f}", DIM, self.f_tiny)],
+                                   None, BTN if sel == ("r", i) else CARD, ("r", i)))
+        rows.append(("gap", 4))
+        win = me.win_group
+        rows.append(("head", 28, "불펜", "마무리 · 승리조 · 추격조"))
+        rows.append(("buttons", 40, [("마무리 정하기", ("mode", "closer"), mode == "closer"),
+                                     ("승리조 고르기", ("mode", "win"), mode == "win")]))
+        rows += self._text_rows("마무리: 누른 투수가 마무리를 맡아요. 승리조: 누른 투수(4명까지)를 먼저 넣어요.",
+                                width, DIM, self.f_tiny)
+        for p in me.bullpen:
+            role = "마무리" if p.role == "CL" else "승리조" if p in win else "추격조"
+            pin = " · 고정" if p.pid in me.win_pins else ""
+            color = ACCENT if p.role == "CL" else TEXT
+            rows.append(self._card([(f"{p.name}  {p.arm_label}", color, self.f_small),
+                                    (f"{self._pit_line(p)} · 체력 {p.energy:.0f}", DIM, self.f_tiny)],
+                                   (role + pin, ACCENT if p.role == "CL" else DIM), CARD, ("p", p.pid)))
+        rows.append(("buttons", 44, [("승리조 감독에게", ("unpin",) if me.win_pins else None, False)]))
+        return rows
+
+    def _draw_desk(self, s: pygame.Surface) -> None:
+        season, dk = self.season, self.desk
+        s.fill(BG)
+        s.blit(self.f_title.render(f"{season.year} 정규시즌", True, ACCENT), (16, 12))
+        st = season.standings[self.player_team]
+        chip = self.f_mid_b.render(f"{st.games}/{season.games_per_team}경기", True, BG)
+        r = chip.get_rect().inflate(20, 8)
+        r.topright = (W - 16, 12)
+        pygame.draw.rect(s, BALL_ON, r, border_radius=r.height // 2)
+        s.blit(chip, chip.get_rect(center=r.center))
+        area = pygame.Rect(16, LINE_Y, W - 32, BTN_Y - 10 - LINE_Y)
+        pygame.draw.rect(s, PANEL, area, border_radius=12)
+        x0, x1 = area.x + 14, area.right - 14
+        rects: list = []
+        n = len(DESK_PAGES)
+        bw = (x1 - x0 - 4 * (n - 1)) // n
+        free = self.day_next is None
+        for k, (key, label) in enumerate(DESK_PAGES):
+            tr = pygame.Rect(x0 + k * (bw + 4), area.y + 10, bw, 30)
+            on = key == dk["page"]
+            can = free or key == "hub"
+            pygame.draw.rect(s, BTN if on else CARD, tr, border_radius=10)
+            t = self.f_tiny.render(label, True, TEXT if on or can else FAINT)
+            s.blit(t, t.get_rect(center=tr.center))
+            if can and not on:
+                rects.append((tr, ("page", key)))
+        y = area.y + 48
+        page = dk["page"]
+        rows = {"hub": self._hub_rows, "policy": self._policy_rows, "lineup": self._lineup_rows,
+                "pitch": self._pitch_rows}[page](x1 - x0)
+        self._draw_rows(s, pygame.Rect(area.x, y, area.width, area.bottom - 6 - y), rows, dk)
+        if page == "hub":
+            btns = [("watch", "경기 보기", BTN), ("sim", "결과만", BTN_ALT)]
+            widths = [220, W - 32 - 220 - 8]
+        else:
+            btns, widths = [("page", "오늘로", BTN)], [W - 32]
+        x = 16
+        for (what, label, color), w in zip(btns, widths):
+            br = pygame.Rect(x, BTN_Y, w, BTN_H)
+            pygame.draw.rect(s, color, br, border_radius=14)
+            t = self.f_big.render(label, True, TEXT)
+            s.blit(t, t.get_rect(center=br.center))
+            rects.append((br, (what, "hub") if what == "page" else ("run", what)))
+            x += w + 8
+        dk["rects"] = rects
+
+    def _handle_desk(self, ev: pygame.event.Event) -> bool:
+        if self.busy is not None:
+            return True
+        if self.popup is not None:
+            if ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE:
+                return False
+            if (ev.type == pygame.MOUSEBUTTONUP and ev.button == 1) or ev.type == pygame.KEYDOWN:
+                self.popup = None
+            return True
+        dk = self.desk
+        if ev.type == pygame.KEYDOWN:
+            if ev.key == pygame.K_ESCAPE:
+                return False
+            if dk["page"] == "hub" and ev.key in (pygame.K_SPACE, pygame.K_RETURN):
+                self._desk_act(("run", "watch"))
+            elif dk["page"] == "hub" and ev.key == pygame.K_s:
+                self._desk_act(("run", "sim"))
+            return True
+        if self._scroll_event(ev, dk):
+            return True
+        if ev.type != pygame.MOUSEBUTTONUP or ev.button != 1:
+            return True
+        for r, action in dk["rects"] + dk["hits"]:
+            if r.collidepoint(ev.pos):
+                self._desk_act(action)
+                return True
+        return True
+
+    def _desk_act(self, a: tuple) -> None:
+        dk, me = self.desk, self.player_team
+        kind = a[0]
+        if kind == "page":
+            dk.update(page=a[1], scroll=0, sel=None)
+        elif kind == "run":
+            if a[1] in ("watch", "sim"):
+                self._desk_run(a[1])
+            else:
+                label = {"week": "일주일", "star": "올스타 휴식까지", "end": "정규시즌 끝까지"}[a[1]]
+                self.busy = (f"desk:{a[1]}", f"{label} 진행하는 중...")
+        elif self.day_next is not None:
+            return  # 경기일 가운데에는 바꾸지 않는다
+        elif kind == "policy":
+            self._desk_apply({"e": "policy", "k": a[1], "v": a[2]})
+        elif kind == "auto":
+            dk["sel"] = None
+            self._desk_apply({"e": "lineup", "plan": None})
+        elif kind in ("s", "b"):
+            self._lineup_tap(a)
+        elif kind == "r":
+            sel = dk["sel"]
+            if sel is not None and sel[0] == "r" and sel[1] != a[1]:
+                order = [p.pid for p in me.rotation_order]
+                order[sel[1]], order[a[1]] = order[a[1]], order[sel[1]]
+                dk["sel"] = None
+                self._desk_apply({"e": "rotation", "order": order})
+            else:
+                dk["sel"] = None if sel == a else a
+        elif kind == "mode":
+            dk["mode"] = a[1]
+        elif kind == "p":
+            p = next(x for x in me.bullpen if x.pid == a[1])
+            if dk["mode"] == "closer":
+                if p.role != "CL":
+                    self._desk_apply({"e": "closer", "p": p.pid})
+            elif p.role != "CL":
+                pins = [i for i in me.win_pins if any(x.pid == i and x.role != "CL" for x in me.bullpen)]
+                pins = [i for i in pins if i != p.pid] if p.pid in pins else (pins + [p.pid])[-WIN_GROUP_SIZE:]
+                self._desk_apply({"e": "win", "pins": pins})
+        elif kind == "unpin":
+            self._desk_apply({"e": "win", "pins": []})
+
+    def _lineup_tap(self, a: tuple) -> None:
+        """타순 화면: 주전 두 명이면 타순을 맞바꾸고, 주전과 벤치면 벤치 선수가 그 자리(수비 위치)에 들어간다."""
+        dk, me = self.desk, self.player_team
+        sel = dk["sel"]
+        starters, slots = list(me.starters), list(me.slot_positions)
+        pair = {sel, a} if sel is not None else set()
+        if sel is None or sel == a or (sel[0] == "b" and a[0] == "b"):
+            dk["sel"] = None if sel == a else a
+            return
+        if sel[0] == "s" and a[0] == "s":
+            i, j = sel[1], a[1]
+            starters[i], starters[j] = starters[j], starters[i]
+            slots[i], slots[j] = slots[j], slots[i]
+        else:
+            i = next(x[1] for x in pair if x[0] == "s")
+            pid = next(x[1] for x in pair if x[0] == "b")
+            starters[i] = next(b for b in me.bench if b.pid == pid)
+        dk["sel"] = None
+        self._desk_apply({"e": "lineup", "plan": [[b.pid, pos] for b, pos in zip(starters, slots)]})
+
+    # ---------- 경기 중 작전 (플레이어 구단 경기) ----------
+
+    def _mine_in_game(self) -> bool:
+        g = getattr(self, "game", None)
+        return (g is not None and self.season is not None and self.player_team is not None
+                and self.player_team in (g.away, g.home) and not g.exhibition)
+
+    def _open_orders(self) -> None:
+        if not self._mine_in_game() or self.game.is_over:
+            return
+        self.finish_anim()
+        self.auto = False
+        self.orders = {"page": "menu", "base": None, "scroll": 0, "hits": []}
+
+    def _order_rows(self, width: int) -> list[tuple]:
+        g, me, o = self.game, self.player_team, self.orders
+        opt = g.options(me)
+        tiny = self.f_tiny
+        rows: list[tuple] = []
+        if not opt:
+            return self._text_rows("지금은 지시할 수 없어요.", width, DIM)
+        if opt["side"] == "field":
+            p = opt["pitcher"]
+            pl = g.pitching_lines[p]
+            rows.append(("head", 28, "투수 교체", f"{p.name} {pl.innings}이닝 {pl.pitches}구 {pl.r}실점"))
+            rows += self._text_rows("바꾼 투수는 적어도 한 타자는 상대해요. 그 뒤로는 감독이 다시 판단해요.", width, DIM, tiny)
+            win = me.win_group
+            for x in opt["pitchers"]:
+                role = "마무리" if x.role == "CL" else "승리조" if x in win else "추격조"
+                rest = "쉬었음" if x.rested else "지침"
+                rows.append(self._card([(f"{x.name}  {x.arm_label}", TEXT, self.f_small),
+                                        (f"{role} · {rest} · 체력 {x.energy:.0f} · {self._pit_line(x)}", DIM, tiny)],
+                                       None, CARD, ("pitcher", x.pid)))
+            if not opt["pitchers"]:
+                rows += self._text_rows("남은 불펜 투수가 없어요.", width, DIM)
+            return rows
+        if o["page"] == "run":
+            base = o["base"]
+            runner = g.bases[base]
+            rows.append(("buttons", 40, [("뒤로", ("page", "menu"), False)]))
+            rows.append(("head", 28, "대주자", f"{base + 1}루 {runner.name} 대신 (주력 {runner.speed})"))
+            for b in opt["pinch_hit"]:
+                rows.append(self._card([(f"{POS_SHORT.get(b.position, b.position)}  {b.name}", TEXT, self.f_small),
+                                        (f"주력 {b.speed} · {self._bat_line(b)}", DIM, tiny)],
+                                       None, CARD, ("pinch_run", b.pid, base)))
+            return rows
+        order = opt["order"]
+        rows.append(("head", 28, "작전", f"타석 {opt['batter'].name}"))
+        rows.append(("buttons", 40, [("도루", ("steal",) if opt["steal"] else None, order == "steal"),
+                                     ("번트", ("bunt",) if opt["bunt"] else None, order == "bunt"),
+                                     ("스퀴즈", ("squeeze",) if opt["squeeze"] else None, order == "squeeze"),
+                                     ("강공", ("swing",), order == "swing")]))
+        note = f"도루는 {opt['steal'].name}이(가) 뛰어요. " if opt["steal"] else ""
+        rows += self._text_rows(note + "작전은 다음 타석에만 써요.", width, DIM, tiny)
+        if opt["pinch_run"] and opt["pinch_hit"]:
+            rows.append(("head", 28, "대주자", ""))
+            for base, r in sorted(opt["pinch_run"].items()):
+                rows.append(self._card([(f"{base + 1}루 {r.name}", TEXT, self.f_small), (f"주력 {r.speed}", DIM, tiny)],
+                                       ("바꾸기 ›", DIM), CARD, ("run", base)))
+        b0 = opt["batter"]
+        rows.append(("head", 28, "대타", f"{b0.name} 대신"))
+        for b in opt["pinch_hit"]:
+            rows.append(self._card([(f"{POS_SHORT.get(b.position, b.position)}  {b.name}  {b.bats}타", TEXT, self.f_small),
+                                    (f"컨택 {b.contact} 파워 {b.power} 선구 {b.eye} · {self._bat_line(b)}", DIM, tiny)],
+                                   None, CARD, ("pinch_hit", b.pid)))
+        if not opt["pinch_hit"]:
+            rows += self._text_rows("벤치에 남은 선수가 없어요.", width, DIM)
+        return rows
+
+    def _draw_orders(self, s: pygame.Surface) -> None:
+        area = pygame.Rect(16, FIELD_Y, W - 32, BTN_Y - 10 - FIELD_Y)
+        pygame.draw.rect(s, PANEL, area, border_radius=12)
+        pygame.draw.rect(s, ACCENT, area, 2, border_radius=12)
+        side = self.game.options(self.player_team).get("side")
+        title = "수비 지시" if side == "field" else "공격 지시"
+        s.blit(self.f_big.render(title, True, ACCENT), (area.x + 14, area.y + 10))
+        hint = self.f_tiny.render("작전 버튼을 다시 누르면 닫혀요", True, DIM)
+        s.blit(hint, (area.right - 14 - hint.get_width(), area.y + 15))
+        body = pygame.Rect(area.x, area.y + 40, area.width, area.height - 46)
+        self._draw_rows(s, body, self._order_rows(body.width - 28), self.orders)
+
+    def _handle_orders(self, ev: pygame.event.Event) -> bool:
+        o = self.orders
+        if ev.type == pygame.KEYDOWN:
+            if ev.key in (pygame.K_ESCAPE, pygame.K_o):
+                self.orders = None
+            return True
+        if self._scroll_event(ev, o):
+            return True
+        if ev.type != pygame.MOUSEBUTTONUP or ev.button != 1:
+            return True
+        if self.btn_order is not None and self.btn_order.collidepoint(ev.pos):
+            self.orders = None
+            return True
+        for r, a in o["hits"]:
+            if r.collidepoint(ev.pos):
+                self._order_act(a)
+                return True
+        return True
+
+    def _order_act(self, a: tuple) -> None:
+        if a[0] == "page":
+            self.orders.update(page=a[1], scroll=0)
+            return
+        if a[0] == "run":
+            self.orders.update(page="run", base=a[1], scroll=0)
+            return
+        cmd: dict = {"c": a[0]}
+        if a[0] in ("pitcher", "pinch_hit", "pinch_run"):
+            cmd["p"] = a[1]
+        if a[0] == "pinch_run":
+            cmd["b"] = a[2]
+        lines = self.game.command(self.player_team, cmd)
+        if lines:
+            self.game_cmds.append({"s": self.game.steps, **cmd})
+            self._append(lines)
+        self.orders = None
 
     # ---------- 입력 ----------
 
@@ -2947,8 +3519,12 @@ class GameView:
             return self._handle_title(ev)
         if self.picking:
             return self._handle_star(ev)
+        if self.desk is not None and not self.watching:
+            return self._handle_desk(ev)
         if self.hall:
             return self._handle_hall(ev)
+        if self.orders is not None:
+            return self._handle_orders(ev)
         if ev.type == pygame.KEYDOWN:
             if ev.key == pygame.K_ESCAPE:
                 return False
@@ -2960,6 +3536,8 @@ class GameView:
                 self.finish_inning()
             elif ev.key == pygame.K_e:
                 self.finish_game()
+            elif ev.key == pygame.K_o:
+                self._open_orders()
             elif ev.key == pygame.K_r and self.star is None and self.season is None:
                 self.new_game()
         elif ev.type == pygame.MOUSEWHEEL:
@@ -2994,7 +3572,9 @@ class GameView:
                 if self.btn_next.collidepoint(ev.pos):
                     self._after_game()
                 return True
-            if self.btn_auto.collidepoint(ev.pos):
+            if self.btn_order is not None and self.btn_order.collidepoint(ev.pos):
+                self._open_orders()
+            elif self.btn_auto.collidepoint(ev.pos):
                 self.auto = not self.auto
             elif self.btn_inning.collidepoint(ev.pos):
                 self.finish_inning()
@@ -3018,7 +3598,9 @@ class GameView:
     def _after_game(self) -> None:
         """경기 뒤 다음 버튼: 보통은 새 경기, 올스타전이면 선발 결과 화면(결과·MVP)으로, 포스트시즌이면 시즌 끝 화면으로.
         서스펜디드로 멈춘 경기면 멈춘 자리부터 이어서 치른다 (화면에서는 바로 다음 날)."""
-        if self.game.suspended:
+        if self.desk is not None:
+            self._desk_back()  # 서스펜디드로 멈춘 경기도 시즌이 다음에 이어서 치른다
+        elif self.game.suspended:
             self.game.resume()
             self.rain_from = None
             self.box_tab = self.box_scroll = self.scroll = 0
@@ -3035,13 +3617,13 @@ class GameView:
         if self.busy is not None and self.busy_shown:
             self._do_busy()
         self._poll_worker()
-        if self.picking or self.hall or self.title is not None:
+        if self.picking or self.hall or self.title is not None or (self.desk is not None and not self.watching):
             return
         if self.star is not None and self.game.is_over and self.star.mvp is None:
             self.star.finish()  # MVP는 경기가 끝나자마자 뽑아 둔다 (연출이 남아 있어도)
         if self.anim is not None and self._phase()["name"] == "done":
             self.finish_anim()
-        if self.auto and self.anim is None and not self.game.is_over and now - self.last_step >= AUTO_INTERVAL_MS:
+        if self.auto and self.orders is None and self.anim is None and not self.game.is_over and now - self.last_step >= AUTO_INTERVAL_MS:
             self.step()
         if self.game.is_over and self.anim is None:
             self.auto = False
@@ -3073,10 +3655,19 @@ class GameView:
         try:
             for e in log:
                 kind = e.get("e")
+                if kind == "day" and self.desk is not None:
+                    self._desk_replay(e)
+                    continue
+                if kind in DESK_EVENTS and self.desk is not None:
+                    self._desk_apply(e)
+                    continue
+                if self.desk is not None:  # 하루씩 진행하기 전에 저장한 기록: 정규시즌을 끝까지 치른다
+                    self.season.play_regular_season()
+                    self._close_desk()
                 if kind == "start":
                     self._hall_action("start")
                 elif kind == "game" and self.post_next is not None:
-                    self.post_next.play_all()
+                    self.post_next.play_through(self.player_team, e.get("cmds", []))
                     self._next_post_game()
                 elif kind == "stove" and self.player_team is not None:
                     self._open_stove()

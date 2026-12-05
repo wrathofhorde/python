@@ -288,6 +288,7 @@ class Season:
         self.farm_results: list[list[tuple[Team, int, Team, int]]] = []  # 날짜별 (원정, 점수, 홈, 점수)
         self.farm_cancelled = 0
         self.day_idx = 0
+        self.day_played: list[Game] = []  # 마지막으로 진행한 경기일에 기록한 경기
         self.results: list[GameResult] = []
         self.boxes: list[dict] = []  # 경기별 박스스코어 (`engine/records.py`의 box_of, 저장용)
         self.standings = {t: Standing(t) for t in teams}
@@ -347,6 +348,15 @@ class Season:
 
     def play_day(self) -> list[Game]:
         """경기일 하루치 경기를 모두 진행하고 그 경기들을 돌려준다. 앞 경기일과의 사이(월요일·올스타 휴식)는 쉰다."""
+        for _ in self.day_games():
+            pass
+        return self.day_played
+
+    def day_games(self, watch: Team | None = None):
+        """경기일 하루를 진행하는 생성기. watch 팀의 경기는 치르기 전에 내준다 (화면 연출 기록을 켠 채로).
+        받은 쪽은 그 경기를 화면으로 진행하거나 지시를 넣을 수 있고, 다음을 부르면 남은 부분을 마저 치른 뒤
+        하루를 이어 간다. 다 끝나면 그날 기록한 경기가 self.day_played에 남는다.
+        경기마다 난수 시드가 따로라서, 내준 경기를 언제 진행하든 다른 경기 결과는 같다."""
         games = []
         if self.day_idx:
             prev = self.dates[self.day_idx - 1]
@@ -391,6 +401,9 @@ class Season:
                 g = Game(away, home, seed=self.rng.randrange(2**31), doubleheader=second,
                          rain_after=self._rain_in_game(home, rate))
                 self._count_crowd(g, makeup=not second and (away, home) in self.makeups.get(self.day_idx, []))
+            if watch is not None and watch in (away, home):
+                g.record_plays = True
+                yield g
             g.play_all()
             if g.suspended:  # 5회 전에 비로 멈췄다: 다음에 만날 때 그 자리부터 이어서 치른다
                 a, h = g.score
@@ -415,7 +428,7 @@ class Season:
             self._add_leftover_days()
         if self.day_idx == self.regular_days // 2:
             self.energy_mid = {x: x.energy for x in self.player_team}
-        return games
+        self.day_played = games
 
     def _count_crowd(self, g: Game, makeup: bool) -> None:
         """경기 전에 관중을 센다 (그때까지의 순위로). 비로 멈춘 경기도 관중은 들어왔다."""

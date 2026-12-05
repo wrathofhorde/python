@@ -13,7 +13,7 @@
     uv run main.py --gui         # 세로형 pygame 화면
     uv run main.py --gui --allstar   # 전반기를 진행한 뒤 올스타전 (선발 결과 → 경기 → MVP)
     uv run main.py --gui --rain      # 보통 경기마다 야외 구장이면 경기 중 비 (강우 콜드·서스펜디드 연출)
-    uv run main.py --gui --season    # 시작 화면(이어 하기 / 새 게임) → 정규시즌 → 시상식·포스트시즌 한 경기씩 → 오프시즌 → 다음 시즌 (saves/not_out.db의 GUI 슬롯 1~3에 저장)
+    uv run main.py --gui --season    # 시작 화면(이어 하기 / 새 게임) → 정규시즌(우리 경기를 하루씩, 작전) → 시상식·포스트시즌 한 경기씩 → 오프시즌 → 다음 시즌 (saves/not_out.db의 GUI 슬롯 1~3에 저장)
 """
 
 import argparse
