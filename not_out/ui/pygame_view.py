@@ -63,6 +63,8 @@ DIM = (178, 188, 202)  # 보조 글씨. 어두운 패널 위에서 대비 약 7:
 FAINT = (95, 106, 122)  # 누를 수 없는 버튼 글씨에만 쓴다
 ACCENT = (255, 196, 61)
 CHANGE = (120, 180, 255)  # 투수 교체·대타 같은 운영 문장
+MINE = (110, 205, 255)  # 시상식·순위에서 맡은 구단 선수·구단 글씨
+MINE_BG = (36, 66, 104)  # 맡은 구단 줄의 바탕
 GRASS_A = (52, 128, 74)  # 외야 잔디 (깎은 결 두 가지 색)
 GRASS_B = (46, 116, 67)
 FOUL_GRASS = (40, 98, 60)
@@ -1603,7 +1605,7 @@ class GameView:
                 gb = season.games_behind(st, top)
                 rows.append(("cols", [str(i), st.team.short, str(st.games), str(st.w), str(st.l), str(st.t),
                                       f"{st.pct:.3f}"[1:] if st.pct < 1 else "1.000", f"{gb:g}" if gb else "-"],
-                             ACCENT if i <= 5 else TEXT))
+                             MINE if st.team is self.player_team else ACCENT if i <= 5 else TEXT))
                 if i == 5 and len(ranked) > 5:
                     rows.append(("line",))
             rows.append(("text", "1~5위가 포스트시즌에 나가요", DIM))
@@ -1791,13 +1793,16 @@ class GameView:
             elif kind == "award":
                 a = row[1]
                 first = a.rank == 1
+                mine = self.player_team is not None and a.team is self.player_team
                 color = ACCENT if first else TEXT
+                if mine:  # 맡은 구단 선수는 바탕을 깔고 이름·구단을 파랗게
+                    pygame.draw.rect(s, MINE_BG, (x0 - 6, ry + 1, x1 - x0 + 12, row_h - 2), border_radius=6)
                 lt = self.f_tiny.render(a.label or f"{a.rank}", True, color if first else DIM)
                 s.blit(lt, (x0 + 2, ry + 5))
                 nx = x0 + (max(24, lt.get_width() + 10) if a.label else 24)  # 골든글러브는 순위 대신 자리
-                nt = self.f_small.render(a.player.name, True, color)
+                nt = self.f_small.render(a.player.name, True, MINE if mine else color)
                 s.blit(nt, (nx, ry + 3))
-                s.blit(self.f_tiny.render(a.team.short, True, DIM), (nx + 4 + nt.get_width(), ry + 5))
+                s.blit(self.f_tiny.render(a.team.short, True, MINE if mine else DIM), (nx + 4 + nt.get_width(), ry + 5))
                 vt = (self.f_mid_b if first else self.f_small).render(a.value, True, color)
                 s.blit(vt, (x1 - vt.get_width(), ry + 3))
                 dt_ = self.f_tiny.render(a.detail, True, DIM)
@@ -1806,6 +1811,8 @@ class GameView:
                 s.blit(self.f_small.render(row[1], True, row[2]), (x0, ry + 3))
             elif kind == "cols":
                 xs = (0, 26, 112, 150, 182, 214, 244, 300)  # 순위, 팀, 경기, 승, 패, 무, 승률, 게임차
+                if row[2] is MINE:
+                    pygame.draw.rect(s, MINE_BG, (x0 - 6, ry + 1, x1 - x0 + 12, row_h - 2), border_radius=6)
                 for j, (cx, txt) in enumerate(zip(xs, row[1])):
                     font = self.f_mid_b if j == 1 and row[2] is not DIM else self.f_small
                     s.blit(font.render(txt, True, row[2]), (x0 + cx, ry + 3))
@@ -2253,7 +2260,7 @@ class GameView:
         team = self.player_team
         self.trade = {"desk": desk, "offers": desk.offers_for(team), "answered": {}, "partner": None,
                       "theirs": None, "ours": None, "cash": 0, "msg": "", "ok": False, "rects": [],
-                      "tab": "trade", "report": None, "scroll": 0, "drag": None}
+                      "tab": "report", "report": None, "scroll": 0, "drag": None}  # 팀 분석부터 보고 트레이드로
 
     def _trade_rows(self, team) -> list:
         desk = self.trade["desk"]
@@ -2294,7 +2301,7 @@ class GameView:
             rects.append((r, what))
 
         tw = (x1 - x0 - 6) // 2
-        for k, (name, label) in enumerate((("trade", "트레이드"), ("report", "팀 분석"))):
+        for k, (name, label) in enumerate((("report", "팀 분석"), ("trade", "트레이드"))):
             button(pygame.Rect(x0 + k * (tw + 6), y, tw, 28), label, ("tab", name), tr["tab"] == name)
         y += 36
         if tr["tab"] == "report":
@@ -2384,22 +2391,23 @@ class GameView:
         self.trade_btns = []
         r = pygame.Rect(16, BTN_Y, W - 32, BTN_H)
         pygame.draw.rect(s, BTN, r, border_radius=14)
-        t = self.f_big.render("트레이드 마치기", True, TEXT)
+        report = self.trade["tab"] == "report"  # 팀 분석 탭에서는 트레이드 탭으로 넘어가는 버튼
+        t = self.f_big.render("트레이드로" if report else "트레이드 마치기", True, TEXT)
         s.blit(t, t.get_rect(center=r.center))
-        self.trade_btns.append((r, "done"))
+        self.trade_btns.append((r, "tab" if report else "done"))
 
     def _handle_trade(self, ev: pygame.event.Event) -> bool:
         if self.trade["tab"] == "report" and self._scroll_event(ev, self.trade):
             return True
         if ev.type == pygame.KEYDOWN:
             if ev.key in (pygame.K_SPACE, pygame.K_RETURN):
-                self._trade_done()
+                self._trade_next()
             return True
         if ev.type != pygame.MOUSEBUTTONUP or ev.button != 1:
             return True
         for r, _ in getattr(self, "trade_btns", []):
             if r.collidepoint(ev.pos):
-                self._trade_done()
+                self._trade_next()
                 return True
         tr = self.trade
         for r, (kind, value) in tr["rects"]:
@@ -2419,6 +2427,13 @@ class GameView:
                 self._trade_propose(tr["partner"], tr["theirs"], tr["ours"], tr["cash"])
             return True
         return True
+
+    def _trade_next(self) -> None:
+        """아래 버튼·Enter: 팀 분석 탭이면 트레이드 탭으로, 트레이드 탭이면 트레이드를 마친다."""
+        if self.trade["tab"] == "report":
+            self.trade["tab"] = "trade"
+        else:
+            self._trade_done()
 
     def _trade_answer(self, i: int, accept: bool) -> None:
         tr = self.trade
