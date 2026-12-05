@@ -1122,7 +1122,7 @@ class GameView:
                 taken.append(self._pill(s, runner.name, (round(bx + dx), round(by + dy)), BG, RUNNER))
 
         p = g.pitcher
-        taken.append(self._pill(s, f"{p.name} {p.arm_label}", (round(mound[0]), round(mound[1] + 18)), TEXT,
+        taken.append(self._pill(s, p.name, (round(mound[0]), round(mound[1] + 18)), TEXT,
                                 (16, 44, 30), self.f_tiny))
         nb = g.batter
         side = nb.side_against(p.throws)
@@ -1282,7 +1282,7 @@ class GameView:
         role = ROLE_KO.get(p.role, p.role)
         p_line = f"{pl.innings}이닝 {pl.r}실점 {pl.k}K · {pl.pitches}구" if pl else ""
         self._card_text(s, left, f"투수 · {g.fielding.short} {role}", f"{p.name}", p_line,
-                        tag=f"{p.hand_label} {p.arm}")
+                        tag=p.arm_label)
 
         nb = g.batter
         bl = g.batter_line
@@ -1409,8 +1409,8 @@ class GameView:
                 _, p, mark, vals = row
                 nt = self.f_small.render(p.name, True, TEXT)
                 s.blit(nt, (x0 + 16, y + 2))
-                tag = f"{p.arm_label}" + (f" {mark}" if mark else "")
-                s.blit(self.f_tiny.render(tag, True, ACCENT if mark else DIM), (x0 + 16 + nt.get_width() + 5, y + 4))
+                if mark:
+                    s.blit(self.f_tiny.render(mark, True, ACCENT), (x0 + 16 + nt.get_width() + 5, y + 4))
                 self._box_vals(s, vals, x0 + name_w, col_w, y, hot=(6,))
             y += row_h
         s.set_clip(prev)

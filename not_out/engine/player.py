@@ -205,8 +205,8 @@ class Pitcher(_Body):
 
     @property
     def arm_label(self) -> str:
-        """예: 우완 사이드암 → 우사, 좌완 오버핸드 → 좌오."""
-        return ("우" if self.throws == "R" else "좌") + self.arm[0]
+        """던지는 손과 투구 폼. 예: 우완 사이드암, 좌완 오버핸드."""
+        return f"{self.hand_label} {self.arm}"
 
     @property
     def is_starter(self) -> bool:

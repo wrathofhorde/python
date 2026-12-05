@@ -773,7 +773,7 @@ class Game:
         self._entry_lead[new] = lead
         tag = f" 원포인트 — {self._one_point[new].name} 상대" if reason == "원포인트" else ""
         lines.append(
-            f"  ↳ 투수 교체({team.short}): {p.name} → {new.name} ({new.arm_label}){tag}"
+            f"  ↳ 투수 교체({team.short}): {p.name} → {new.name}{tag}"
             f"  [{p.name} {pl.innings}이닝 {pl.r}실점 {pl.pitches}구]"
         )
 
