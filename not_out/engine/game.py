@@ -18,7 +18,7 @@ from .stats import BattingLine, PitchingLine
 from .team import Team
 
 REGULATION_INNINGS = 9
-MAX_INNINGS = 12  # 정규시즌 연장 12회까지, 그래도 동점이면 무승부
+MAX_INNINGS = 11  # 정규시즌 연장 11회까지 (KBO 2025년부터), 그래도 동점이면 무승부
 POSTSEASON_INNINGS = 15  # 포스트시즌·타이브레이커는 15회까지
 # 비로 멈춘 경기: 5회를 마쳤으면(5회초까지 마치고 홈 팀이 앞서도) 정식 경기(강우 콜드), 아니면 서스펜디드
 RAIN_OFFICIAL_HALVES = 10
