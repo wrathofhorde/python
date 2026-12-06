@@ -3349,13 +3349,13 @@ class GameView:
         for i, (b, pos) in enumerate(zip(me.starters, me.slot_positions)):
             off = "" if b.position == pos or pos == "DH" else f" (본래 {POS_SHORT.get(b.position, b.position)})"
             rows.append(self._card([(f"{i + 1}. {POS_SHORT.get(pos, pos)}  {b.name}{off}", TEXT, self.f_small),
-                                    (f"{self._bat_line(b)} · 체력 {b.energy:.0f}", DIM, self.f_tiny)],
+                                    (f"{b.number}번 · {self._bat_line(b)} · 체력 {b.energy:.0f}", DIM, self.f_tiny)],
                                    None, BTN if sel == ("s", i) else CARD, ("s", i)))
         rows.append(("gap", 4))
         rows.append(("head", 28, "벤치", f"{len(me.bench)}명"))
         for b in me.bench:
             rows.append(self._card([(f"{POS_SHORT.get(b.position, b.position)}  {b.name}", TEXT, self.f_small),
-                                    (f"{self._bat_line(b)} · 체력 {b.energy:.0f}", DIM, self.f_tiny)],
+                                    (f"{b.number}번 · {self._bat_line(b)} · 체력 {b.energy:.0f}", DIM, self.f_tiny)],
                                    None, BTN if sel == ("b", b.pid) else CARD, ("b", b.pid)))
         rows.append(("buttons", 44, [("감독에게 맡기기", ("auto",) if plan else None, False)]))
         return rows
@@ -3411,7 +3411,9 @@ class GameView:
         dk, me = self.desk, self.player_team
         rows: list[tuple] = [("buttons", 40, [(label, ("rec", k), dk["rec"] == k)
                                               for k, label in (("bat", "통산 타자"), ("pit", "통산 투수"),
-                                                               ("award", "역대 수상"))])]
+                                                               ("award", "역대 수상"), ("hall", "명예의 전당"))])]
+        if dk["rec"] == "hall":  # 리그 상태에 있어서 저장 슬롯 없이도 보인다
+            return rows + self._hall_rows(width)
         span = self._record_data("span")
         if span is None:
             msg = ("저장 슬롯 없이 하는 게임이라 기록이 없어요." if self.save is None else
@@ -3440,6 +3442,33 @@ class GameView:
                 color = MINE if mine else ACCENT if i == 1 else TEXT if active else DIM
                 rows.append(("cols", 24, [str(i), d["name"], d["team"] or "", value, tail], xs, color,
                              MINE_BG if mine else None))
+        return rows
+
+    def _hall_rows(self, width: int) -> list[tuple]:
+        me = self.player_team
+        hall = self.league.hall if self.league is not None else []
+        rows: list[tuple] = [("gap", 4), ("head", 28, "명예의 전당", f"{len(hall)}명")]
+        rows += self._text_rows("은퇴하거나 리그를 떠날 때 리그 WAR + MVP × 4 + 골든글러브가 40 이상이면 들어가요. "
+                                "리그에서 쌓은 기록만 쳐요.", width, DIM, self.f_tiny)
+        if not hall:
+            rows += self._text_rows("    아직 헌액된 선수가 없어요", width, DIM, self.f_tiny)
+        for h in reversed(hall):
+            mine = me is not None and h["team"] == me.short
+            pos = _star_pos(h["position"]) if h["kind"] == "P" else POS_SHORT.get(h["position"], h["position"])
+            rows.append(self._card(
+                [(f"{h['year']}  {h['name']} · {h['team']} {pos}", MINE if mine else TEXT, self.f_small),
+                 (f"{h['seasons']}시즌 · 리그 WAR {h['war']:.1f} · MVP {h['mvp']} · 골든글러브 {h['gg']}", DIM,
+                  self.f_tiny)], (f"{h['score']:.0f}점", ACCENT)))
+        rows += [("gap", 6), ("head", 28, "영구결번", "구단별")]
+        rows += self._text_rows("한 구단에서 8시즌 넘게 1군으로 뛰며 그 구단 WAR 25 이상, 또는 명예의 전당에 들며 그 구단에서 "
+                                "5시즌 이상 뛴 선수의 번호예요. 다시 주지 않아요.", width, DIM, self.f_tiny)
+        teams = [t for t in self.season.teams if t.retired_numbers]
+        if not teams:
+            rows += self._text_rows("    아직 영구결번이 없어요", width, DIM, self.f_tiny)
+        for t in teams:
+            mine = t is me
+            text = ", ".join(f"{r['number']}번 {r['name']}" for r in sorted(t.retired_numbers, key=lambda r: r["number"]))
+            rows += self._text_rows(f"{t.short}  {text}", width, MINE if mine else TEXT, self.f_tiny)
         return rows
 
     def _award_rows(self, width: int) -> list[tuple]:

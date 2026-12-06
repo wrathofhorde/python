@@ -139,6 +139,7 @@ class Team:
     record_log: list[dict] = field(default_factory=list)  # 최근 시즌 성적 [{year, rank, expect 전력 순위, wins}]
     # 드래프트 지명 기록 (해 → [{pick, round, seen 스카우트가 본 잠재력, last 떠날 때의 기량}])
     draft_log: dict[str, list[dict]] = field(default_factory=dict)
+    retired_numbers: list[dict] = field(default_factory=list)  # 영구결번 [{number, name, pid, year}] (`engine/hall.py`)
     starters: list[Batter] = field(init=False)  # 타순별 주전 9명
     slot_positions: list[str] = field(init=False)  # 타순별 수비 위치 (경기 중에는 고정, 주전을 다시 정할 때 타순과 함께 바뀐다)
     bench_today: list[Batter] = field(init=False)  # 오늘 아직 안 나온 벤치
@@ -586,6 +587,7 @@ class Team:
             building=d.get("building", 0),
             ballpark=_park_from(d["park"]) if d.get("park") else None,
             draft_log={k: [dict(r) for r in v] for k, v in d.get("draft_log", {}).items()},
+            retired_numbers=[dict(r) for r in d.get("retired_numbers", [])],
             lineup=[Batter(**b) for b in d["lineup"]],  # JSON의 lineup은 주전 9명
             rotation=[Pitcher(**p) for p in d["rotation"]],
             bullpen=[Pitcher(**p) for p in d["bullpen"]],
@@ -613,6 +615,7 @@ class Team:
             **({"ticket": self.ticket} if self.ticket != "보통" else {}),
             **({"building": self.building} if self.building else {}),
             **({"policy": dict(self.policy)} if self.policy else {}),
+            **({"retired_numbers": [dict(r) for r in self.retired_numbers]} if self.retired_numbers else {}),
             **({"park": asdict(self.ballpark)} if self.ballpark is not None else {}),
             "rotation": [p.to_dict() for p in self.rotation],
             "lineup": [b.to_dict() for b in self.starters],

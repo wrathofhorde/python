@@ -75,8 +75,9 @@ class _Body:
     def to_dict(self) -> dict:
         """저장할 값만: 시즌 체력·피로처럼 시즌마다 초기화되는 값(repr=False)은 뺀다."""
         d = {f.name: getattr(self, f.name) for f in fields(self) if f.repr}  # type: ignore[arg-type]
-        if not d.get("foreign"):
-            d.pop("foreign", None)  # 국내 선수는 적지 않는다
+        for key in ("foreign", "number", "career"):  # 국내 선수·번호 없음·경력 없음은 적지 않는다
+            if not d.get(key):
+                d.pop(key, None)
         return d
 
     def spend(self, amount: float) -> None:
@@ -111,6 +112,8 @@ class Batter(_Body):
     style: str = ""  # 타자 유형: 파워형 / 컨택형 / 균형형. 성장할 때 어느 능력치가 더 오르는지
     legs: str = ""  # 주력 등급: 빠름 / 보통 / 느림. 주력이 오르는 폭과 떨어지기 시작하는 나이
     pid: int = 0  # 리그에서 매긴 선수 번호 (기록을 잇는 열쇠, 0이면 아직 없음. `engine/league.py`)
+    number: int = 0  # 등번호 (구단 안에서 겹치지 않는다, `engine/hall.py`)
+    career: dict = field(default_factory=dict)  # 리그 경력 {war, mvp, gg, teams: {약칭: [1군 시즌, WAR, 등번호]}}
     energy: float = field(default=100.0, repr=False)  # 시즌 체력
     # 연속 출장 피로. 쌓이면 벤치 선수에게 하루 맡기고 쉰다
     fatigue: int = field(default=0, repr=False)
@@ -184,6 +187,8 @@ class Pitcher(_Body):
     contract: int = -1  # 남은 계약 시즌 수 (FA 자격 선수만. 0이면 이번 오프시즌에 FA, −1이면 리그 시작 때 정한다)
     foreign: bool = False  # 외국인 선수
     pid: int = 0  # 리그에서 매긴 선수 번호 (기록을 잇는 열쇠, 0이면 아직 없음. `engine/league.py`)
+    number: int = 0  # 등번호 (구단 안에서 겹치지 않는다, `engine/hall.py`)
+    career: dict = field(default_factory=dict)  # 리그 경력 {war, mvp, gg, teams: {약칭: [1군 시즌, WAR, 등번호]}}
     energy: float = field(default=100.0, repr=False)  # 시즌 체력
     # 이전 경기에서 넘어온 피로(공 개수 단위). 하루 쉴 때마다 recovery만큼 회복
     tired: float = field(default=0.0, repr=False)

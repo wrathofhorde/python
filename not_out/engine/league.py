@@ -8,6 +8,7 @@ from pathlib import Path
 from .finance import signed
 from .fmt import rjust
 from .front_office import FrontOffice
+from .hall import assign_numbers
 from .offseason import (
     OffseasonReport,
     OffseasonState,
@@ -34,13 +35,15 @@ def _players_of(team: dict) -> list[dict]:
 class League:
     def __init__(self, teams: list[dict], year: int = 1, seed: int | None = None,
                  history: list[dict] | None = None, scouts: list[dict] | None = None,
-                 managers: list[dict] | None = None, player: dict | None = None, next_pid: int = 1) -> None:
+                 managers: list[dict] | None = None, player: dict | None = None, next_pid: int = 1,
+                 hall: list[dict] | None = None) -> None:
         self.teams = teams  # 팀별 선수단 (Team.to_dict 형태). 시즌마다 여기서 Team을 새로 만든다
         self.year = year  # 다음에 치를 시즌
         self.seed = seed
         self.history = history or []
         self.scouts = scouts or []  # 구단에 속하지 않은 스카우트 풀
         self.managers = managers or []  # 구단에 속하지 않은 감독 풀
+        self.hall = hall or []  # 명예의 전당 (헌액한 순서, `engine/hall.py`)
         # 새 게임에서 플레이어가 맡은 구단 {"team": 약칭, "difficulty": 난이도, "city": 도시}. 기본 리그는 None
         self.player = player
         refresh_parks(teams)  # 예전 저장 파일의 구장에 외야 모양·파울 지역을 채운다
@@ -84,11 +87,13 @@ class League:
     def from_dict(cls, d: dict) -> "League":
         """저장 형태(to_dict)에서. 모르는 키(GUI 진행 기록 등)는 읽지 않는다."""
         return cls(d["teams"], d["year"], d.get("seed"), d.get("history"), d.get("scouts"), d.get("managers"),
-                   d.get("player"), d.get("next_pid", 1))
+                   d.get("player"), d.get("next_pid", 1), d.get("hall"))
 
     def to_dict(self) -> dict:
         d = {"version": SAVE_VERSION, "year": self.year, "seed": self.seed, "history": self.history,
              "scouts": self.scouts, "managers": self.managers, "teams": self.teams, "next_pid": self.next_pid}
+        if self.hall:
+            d["hall"] = self.hall
         if self.player:
             d["player"] = self.player
         return d
@@ -115,6 +120,8 @@ class League:
         """이번 해 시즌을 만든다 (아직 한 경기도 치르지 않음). 치른 뒤 finish_year로 마무리한다.
         화면에서 시즌을 나눠 보여 줄 때 쓴다: 정규시즌 → 포스트시즌(한 경기씩) → finish_year."""
         teams = [Team.from_dict(t) for t in self.teams]
+        for t in teams:
+            assign_numbers(t)  # 새로 온 선수에게 등번호 (경기 결과와 상관없음)
         self._row = self._level(teams)
         # 시즌 전 전력 순위: 1군 타자·투수의 평균 기량. 감독 평가의 기준이 된다
         power = {t: sum(b.overall for b in t.batters) / len(t.batters)
@@ -144,6 +151,7 @@ class League:
         """트레이드(화면에서 플레이어 몫을 마쳤으면 컴퓨터 구단끼리만)와 오프시즌 뒷부분, 다음 해로 넘기기."""
         trade_window(state)
         report = finish_offseason(state)
+        self.hall += report.hall
         for t in state.teams:  # 새로 온 선수(신인)에게 번호를 매긴다
             for x in t.org_batters + t.org_pitchers:
                 if not x.pid:

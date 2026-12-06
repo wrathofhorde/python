@@ -11,7 +11,8 @@ import random
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from .awards import war_table
+from .awards import honor_awards, war_table
+from .hall import add_season, farewell
 from .club import (FA_LEVELS, FUNDS_FLOOR, SALARY_CAP, ClubView, FaLook, FaMove, FreeAgent, attraction, chance, club_view,
                    finish_building, force_cuts, free_agent, open_market, pick_offer, start_expansion, update_fans)
 from .finance import TICKETS, Ledger, ledgers, signed
@@ -156,6 +157,8 @@ class OffseasonReport:
     moved: list[tuple[Team, str]] = field(default_factory=list)  # 보직·포지션 변경 (감독 판단, 드래프트 전)
     foreign_out: list[tuple[Team, Batter | Pitcher]] = field(default_factory=list)  # 재계약하지 않은 외국인 선수
     foreign_in: list[tuple[Team, Batter | Pitcher, float]] = field(default_factory=list)  # 새 외국인 선수, 스카우트가 본 기량
+    hall: list[dict] = field(default_factory=list)  # 명예의 전당에 들어간 선수 (`engine/hall.py`)
+    retired_numbers: list[tuple[Team, int, str]] = field(default_factory=list)  # 영구결번 (구단, 번호, 이름)
 
     def traded_in(self, team: Team) -> set:
         """이번 오프시즌 트레이드로 이 구단에 온 선수."""
@@ -185,6 +188,13 @@ class OffseasonReport:
             out.append(f"  [외국인 선수] 재계약하지 않음 {len(self.foreign_out)}명, 새로 영입 {len(self.foreign_in)}명")
             for t, x, seen in self.foreign_in:
                 out.append(f"    {who(t, x)} 스카우트가 본 기량 {seen:.0f}")
+        if self.hall:
+            out.append(f"  [명예의 전당] {len(self.hall)}명")
+            for h in self.hall:
+                out.append(f"    {h['name']} ({h['team']}, {h['seasons']}시즌, 리그 WAR {h['war']:.1f}, MVP {h['mvp']},"
+                           f" 골든글러브 {h['gg']}, 점수 {h['score']:.1f})")
+        if self.retired_numbers:
+            out.append("  [영구결번] " + ", ".join(f"{t.short} {n}번 {name}" for t, n, name in self.retired_numbers))
         if self.fa_moves:
             moved = [m for m in self.fa_moves if m.moved]
             gone = [m for m in self.fa_moves if m.team is None]
@@ -760,6 +770,9 @@ def start_offseason(teams: list[Team], season: "Season", rng: random.Random, yea
     was_first: dict[Team, set] = {}
     vacancies: dict[Team, list[tuple[str, str]]] = {}
     war = war_table(season)
+    honors = {c.title: c for c in honor_awards(season, 1)}
+    mvp = honors["MVP"].winner.player if honors["MVP"].winner else None
+    gloves = {r.player for r in honors["골든글러브"].rows}
     fa_pool: list[FreeAgent] = []
     views: dict[Team, ClubView] = {}
     for team in teams:
@@ -773,6 +786,8 @@ def start_offseason(teams: list[Team], season: "Season", rng: random.Random, yea
                 x.first_outs += season.pitching[x].outs if x in season.pitching else 0
             x.last_war = round(war.get(x, 0.0), 2)
             x.last_salary = season.payrolls[team].pay.get(x, 0) if team in season.payrolls else 0
+            if x in war:  # 1군에서 뛴 시즌: 리그 경력에 더한다 (`engine/hall.py`)
+                add_season(x, team, war[x], x is mvp, x in gloves)
         for x in players:
             before = x.overall
             develop(x, _usage(x, season), rng, develop_factor(team))
@@ -835,6 +850,17 @@ def start_offseason(teams: list[Team], season: "Season", rng: random.Random, yea
     # FA 시장 (그해 순위가 낮은 팀부터 묻는다)
     order = [s.team for s in reversed(ranked)]
     _free_agency(order, fa_pool, views, vacancies, offices, report)
+    # 리그를 떠나는 선수 (은퇴, FA 미계약): 명예의 전당과 영구결번
+    for x in [x for _, x in report.retired] + [m.player for m in report.fa_moves if m.team is None]:
+        hall, numbers = farewell(x, season.year, teams)
+        if hall is not None:
+            report.hall.append(hall)
+            home = next((t for t in teams if t.short == hall["team"]), None)
+            if home is not None:
+                report.news.append((home, f"명예의 전당 헌액 {x.name} (리그 WAR {hall['war']:.1f})"))
+        for t, n in numbers:
+            report.retired_numbers.append((t, n, x.name))
+            report.news.append((t, f"영구결번 {n}번 {x.name}"))
     return OffseasonState(teams, season, rng, year, scout_pool, manager_pool, offices, report, order, vacancies,
                           views, was_first, used)
 

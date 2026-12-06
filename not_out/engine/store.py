@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS gui_log (
 CREATE TABLE IF NOT EXISTS league_history (
     slot_id INTEGER, idx INTEGER, data TEXT, PRIMARY KEY (slot_id, idx)
 );
+CREATE TABLE IF NOT EXISTS hall (
+    slot_id INTEGER, idx INTEGER, year INTEGER, pid INTEGER, team TEXT, data TEXT, PRIMARY KEY (slot_id, idx)
+);
 CREATE TABLE IF NOT EXISTS teams (
     slot_id INTEGER, short TEXT, ord INTEGER, name TEXT, city TEXT, color TEXT,
     funds INTEGER, fans REAL, ticket TEXT, capacity INTEGER, data TEXT, PRIMARY KEY (slot_id, short)
@@ -192,7 +195,7 @@ class Store:
         if sid is None:
             return
         with self.db:
-            for table in ("gui_log", "league_history", "teams", "players", "staff", *RECORD_TABLES, *OFFSEASON_TABLES):
+            for table in ("gui_log", "league_history", "hall", "teams", "players", "staff", *RECORD_TABLES, *OFFSEASON_TABLES):
                 self.db.execute(f"DELETE FROM {table} WHERE slot_id = ?", (sid,))
             self.db.execute("DELETE FROM slots WHERE id = ?", (sid,))
 
@@ -297,6 +300,10 @@ class Store:
             self.db.execute("DELETE FROM league_history WHERE slot_id = ?", (sid,))
             self.db.executemany("INSERT INTO league_history VALUES (?, ?, ?)",
                                 [(sid, i, json.dumps(h, ensure_ascii=False)) for i, h in enumerate(d["history"])])
+            self.db.execute("DELETE FROM hall WHERE slot_id = ?", (sid,))
+            self.db.executemany("INSERT INTO hall VALUES (?, ?, ?, ?, ?, ?)",
+                                [(sid, i, h["year"], h["pid"], h["team"], json.dumps(h, ensure_ascii=False))
+                                 for i, h in enumerate(d.get("hall", []))])
             self._save_teams(sid, d["teams"])
             self._save_staff(sid, d)
             off = league.pending.get("offseason")
@@ -371,6 +378,7 @@ class Store:
             "SELECT version, year, seed, next_pid, player FROM slots WHERE id = ?", (sid,)).fetchone()
         history = [json.loads(r[0]) for r in self.db.execute(
             "SELECT data FROM league_history WHERE slot_id = ? ORDER BY idx", (sid,))]
+        hall = [json.loads(r[0]) for r in self.db.execute("SELECT data FROM hall WHERE slot_id = ? ORDER BY idx", (sid,))]
         staff: dict[tuple, dict] = {}
         pools: dict[str, list] = {"manager": [], "scout": []}
         for kind, team, data in self.db.execute(
@@ -397,6 +405,8 @@ class Store:
             teams.append(t)
         d = {"version": version, "year": year, "seed": seed, "history": history, "scouts": pools["scout"],
              "managers": pools["manager"], "teams": teams, "next_pid": next_pid}
+        if hall:
+            d["hall"] = hall
         if player:
             d["player"] = json.loads(player)
         return d
