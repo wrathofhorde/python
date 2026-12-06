@@ -48,6 +48,22 @@ GROUND_CHANCES = {"SS": 1.3, "3B": 1.2, "2B": 1.1, "1B": 0.3, "C": 0.25, "LF": 0
 FLY_CHANCES = {"LF": 1.0, "CF": 1.2, "RF": 1.0, "SS": 0.3, "2B": 0.3, "3B": 0.2, "1B": 0.1, "C": 0.15}
 FOUL_FLY_SPOTS = ("C", "1B", "3B", "LF", "RF")  # 파울 플라이를 잡는 자리 (중계 문장)
 
+# ---- 수비 범위: 범위가 넓은 수비수는 안타가 될 타구를 잡고(호수비), 좁은 수비수는 잡을 타구를 놓친다 ----
+# 범위 = 수비력 (외야수는 수비력 0.6 + 주력 0.4), 주 포지션이 아니면 OUT_OF_POSITION만큼 깎는다
+# 기준은 그 자리 리그 평균: 시즌을 시작할 때 1군 주전의 평균으로 잰다 (`Team.range_base`).
+# 시즌 밖의 경기(GUI 한 경기 등)는 처음 팀 데이터 주전의 평균을 쓴다
+RANGE_BASE = {"C": 54, "1B": 45, "2B": 52, "3B": 53, "SS": 59, "LF": 48, "CF": 60, "RF": 51}
+RANGE_SAVE = 0.04  # 범위가 기준보다 10 넓을 때마다 그 수비수에게 간 안타의 4%를 잡는다
+RANGE_MISS = 0.018  # 기준보다 10 좁을 때마다 그 수비수에게 간 아웃 타구의 1.8%가 안타가 된다 (아웃 타구가 안타보다 2.3배쯤 많다)
+RANGE_OF_SPEED = 0.4
+# 안타 타구가 간 수비 위치 비중
+RANGE_HIT_CHANCES = {
+    "single": {"SS": 1.0, "2B": 0.9, "3B": 0.7, "1B": 0.5, "LF": 0.9, "CF": 1.0, "RF": 0.9},
+    "double": {"LF": 1.0, "CF": 1.1, "RF": 1.0, "3B": 0.3, "1B": 0.3},
+    "triple": {"LF": 0.6, "CF": 1.2, "RF": 1.0},
+}
+RANGE_RUNS = {"single": 0.75, "double": 1.05, "triple": 1.3, "out": 0.75}  # 안타 ↔ 아웃 한 번이 바꾸는 실점
+
 # ---- 감독의 운영 ----
 # 운영 능력이 낮은 감독은 판단에 오차가 섞인다 (Team.sloppiness가 1일 때의 표준편차)
 MISREAD_FATIGUE = 0.22  # 투수의 피로도를 이만큼 잘못 본다 (한 등판 동안 같은 쪽으로)
@@ -217,6 +233,12 @@ class TeamStats:
     line: list[int] = field(default_factory=list)  # 이닝별 득점
 
 
+
+def range_skill(b: Batter, pos: str) -> float:
+    """수비 범위: 수비력 (외야수는 수비력 0.6 + 주력 0.4). 주 포지션이 아니면 OUT_OF_POSITION만큼 깎는다."""
+    skill = b.fielding * (1 - RANGE_OF_SPEED) + b.speed * RANGE_OF_SPEED if pos in OUTFIELD else b.fielding
+    return skill - (0 if b.position == pos else OUT_OF_POSITION)
+
 class Game:
     def __init__(self, away: Team, home: Team, seed: int | None = None, record_plays: bool = False,
                  max_innings: int = MAX_INNINGS, doubleheader: bool = False, exhibition: bool = False,
@@ -274,6 +296,10 @@ class Game:
         self._unearned: set[Batter] = set()  # 실책·낫아웃으로 나간 주자 (들어와도 비자책)
         self._lost_outs = 0  # 이번 이닝에 실책·낫아웃으로 놓친 아웃
         self.errors_by_pos: dict[str, int] = {}  # 수비 위치별 실책
+        # 수비 범위 기록: 선수별 [호수비(안타를 아웃으로), 놓친 타구(아웃을 안타로), 막은 실점(놓치면 −)]
+        self.range_lines: dict[Batter, list[float]] = {}
+        self.range_by_pos: dict[str, float] = {}  # 수비 위치별 막은 실점
+        self._range_catch: tuple[Batter, str] | None = None  # 이번 타석에 호수비한 수비수 (아웃 처리를 맡는다)
         self._seen: dict[tuple[Pitcher, Batter], int] = {}  # 이 경기에서 투수가 타자를 상대한 횟수
         self.look_lines = [BattingLine(), BattingLine(), BattingLine()]  # 첫/두 번째/세 번째 이상 대결
         self._misreads: dict[Pitcher, float] = {}  # 감독이 그 투수의 피로도를 잘못 보는 정도
@@ -423,6 +449,7 @@ class Game:
         self._no_rbi = False
         self._notes = []
         self._sure_call = False
+        self._range_catch = None
         self._infield_hit = False  # 1루 접전 끝에 세이프가 된 내야 안타
         self._hit_run = False
         act, self._act = self._act, None
@@ -525,7 +552,10 @@ class Game:
                 outcome = Outcome.SINGLE
                 self.events["전진 수비 안타"] += 1
                 prefix = "앞으로 나온 내야를 빠져나갑니다! "
-        outcome = self._first_base_call(outcome)
+        outcome, note = self._range_play(outcome)
+        prefix += note
+        if not note:  # 호수비·놓친 타구는 1루 접전을 따로 보지 않는다
+            outcome = self._first_base_call(outcome)
         n = pitches_thrown(outcome, self.rng)
         pl.pitches += n
         self._play.pitches = n
@@ -1676,9 +1706,49 @@ class Game:
 
         raise ValueError(outcome)
 
+    def _range_note(self, b: Batter, pos: str, plays: tuple[int, int], runs: float) -> None:
+        line = self.range_lines.setdefault(b, [0, 0, 0.0])
+        line[0] += plays[0]
+        line[1] += plays[1]
+        line[2] += runs
+        self.range_by_pos[pos] = self.range_by_pos.get(pos, 0.0) + runs
+
+    def _range_play(self, outcome: Outcome) -> tuple[Outcome, str]:
+        """수비 범위: 안타 타구는 그쪽 수비수의 범위가 넓으면 잡히고, 아웃 타구는 범위가 좁으면 빠진다."""
+        kind = {Outcome.SINGLE: "single", Outcome.DOUBLE: "double", Outcome.TRIPLE: "triple"}.get(outcome)
+        if kind is None and outcome not in (Outcome.GROUND_OUT, Outcome.FLY_OUT):
+            return outcome, ""
+        if kind is not None:
+            chances = RANGE_HIT_CHANCES[kind]
+        else:
+            chances = {k: v for k, v in (GROUND_CHANCES if outcome == Outcome.GROUND_OUT else FLY_CHANCES).items()
+                       if outcome == Outcome.FLY_OUT or k not in OUTFIELD}  # 외야 땅볼 몫은 실책 비중이라 뺀다
+        team = self.fielding
+        slots = [(b, pos) for b, pos in zip(team.lineup, team.slot_positions) if pos in chances]
+        if not slots:
+            return outcome, ""
+        fielder, pos = self.rng.choices(slots, weights=[chances[p] for _, p in slots], k=1)[0]
+        base = team.range_base.get(pos, RANGE_BASE.get(pos, 50))
+        gap = (range_skill(fielder, pos) - base) / 10
+        name = POSITION_NAMES.get(pos, "야수")
+        if kind is not None and gap > 0 and self.rng.random() < RANGE_SAVE * gap:
+            self._range_note(fielder, pos, (1, 0), RANGE_RUNS[kind])
+            self._range_catch = (fielder, pos)
+            self.events["호수비"] += 1
+            infield = pos not in OUTFIELD and kind == "single"
+            return (Outcome.GROUND_OUT if infield else Outcome.FLY_OUT), f"{name} {fielder.name}의 호수비! "
+        if kind is None and gap < 0 and self.rng.random() < RANGE_MISS * -gap:
+            self._range_note(fielder, pos, (0, 1), -RANGE_RUNS["out"])
+            self.events["놓친 타구"] += 1
+            return Outcome.SINGLE, f"{name} {fielder.name}이(가) 따라가지 못합니다! "
+        return outcome, ""
+
     def _error_on(self, outcome: Outcome) -> tuple[Batter | None, str]:
         """이 타구를 처리할 수비수를 정하고, 실책이면 그 선수와 수비 위치를 돌려준다."""
         team = self.fielding
+        if self._range_catch is not None:  # 호수비로 잡은 타구는 그 수비수가 처리하고 실책이 없다
+            self._play.pos = self._range_catch[1]
+            return None, ""
         chances = GROUND_CHANCES if outcome == Outcome.GROUND_OUT else FLY_CHANCES
         slots = [(b, pos) for b, pos in zip(team.lineup, team.slot_positions) if pos in chances]
         if not slots:

@@ -176,6 +176,7 @@ def war_table(season: Season) -> dict[Batter | Pitcher, float]:
     for (_, pos), n in season.starts_at.items():
         starts_pos[pos] = starts_pos.get(pos, 0) + n
     err_rate = {pos: season.errors_by_pos.get(pos, 0) / n for pos, n in starts_pos.items() if n}
+    range_rate = {pos: season.range_by_pos.get(pos, 0.0) / n for pos, n in starts_pos.items() if n}
     starts: dict[Batter, dict[str, int]] = {}
     for (b, pos), n in season.starts_at.items():
         starts.setdefault(b, {})[pos] = n
@@ -189,6 +190,9 @@ def war_table(season: Season) -> dict[Batter | Pitcher, float]:
         pos_runs = sum(POSITION_RUNS.get(pos, 0.0) * n / 162 for pos, n in mine.items())
         expected_errors = sum(err_rate.get(pos, 0.0) * n for pos, n in mine.items() if pos != "DH")
         field = (expected_errors - line.e) * ERROR_RUNS
+        # 수비 범위: 막은 실점(호수비 − 놓친 타구)에서 그 자리 평균만큼을 뺀다
+        expected_range = sum(range_rate.get(pos, 0.0) * n for pos, n in mine.items() if pos != "DH")
+        field += season.range_lines.get(b, (0, 0, 0.0))[2] - expected_range
         out[b] = (bat + run + pos_runs + field + REPLACEMENT_PER_PA * line.pa) / RUNS_PER_WIN
     pit = PitchingLine()
     for line in season.pitching.values():

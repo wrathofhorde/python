@@ -131,6 +131,8 @@ class Team:
     difficulty: str | None = None  # 새 게임 플레이어 구단의 난이도. 난이도별 도움 규칙(`engine/club.py`의 ASSISTS)을 볼 때
     boost: int = 0  # 포스트시즌 진출 뒤 관중이 늘어나는 남은 시즌 수 (난이도 도움)
     _misjudged: dict = field(default_factory=dict, init=False, repr=False)
+    # 수비 범위의 자리별 기준 (그 시즌 리그 1군 주전 평균). 시즌이 정하고 저장하지 않는다 (`engine/game.py`)
+    range_base: dict = field(default_factory=dict, init=False, repr=False)
     record_log: list[dict] = field(default_factory=list)  # 최근 시즌 성적 [{year, rank, expect 전력 순위, wins}]
     # 드래프트 지명 기록 (해 → [{pick, round, seen 스카우트가 본 잠재력, last 떠날 때의 기량}])
     draft_log: dict[str, list[dict]] = field(default_factory=dict)

@@ -12,7 +12,7 @@ from . import allstar, attendance
 from .attendance import Gate
 from .farm import build_squad
 from .finance import format_ledgers
-from .game import POSTSEASON_INNINGS, Game
+from .game import POSTSEASON_INNINGS, Game, range_skill
 from .postseason import Postseason, date_label, postseason_games
 from .player import Batter, Pitcher
 from .salary import Payroll, league_level, money, payroll
@@ -265,6 +265,14 @@ class Season:
         self.tickets = {t: t.ticket for t in teams}  # 이 시즌 입장권 가격 (오프시즌에 바뀌어도 장부는 이 값으로)
         self.capacity = {t: t.park.capacity for t in teams}  # 이 시즌 관중석 (증축이 끝나도 장부는 이 값으로)
         self.talent_level = league_level(teams)  # 리그 1군 평균 기량 (연봉 기준)
+        spots: dict[str, list[float]] = {}  # 수비 범위의 자리별 기준: 시즌 시작 때 1군 주전의 평균
+        for t in teams:
+            for b, pos in zip(t.starters, t.slot_positions):
+                if pos != "DH":
+                    spots.setdefault(pos, []).append(range_skill(b, pos))
+        self.range_base = {pos: sum(v) / len(v) for pos, v in spots.items()}
+        for t in teams:
+            t.range_base = self.range_base
         self.payrolls: dict[Team, Payroll] = {t: payroll(t, self.talent_level) for t in teams}  # 구단별 연봉 (표시만)
         self.suspend_log: dict[int, list[str]] = {}  # 경기일별 서스펜디드로 멈춘 경기 ("호크스 2:1 웨일즈 4회말")
         # 이어서 치를 서스펜디드 경기 (원정, 홈)별. 두 팀이 같은 구장에서 다음에 만날 때 먼저 이어서 치른다
@@ -337,6 +345,8 @@ class Season:
         self.split_lines = {"same": BattingLine(), "opp": BattingLine()}  # 좌우 상성별 리그 타격
         self.errors = {t: 0 for t in teams}  # 팀 실책
         self.errors_by_pos: dict[str, int] = {}  # 실책이 나온 수비 위치
+        self.range_lines: dict[Batter, list[float]] = {}  # 수비 범위: 선수별 [호수비, 놓친 타구, 막은 실점]
+        self.range_by_pos: dict[str, float] = {}  # 수비 위치별 막은 실점
         self.starts_at: Counter[tuple[Batter, str]] = Counter()  # (타자, 수비 위치)별 선발 출장 (DH 포함). 골든글러브용
         self.look_lines = [BattingLine(), BattingLine(), BattingLine()]  # 한 경기에서 같은 투수를 몇 번째 만났는지별
         self.start_lines: dict[Pitcher, PitchingLine] = defaultdict(PitchingLine)  # 선발로 나선 경기만
@@ -645,6 +655,13 @@ class Season:
         self.errors[g.home] += g.stats[1].errors
         for pos, n in g.errors_by_pos.items():
             self.errors_by_pos[pos] = self.errors_by_pos.get(pos, 0) + n
+        for b, (saved, missed, runs) in g.range_lines.items():
+            line = self.range_lines.setdefault(b, [0, 0, 0.0])
+            line[0] += saved
+            line[1] += missed
+            line[2] += runs
+        for pos, runs in g.range_by_pos.items():
+            self.range_by_pos[pos] = self.range_by_pos.get(pos, 0.0) + runs
         for side in g.lineage:
             for chain in side:
                 self.starts_at[chain[0]] += 1  # 타순 자리의 첫 선수와 그날 수비 위치
@@ -940,6 +957,22 @@ class Season:
         order = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"]
         out.append("  [수비 위치별 실책]")
         out.append("    " + "  ".join(f"{k} {self.errors_by_pos.get(k, 0)}" for k in order))
+        rl = self.range_lines
+        saved, missed = sum(v[0] for v in rl.values()), sum(v[1] for v in rl.values())
+        games = max(1, sum(s.games for s in self.standings.values()))
+        out.append(f"  [수비 범위] 호수비 {saved:.0f}개 (팀당 경기당 {saved / games:.2f}), 놓친 타구 {missed:.0f}개"
+                   f" ({missed / games:.2f}) — 막은 실점은 호수비 +, 놓친 타구 −")
+
+        def rrow(i: int, b: Batter) -> str:
+            s, m, r = rl[b]
+            return (f"    {i:>2}. {ljust(b.name, 8)}{ljust(self.player_team[b].short, 10)}{ljust(b.position, 3)}"
+                    f" 수비력 {b.fielding:>2} 주력 {b.speed:>2}  {bl[b].games:>3}경기  호수비 {s:>2.0f}  놓침 {m:>2.0f}  {r:+5.1f}점")
+        ranged = [b for b in played if b in rl]
+        out.append("    막은 실점이 많은 선수")
+        out += [rrow(i, b) for i, b in enumerate(sorted(ranged, key=lambda b: -rl[b][2])[:5], 1)]
+        out.append("    막은 실점이 적은 선수")
+        out += [rrow(i, b) for i, b in enumerate(sorted(ranged, key=lambda b: rl[b][2])[:5], 1)]
+        out.append("    수비 위치별 막은 실점: " + "  ".join(f"{k} {self.range_by_pos.get(k, 0.0):+.0f}" for k in order))
         key = [(t, b, pos) for t in self.teams for b, pos in zip(t.starters, t.slot_positions) if pos in KEY_POSITIONS]
         short = [x for x in key if x[1].fielding < KEY_FIELDING]
         out.append(f"  [센터라인(2루수·유격수·중견수) 주전 {len(key)}명 — 시즌 종료 시점]")
@@ -1275,7 +1308,7 @@ class Season:
             "■ 좌우·구종",
             self.format_hands(),
             "",
-            "■ 수비 (실책)",
+            "■ 수비 (실책·수비 범위)",
             self.format_fielding(),
             "",
             "■ 선수단 활용",
