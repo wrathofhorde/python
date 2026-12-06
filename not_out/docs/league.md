@@ -331,7 +331,7 @@
 
 ## 트레이드
 
-오프시즌 [FA 시장](#fa) 뒤, 감독·스카우트 평가와 드래프트 전에 한 번 열린다. 한 건은 선수 1:1 + 현금이다. 연봉은 [공식](#연봉) 그대로 따라가고(협상 없음), 남은 FA 계약도 그대로 가져간다. 현금은 구단 잔고에서 잔고로 옮긴다. 난수를 쓰지 않는다.
+오프시즌 [FA 시장](#fa) 뒤, 감독·스카우트 평가와 드래프트 전에 한 번 열린다 (정규시즌 중에는 [마감일까지](#시즌-중-트레이드)). 한 건은 선수 1:1 + 현금이다. 연봉은 [공식](#연봉) 그대로 따라가고(협상 없음), 남은 FA 계약도 그대로 가져간다. 현금은 구단 잔고에서 잔고로 옮긴다. 난수를 쓰지 않는다.
 
 **구단이 보는 선수 가치.** 앞으로 몇 시즌(최대 3, 그 구단이 데리고 있을 수 있는 동안: FA 자격 선수는 남은 계약, 그 전 선수는 FA 자격까지 남은 해)의 합이다.
 
@@ -371,7 +371,22 @@
 - 한 해에 3 ~ 5건. 기본 리그(시드 5)는 3년째부터 한 해 현금 13억 ~ 104억이 넉넉한 구단에서 적자 구단으로 옮겨 가서, 적자 구단이 10년 안에 모두 흑자로 올라온다. 어려움 리그는 모든 컴퓨터 구단이 잔고 30억 근처라 현금이 거의 오가지 않는다 (한 해 0 ~ 6억).
 - 어려움 플레이어 구단(자동 판단)은 시드 31이 여전히 잔고 바닥 아래에 묶인다 (−130억 → −101억으로 조금 오른다). [알고 있는 문제](history.md#알고-있는-문제) 참고.
 
-`TradeOffer`, `Trade`, `TradeDesk`(`value`, `gains`, `check`, `execute`, `shop`, `best_deal`, `offers_for`, `propose`, `auto_trades`), `control_years`, `outlook`, `trade_window`, `HORIZON`, `PLAY_VALUE`, `COST_RICH`·`COST_NORMAL`·`COST_POOR`, `RICH_FUNDS`, `MARGIN`, `CASH_UNIT`, `CASH_MAX`, `SHOP`, `AUTO_TRADES`, `OFFERS_TO_PLAYER`, `PLAYER_TRADES` — `engine/trade.py`, 중간 상태 — `OffseasonState`·`start_offseason`·`finish_offseason` (`engine/offseason.py`), `League.start_offseason`·`end_offseason` (`engine/league.py`), 결정 — `FrontOffice.propose_trades`·`answer_trade` (`engine/front_office.py`), 터미널 — `ConsoleOffice.propose_trades`·`answer_trade` (`ui/console_office.py`), GUI — 트레이드 화면 (`ui/pygame_view.py`)
+### 시즌 중 트레이드
+
+정규시즌에도 마감일(7월 31일, `DEADLINE`)의 경기 전까지 트레이드할 수 있다. 가치·현금·연봉 상한·잔고 바닥 규칙은 오프시즌과 같고, 다른 점은 이렇다.
+
+- **같은 갈래끼리만.** 타자는 같은 포지션 그룹(포수·내야·외야), 투수는 선발끼리·불펜끼리 바꾼다. 받은 선수가 내보낸 선수의 자리(1군 주전·벤치·로테이션·불펜·마무리 역할, 2군)를 그대로 잇는다. 그래서 팀 구성이 흐트러지지 않고 방출도 없다.
+- **가치.** 첫 시즌 몫은 이번 시즌의 남은 비율(남은 경기일 / 전체 경기일)만 친다. 그해 남은 몫의 기량 가치는 5위와의 승차가 3경기 안(또는 5위 안)인 구단이 1.5배, 10경기 넘게 뒤진 구단이 0.5배로 본다 (`RACE_HOT`·`RACE_COLD`). 그래서 경쟁 구단은 지금 잘하는 선수를 사고, 멀어진 구단은 그 선수를 내주고 젊은 선수나 현금을 받는다.
+- **연봉.** 그 선수의 이번 시즌 연봉 중 남은 몫을 받은 구단이 내고, 이미 치른 몫은 보낸 구단에 남는다 (`Payroll.adjust`). 시즌 끝 결산에 그대로 들어간다.
+- **못 하는 선수.** 이번 시즌에 이미 트레이드된 선수, 부상자 명단의 선수, 외국인 선수.
+- **컴퓨터 구단끼리:** 마감일 아침에 한 번, 두 구단 이득의 합이 큰 거래부터 구단마다 1건까지 (`AUTO_SEASON_TRADES`). 플레이어 구단과 터미널에서 맡은 구단은 끼지 않는다.
+- **플레이어 구단(GUI 시즌 모드):** 정규시즌 허브 "오늘"에 마감일까지 "트레이드 · 7월 31일 마감 (n/3건)" 버튼이 나온다 (더블헤더 1·2차전 사이에는 누를 수 없다). 누르면 오프시즌과 같은 트레이드 화면(팀 분석 / 시즌 중 트레이드 탭)이 열린다: 받은 제안 2건(받기·거절), 상대 구단, 같은 갈래의 선수끼리 제안, 현금. 시즌 중 제안은 한 시즌 3건까지 성사시킬 수 있고 오프시즌 3건과 따로 센다. 성사된 거래는 진행 기록에 남아 이어 하기에서도 같은 날 다시 일어난다. 터미널(`--league --team`)은 시즌 중 트레이드를 묻지 않는다.
+
+시즌 리포트 "시즌 중 트레이드"에 거래마다 날짜·두 선수·현금이 나오고, 저장의 이동 기록(`moves` 표)에 그해 오프시즌 이동과 함께 "트레이드"(내용 "시즌 중 2027-07-31, 자동, 현금 …")로 남는다.
+
+확인 (16시드 × 10년, 자동 판단, 넣기 전과 견줌): 컴퓨터 구단끼리 한 시즌 2건 안팎. 경기당 득점 4.485 → 4.481, 타율 .2592 → .2588, ERA 4.009 → 4.008, 구단 승수 표준편차 9.60 → 9.74, 연봉 총액·흑자·10년 뒤 잔고는 거의 그대로(평균 잔고 84.3억 → 84.1억). 받은 제안 받기·제안 성사 → 시즌 끝까지 진행한 것과 진행 기록으로 이어 한 것의 결과·명단이 같은 것을 확인했다.
+
+`TradeOffer`, `Trade`, `TradeDesk`(`value`, `gains`, `check`, `execute`, `shop`, `best_deal`, `offers_for`, `propose`, `auto_trades`), `control_years`, `outlook`, `trade_window`, `HORIZON`, `PLAY_VALUE`, `COST_RICH`·`COST_NORMAL`·`COST_POOR`, `RICH_FUNDS`, `MARGIN`, `CASH_UNIT`, `CASH_MAX`, `SHOP`, `AUTO_TRADES`, `OFFERS_TO_PLAYER`, `PLAYER_TRADES`, 시즌 중 — `SeasonDesk`, `SeasonLog`, `DEADLINE`, `AUTO_SEASON_TRADES`, `RACE_HOT`·`RACE_COLD`·`RACE_NEAR`·`RACE_FAR` — `engine/trade.py`, `Season.deadline_idx`·`trade_log`·`format_trades` (`engine/season.py`), 중간 상태 — `OffseasonState`·`start_offseason`·`finish_offseason` (`engine/offseason.py`), `League.start_offseason`·`end_offseason` (`engine/league.py`), 결정 — `FrontOffice.propose_trades`·`answer_trade` (`engine/front_office.py`), 터미널 — `ConsoleOffice.propose_trades`·`answer_trade` (`ui/console_office.py`), GUI — 트레이드 화면 (`ui/pygame_view.py`)
 
 ## 일정
 
@@ -561,4 +576,4 @@
 
 ## 시즌 리포트
 
-`uv run main.py --season --save`로 `results/`에 저장된다. 항목은 최종 순위, 팀 기록, 최종 순위와 타이브레이커, 올스타전, 포스트시즌(시리즈 MVP·기록 순위), 리그 전체(도루·번트·대주자·원포인트, 폭투·견제사·주루사·시프트·전진 수비·고의4구·비디오 판독·우천 취소·강우 콜드·일정 포함), 좌우·투구 폼·구종, 수비(실책·수비 범위), 선수단 활용, 구장(팩터·경기당 득점·홈런), 관중(구단별·요일별), 연봉(구단별 총액), 구단 장부(수입·지출·수지), 구장 이동, 1군·2군 이동, 부상, 2군 리그, 시즌 체력, 개인 기록이다.
+`uv run main.py --season --save`로 `results/`에 저장된다. 항목은 최종 순위, 팀 기록, 최종 순위와 타이브레이커, 올스타전, 포스트시즌(시리즈 MVP·기록 순위), 리그 전체(도루·번트·대주자·원포인트, 폭투·견제사·주루사·시프트·전진 수비·고의4구·비디오 판독·우천 취소·강우 콜드·일정 포함), 좌우·투구 폼·구종, 수비(실책·수비 범위), 선수단 활용, 구장(팩터·경기당 득점·홈런), 관중(구단별·요일별), 연봉(구단별 총액), 구단 장부(수입·지출·수지), 구장 이동, 1군·2군 이동, 부상, 시즌 중 트레이드, 2군 리그, 시즌 체력, 개인 기록이다.

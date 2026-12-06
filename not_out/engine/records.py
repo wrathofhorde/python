@@ -96,12 +96,17 @@ def season_records(season) -> dict:
             "series": series}
 
 
-def offseason_records(report, teams) -> dict:
-    """오프시즌이 끝난 뒤: 이동 기록, 은퇴·떠난 선수, 감독·스카우트 교체, 구단 재정."""
+def offseason_records(report, teams, season=None) -> dict:
+    """오프시즌이 끝난 뒤: 이동 기록(그 시즌 중 트레이드 포함), 은퇴·떠난 선수, 감독·스카우트 교체, 구단 재정."""
     moves = []  # (종류, pid, 떠난 구단, 간 구단, 내용)
 
     def who(x) -> int:
         return x.pid
+
+    for tr in (season.trade_log.trades if season is not None else []):
+        when = season.dates[tr.day].isoformat()
+        moves.append(("트레이드", who(tr.x), tr.a.short, tr.b.short, f"시즌 중 {when}, {tr.kind}, 현금 {tr.cash}"))
+        moves.append(("트레이드", who(tr.y), tr.b.short, tr.a.short, f"시즌 중 {when}, {tr.kind}, 현금 {-tr.cash}"))
 
     for t, x in report.retired:
         moves.append(("은퇴", who(x), t.short, None, f"{x.age}세"))

@@ -37,7 +37,7 @@ from engine.team import HOOK_STYLES, MANAGER_STYLES, PINCH_STYLES, PLAY_STYLES, 
 from engine.report import GRADE_SHARE, TeamReport, fa_outlook, team_report
 from engine.world import (CITIES, DIFFICULTIES, NICKNAMES, REGIONS, TEAM_COLORS, Setup, assist, check_nickname,
                           expected_crowd)
-from engine.trade import CASH_MAX, PLAYER_TRADES, TradeOffer, control_years, desk_of
+from engine.trade import CASH_MAX, PLAYER_TRADES, SeasonDesk, TradeOffer, control_years, desk_of
 from engine.salary import MIN_SALARY
 from engine.salary import money
 from engine.season import FIRST_SEASON, RAIN_LAST_HALF
@@ -128,7 +128,7 @@ CAREER_ROWS = {"bat": [("hr", "홈런", ""), ("h", "안타", ""), ("rbi", "타�
                        ("avg", "타율", "3,000타수 이상"), ("war", "WAR", "")],
                "pit": [("wins", "승", ""), ("saves", "세이브", ""), ("holds", "홀드", ""), ("k", "탈삼진", ""),
                        ("era", "평균자책", "1,000이닝 이상"), ("war", "WAR", "")]}
-DESK_EVENTS = ("policy", "lineup", "rotation", "closer", "win")  # 허브에서 바꾼 운영 (진행 기록)
+DESK_EVENTS = ("policy", "lineup", "rotation", "closer", "win", "strade")  # 허브에서 바꾼 운영 (진행 기록)
 POLICY_KEYS = [  # (키, 이름, 고를 값, 설명): 운영 방침 화면
     ("hook", "선발 교체", HOOK_STYLES, "길게: 선발을 오래 던지게 해요. 일찍: 지치기 전에 불펜으로 넘겨요."),
     ("pinch", "대타·대주자", PINCH_STYLES, "적극: 대타·대주자·대수비·원포인트 교체를 자주 해요. 신중: 차이가 클 때만."),
@@ -745,6 +745,9 @@ class GameView:
             return
         if self.picking:
             self._draw_star(s)
+            return
+        if self.desk is not None and not self.watching and self.trade is not None:
+            self._draw_trade(s)  # 시즌 중 트레이드 (마감일까지)
             return
         if self.desk is not None and not self.watching:
             self._draw_desk(s)
@@ -2248,11 +2251,13 @@ class GameView:
             return drag[2]  # 끌었으면 누름으로 치지 않는다
         return False
 
-    def _draw_steps(self, s: pygame.Surface, x0: int, x1: int, y: int, now: str, can: set, rects: list) -> int:
+    def _draw_steps(self, s: pygame.Surface, x0: int, x1: int, y: int, now: str, can: set, rects: list,
+                    steps: list | None = None) -> int:
         """위쪽 단계 표시: 분석 · 살림 · FA · 트레이드 · 코치진 · 드래프트. can에 든 단계만 누를 수 있다."""
-        n = len(STEPS)
+        steps = steps or STEPS
+        n = len(steps)
         bw = (x1 - x0 - 4 * (n - 1)) // n
-        for k, (key, label) in enumerate(STEPS):
+        for k, (key, label) in enumerate(steps):
             r = pygame.Rect(x0 + k * (bw + 4), y, bw, 30)
             on = key == now
             pygame.draw.rect(s, BTN if on else CARD, r, border_radius=10)
@@ -2523,6 +2528,15 @@ class GameView:
                       "tab": "report", "report": None, "suggest": {}, "spot": None, "scroll": 0, "drag": None,
                       "back_scroll": 0}  # 팀 분석부터 보고 트레이드로
 
+    def _open_season_trade(self) -> None:
+        """정규시즌 허브에서 트레이드 화면을 연다 (마감일 경기 전까지). 받은 제안은 열 때마다 그때 형편으로 다시 찾는다."""
+        season, team = self.season, self.player_team
+        desk = SeasonDesk(season, season.human)
+        self.trade = {"desk": desk, "offers": desk.offers_for(team), "answered": {}, "partner": None,
+                      "theirs": None, "ours": None, "cash": 0, "msg": "", "ok": False, "rects": [], "hits": [],
+                      "tab": "trade", "report": None, "suggest": {}, "spot": None, "scroll": 0, "drag": None,
+                      "back_scroll": 0, "season": True}
+
     def _trade_rows(self, team) -> list:
         desk = self.trade["desk"]
         return sorted(desk.shop(team), key=lambda x: -x.overall)[:TRADE_ROWS]
@@ -2561,7 +2575,11 @@ class GameView:
             s.blit(t, t.get_rect(center=r.center))
             rects.append((r, what))
 
-        y = self._draw_steps(s, x0, x1, y, tr["tab"], {"report", "trade"}, rects)
+        if tr.get("season"):
+            y = self._draw_steps(s, x0, x1, y, tr["tab"], {"report", "trade"}, rects,
+                                 [("report", "팀 분석"), ("trade", "시즌 중 트레이드")])
+        else:
+            y = self._draw_steps(s, x0, x1, y, tr["tab"], {"report", "trade"}, rects)
         if tr["tab"] == "report":
             rep = self._trade_report()  # 트레이드가 성사되면 다시 만든다
             width = x1 - x0
@@ -2650,7 +2668,8 @@ class GameView:
         r = pygame.Rect(16, BTN_Y, W - 32, BTN_H)
         pygame.draw.rect(s, BTN, r, border_radius=14)
         report = self.trade["tab"] == "report"  # 팀 분석 탭에서는 트레이드 탭으로 넘어가는 버튼
-        t = self.f_big.render("트레이드로" if report else "트레이드 마치기", True, TEXT)
+        done = "허브로 돌아가기" if self.trade.get("season") else "트레이드 마치기"
+        t = self.f_big.render("트레이드로" if report else done, True, TEXT)
         s.blit(t, t.get_rect(center=r.center))
         self.trade_btns.append((r, "tab" if report else "done"))
 
@@ -2708,6 +2727,15 @@ class GameView:
         tr = self.trade
         if i in tr["answered"] or not 0 <= i < len(tr["offers"]):
             return
+        if tr.get("season"):  # 시즌 중: 성사된 거래만 그대로 기록한다 (이어 하기에서 다시 넣는다)
+            offer = tr["offers"][i]
+            why = tr["desk"].check(offer, auto=True) if accept else ""
+            tr["answered"][i] = "거절했어요" if not accept else ("안 됨: " + why) if why else "성사"
+            if accept and not why:
+                self._season_trade_log(offer, "받음")
+                tr["answered"][i] = "성사: " + tr["desk"].report.trades[-1].text()
+                tr["report"] = None
+            return
         if accept:
             offer = tr["offers"][i]
             why = tr["desk"].check(offer, auto=True)
@@ -2717,8 +2745,32 @@ class GameView:
             tr["answered"][i] = "거절했어요"
         self._log({"e": "accept" if accept else "reject", "i": i})
 
+    def _season_trade_log(self, offer, kind: str) -> None:
+        """시즌 중 트레이드를 진행 기록과 같은 길(_desk_apply)로 넣는다."""
+        self._desk_apply({"e": "strade", "a": offer.a.short, "x": offer.x.pid, "b": offer.b.short, "y": offer.y.pid,
+                          "cash": offer.cash, "kind": kind})
+
     def _trade_propose(self, partner, theirs, ours, cash: int) -> None:
         tr = self.trade
+        if tr.get("season"):
+            offer = TradeOffer(self.player_team, ours, partner, theirs, cash)
+            desk = tr["desk"]
+            why = "" if desk.player_count.get(self.player_team, 0) < PLAYER_TRADES else f"한 시즌에 {PLAYER_TRADES}건까지예요"
+            why = why or desk.check(offer) or (desk.check(offer, auto=True) if cash < 0 else "")
+            if not why and desk.needed_cash(offer):
+                more = cash + desk.needed_cash(offer)
+                hint = (f"현금을 {money(more)}까지 얹으면 받을 것 같아요" if more > 0 else
+                        f"받는 현금을 {money(-more)}로 줄이면 받을 것 같아요")
+                why = f"{partner.short}에서 거절했어요 — " + (hint if abs(more) <= CASH_MAX else "가치 차이가 너무 커요")
+            if why:
+                tr["ok"], tr["msg"] = False, "안 됨: " + why
+                return
+            self._season_trade_log(offer, "제안")
+            tr["ok"], tr["msg"] = True, "성사: " + desk.report.trades[-1].text()
+            tr["report"] = None
+            tr["theirs"] = tr["ours"] = None
+            tr["cash"] = 0
+            return
         ok, msg = tr["desk"].propose(TradeOffer(self.player_team, ours, partner, theirs, cash))
         tr["ok"], tr["msg"] = ok, ("성사: " if ok else "안 됨: ") + msg
         if ok:
@@ -2729,6 +2781,9 @@ class GameView:
                        "cash": cash})
 
     def _trade_done(self) -> None:
+        if self.trade.get("season"):
+            self.trade = None  # 허브로 돌아간다
+            return
         self._log({"e": "trade_done"})
         self.off_state.player_done = True
         self.trade = None
@@ -3240,6 +3295,19 @@ class GameView:
             me.set_closer(e["p"])
         elif kind == "win":
             me.win_pins = list(e["pins"])
+        elif kind == "strade":  # 시즌 중 트레이드 (제안이 성사됐거나 받은 제안을 받았다)
+            season = self.season
+            teams = {t.short: t for t in season.teams}
+            a, b = teams.get(e["a"]), teams.get(e["b"])
+            x = next((z for z in a.org_batters + a.org_pitchers if z.pid == e["x"]), None) if a else None
+            y = next((z for z in b.org_batters + b.org_pitchers if z.pid == e["y"]), None) if b else None
+            if x is not None and y is not None:
+                desk = SeasonDesk(season, season.human)
+                offer = TradeOffer(a, x, b, y, e["cash"])
+                if not desk.check(offer):
+                    desk.execute(offer, e["kind"])
+                    if e["kind"] == "제안":
+                        season.player_trade_count[me] = season.player_trade_count.get(me, 0) + 1
         self._log(e)
 
     def _next_game_lines(self) -> list[tuple]:
@@ -3286,6 +3354,11 @@ class GameView:
         rows.append(("buttons", 44, [("다음 주", ("run", "week") if free else None, False),
                                      ("올스타까지", ("run", "star") if free and not past_star else None, False),
                                      ("시즌 끝까지", ("run", "end") if free else None, False)]))
+        if season.day_idx <= season.deadline_idx:
+            d = season.dates[season.deadline_idx]
+            used = season.player_trade_count.get(me, 0)
+            rows.append(("buttons", 40, [(f"트레이드 · {d.month}월 {d.day}일 마감 ({used}/{PLAYER_TRADES}건)",
+                                          ("trade",) if free else None, False)]))
         recent = [r for r in season.results if me in (r.away, r.home)][-5:]
         if recent:
             rows.append(("gap", 6))
@@ -3585,6 +3658,8 @@ class GameView:
             dk.update(rec=a[1], scroll=0)
         elif self.day_next is not None:
             return  # 경기일 가운데에는 바꾸지 않는다
+        elif kind == "trade":
+            self._open_season_trade()
         elif kind == "policy":
             self._desk_apply({"e": "policy", "k": a[1], "v": a[2]})
         elif kind == "auto":
@@ -3789,6 +3864,8 @@ class GameView:
             return self._handle_title(ev)
         if self.picking:
             return self._handle_star(ev)
+        if self.desk is not None and not self.watching and self.trade is not None:
+            return self._handle_trade(ev)
         if self.desk is not None and not self.watching:
             return self._handle_desk(ev)
         if self.hall:

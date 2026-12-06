@@ -20,6 +20,9 @@
 순서: 1) 플레이어 구단의 제안 (`FrontOffice.propose_trades`)  2) 컴퓨터 구단이 플레이어 구단에 내는 제안
 (`FrontOffice.answer_trade`, 2건까지)  3) 컴퓨터 구단끼리 (구단마다 한 해 1건까지, 서로 이득이 큰 거래부터).
 난수를 쓰지 않는다. 금액 단위는 만원.
+
+시즌 중 트레이드(`SeasonDesk`): 정규시즌 마감일(DEADLINE)까지 같은 갈래끼리 1:1 + 현금. 컴퓨터 구단끼리는
+마감일 아침에 구단마다 AUTO_SEASON_TRADES건, 플레이어 구단은 GUI 허브에서 한 시즌 PLAYER_TRADES건까지.
 """
 
 from __future__ import annotations
@@ -409,3 +412,226 @@ def trade_window(state: OffseasonState) -> None:
                     desk.execute(offer, "받음")
         state.player_done = True
     desk.auto_trades([t for t in desk.teams if t not in players])
+
+
+# ---------- 시즌 중 트레이드 ----------
+
+DEADLINE = (7, 31)  # 트레이드 마감 (월, 일): 이날까지의 경기일 전에 할 수 있다 (KBO)
+AUTO_SEASON_TRADES = 1  # 컴퓨터 구단끼리 한 구단이 시즌 중에 하는 트레이드 (마감일에)
+RACE_HOT, RACE_COLD = 1.5, 0.5  # 이번 시즌 남은 기량 가치 배율: 포스트시즌 경쟁 구단 / 멀어진 구단
+RACE_NEAR, RACE_FAR = 3.0, 10.0  # 5위와의 승차가 이 안이면 경쟁, 이만큼 넘게 뒤지면 멀어짐
+
+
+@dataclass
+class SeasonLog:
+    """시즌 중 트레이드 기록 (`TradeDesk.report` 자리)."""
+    trades: list = None  # type: ignore[assignment]
+    news: list = None  # type: ignore[assignment]
+    released: list = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        self.trades, self.news, self.released = self.trades or [], self.news or [], self.released or []
+
+
+class SeasonDesk(TradeDesk):
+    """정규시즌 중 트레이드 창구 (마감일까지). 오프시즌 창구와 가치·제안 규칙은 같고 다른 점은:
+    - 같은 갈래끼리만: 타자는 같은 포지션 그룹(포수·내야·외야), 투수는 선발끼리·불펜끼리. 받은 선수가 내보낸 선수의
+      자리(1군 주전·벤치·로테이션·불펜, 2군)를 그대로 잇는다. 그래서 자리를 비울 방출은 없다.
+    - 가치의 첫 시즌은 이번 시즌의 남은 몫(남은 경기일 비율)만 치고, 기량 가치는 포스트시즌 경쟁 구단이 1.5배,
+      멀어진 구단이 0.5배로 본다 (경쟁 구단은 지금 잘하는 선수를, 멀어진 구단은 앞날을 산다).
+    - 연봉: 그 선수의 이번 시즌 연봉 중 남은 몫을 받는 구단이 낸다 (`Payroll.adjust`).
+    - 이번 시즌에 이미 트레이드된 선수, 다친 선수, 외국인 선수는 트레이드하지 않는다."""
+
+    def __init__(self, season, human: set[str] | None = None) -> None:
+        from .club import preview_view
+        self.state = None
+        self.season = season
+        self.teams = [st.team for st in reversed(season.ranked())]
+        self.views = {}
+        for t in self.teams:
+            view = preview_view(t, season)
+            view.funds = t.funds  # 시즌 중 결산 전 잔고
+            self.views[t] = view
+        self.vacancies = {t: [] for t in self.teams}
+        self.level = season.talent_level
+        self.report = season.trade_log
+        self.signed = set()
+        self.moved = season.traded
+        self.count = season.auto_trade_count
+        self.player_count = season.player_trade_count
+        self.human = human or set()
+        days = len(season.days)
+        self.left = max(0.0, (days - season.day_idx) / days)
+        ranked = season.ranked()
+        fifth = ranked[min(4, len(ranked) - 1)]
+        self.race = {}
+        for st in ranked:
+            behind = ((fifth.w - st.w) + (st.l - fifth.l)) / 2
+            self.race[st.team] = RACE_HOT if behind <= RACE_NEAR else RACE_COLD if behind > RACE_FAR else 1.0
+
+    def value(self, team: Team, x: Batter | Pitcher) -> float:
+        play = PLAY_VALUE[chance(team, x)]
+        w = self.cost_weight(team)
+        total = 0.0
+        for k, (v, s) in enumerate(outlook(x, self.level, self.pay(x))):
+            if k == 0:
+                total += self.left * (self.race[team] * play * v - w * s)
+            else:
+                total += play * v - w * s
+        return total
+
+    @staticmethod
+    def same_kind(x: Batter | Pitcher, y: Batter | Pitcher) -> bool:
+        if isinstance(x, Batter) and isinstance(y, Batter):
+            return x.group == y.group
+        return isinstance(x, Pitcher) and isinstance(y, Pitcher) and x.is_starter == y.is_starter
+
+    def shop(self, team: Team, n: int = SHOP) -> list[Batter | Pitcher]:
+        return [z for z in super().shop(team, n) if not z.injury]
+
+    def check(self, offer: TradeOffer, auto: bool = False) -> str:
+        a, b, x, y = offer.a, offer.b, offer.x, offer.y
+        if self.season.day_idx > self.season.deadline_idx:
+            return "트레이드 마감이 지났어요"
+        if a is b:
+            return "같은 구단끼리는 못 해요"
+        if x not in a.org_batters + a.org_pitchers or y not in b.org_batters + b.org_pitchers:
+            return "이미 다른 곳으로 간 선수예요"
+        if not self.same_kind(x, y):
+            return "시즌 중에는 같은 갈래끼리만 바꿔요 (타자는 같은 포지션 그룹, 투수는 선발끼리·불펜끼리)"
+        for z in (x, y):
+            if z.foreign:
+                return f"{z.name}은(는) 외국인 선수라 트레이드할 수 없어요"
+            if z in self.moved:
+                return f"{z.name}은(는) 이번 시즌에 이미 트레이드됐어요"
+            if z.injury:
+                return f"{z.name}은(는) 부상 중이에요"
+        if abs(offer.cash) > CASH_MAX:
+            return f"현금은 {money(CASH_MAX)}까지예요"
+        for team, out, inc in ((a, x, y), (b, y, x)):
+            view = self.views[team]
+            payroll = view.payroll - self.pay(out) + self.pay(inc)
+            if payroll > SALARY_CAP and payroll > view.payroll:
+                return f"{team.short} 연봉 총액이 상한 {money(SALARY_CAP)}을 넘어요"
+        if offer.cash:
+            payer = a if offer.cash > 0 else b
+            floor = AUTO_FA_RESERVE if auto else FUNDS_FLOOR
+            if payer.funds - abs(offer.cash) < floor:
+                return f"{payer.short} 잔고로는 현금 {money(abs(offer.cash))}을 낼 수 없어요"
+        return ""
+
+    def execute(self, offer: TradeOffer, kind: str) -> Trade:
+        a, b, x, y = offer.a, offer.b, offer.x, offer.y
+        season = self.season
+        for team, out, inc in ((a, x, y), (b, y, x)):
+            _replace(team, out, inc)
+            season.player_team[inc] = team
+            season.start_stint(inc)
+            # 연봉: 이미 치른 몫은 보낸 구단, 남은 몫은 받은 구단 (선수 연봉 자체는 그대로 둔다)
+            pay = self.pay(inc)
+            done = round(pay * (1 - self.left))
+            prs = season.payrolls
+            src = b if team is a else a
+            prs[src].pay.pop(inc, None)
+            prs[src].adjust += done
+            prs[team].pay[inc] = pay
+            prs[team].adjust -= done
+            self.views[team].pay.pop(out, None)
+            self.views[team].pay[inc] = pay
+        a.funds -= offer.cash
+        b.funds += offer.cash
+        for t in (a, b):
+            self.views[t].funds = t.funds
+        self.moved |= {x, y}
+        trade = Trade(a, x, b, y, offer.cash, kind, [])
+        trade.day = season.day_idx  # type: ignore[attr-defined]
+        self.report.trades.append(trade)
+        self.report.news.append((a, f"트레이드 — {trade.text()}"))
+        self.report.news.append((b, f"트레이드 — {trade.text()}"))
+        return trade
+
+    def auto_trades(self, teams: list[Team] | None = None) -> None:
+        free = [t for t in self.teams if t.short not in self.human]
+        while True:
+            open_ = [t for t in free if self.count.get(t, 0) < AUTO_SEASON_TRADES]
+            best = None
+            for i, a in enumerate(open_):
+                for b in open_[i + 1:]:
+                    deal = self.best_deal(a, b)
+                    if deal is not None and (best is None or deal[0] > best[0]):
+                        best = deal
+            if best is None:
+                return
+            offer = best[1]
+            self.execute(offer, "자동")
+            self.count[offer.a] = self.count.get(offer.a, 0) + 1
+            self.count[offer.b] = self.count.get(offer.b, 0) + 1
+
+    def best_deal(self, a: Team, b: Team) -> tuple[float, TradeOffer] | None:
+        """같은 갈래끼리만 따지는 best_deal (나머지는 오프시즌과 같다)."""
+        wa, wb = self.cost_weight(a), self.cost_weight(b)
+        sa, sb = self.shop(a), self.shop(b)
+        va = {z: self.value(a, z) for z in sa + sb}
+        vb = {z: self.value(b, z) for z in sa + sb}
+        best = None
+        for x in sa:
+            for y in sb:
+                if not self.same_kind(x, y):
+                    continue
+                ga, gb = va[y] - va[x], vb[x] - vb[y]
+                lo = (MARGIN - gb) / wb
+                hi = (ga - MARGIN) / wa
+                lo_r, hi_r = max(_round_up(lo), -CASH_MAX), min(_round_down(hi), CASH_MAX)
+                if lo_r > hi_r:
+                    continue
+                cash = max(lo_r, min(hi_r, _round_down((lo + hi) / 2)))
+                score = (ga - wa * cash) + (gb + wb * cash)
+                if best is not None and score <= best[0]:
+                    continue
+                offer = TradeOffer(a, x, b, y, cash)
+                if self.check(offer, auto=True):
+                    continue
+                best = (score, offer)
+        return best
+
+    def suggest(self, a: Team, b: Team, y: Batter | Pitcher) -> tuple[TradeOffer, float] | None:
+        wa, wb = self.cost_weight(a), self.cost_weight(b)
+        get_a, get_b = self.value(a, y), self.value(b, y)
+        best = None
+        for x in self.shop(a):
+            if not self.same_kind(x, y):
+                continue
+            ga = get_a - self.value(a, x)
+            gb = self.value(b, x) - get_b
+            cash = max(_round_up((MARGIN - gb) / wb), -CASH_MAX)
+            if cash > CASH_MAX:
+                continue
+            mine = ga - wa * cash
+            if mine <= 0 or (best is not None and mine <= best[1]):
+                continue
+            offer = TradeOffer(a, x, b, y, cash)
+            if self.check(offer) or (cash < 0 and self.check(offer, auto=True)):
+                continue
+            best = (offer, mine)
+        return best
+
+
+def _replace(team: Team, out: Batter | Pitcher, inc: Batter | Pitcher) -> None:
+    """out이 있던 자리(1군 주전·벤치·로테이션·불펜·2군)에 inc를 넣는다."""
+    if isinstance(out, Batter):
+        for lst in (team.starters, team.bench, team.farm_batters):
+            if out in lst:
+                lst[lst.index(out)] = inc
+                break
+        for lst in (team.lineup, team.bench_today):
+            if out in lst:
+                lst[lst.index(out)] = inc
+        inc.fatigue, inc.resting, inc.out_until = 0, False, 0
+        team.reorder_batters()
+    else:
+        inc.role = out.role
+        for lst in (team.rotation, team.rotation_order, team.bullpen, team.farm_pitchers):
+            if out in lst:
+                lst[lst.index(out)] = inc
+        inc.tired, inc.skip_days, inc.spot, inc.resting, inc.out_until = 0.0, 0, False, False, 0
+        team.win_pins = [p for p in team.win_pins if p != out.pid]

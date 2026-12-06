@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from .fmt import ljust, rjust, width
 from . import roster
 from .allstar import AllStar, all_star_break, all_star_date
-from . import allstar, attendance, injury
+from . import allstar, attendance, injury, trade
 from .injury import Injury
 from .attendance import Gate
 from .farm import build_squad
@@ -262,6 +262,14 @@ class Season:
         self.crowd_rng = random.Random(None if seed is None else f"crowd-{seed}")  # 관중 (경기 결과와 따로)
         self.injury_rng = random.Random(None if seed is None else f"injury-{seed}")  # 부상 (경기 난수와 따로)
         self.injuries: list[Injury] = []  # 정규시즌 부상 (다친 순서)
+        # 시즌 중 트레이드 (`engine/trade.py`의 SeasonDesk): 마감일 경기일(그날 경기 전까지 할 수 있다)
+        deadline = dt.date(self.dates[0].year, *trade.DEADLINE)
+        self.deadline_idx = max((i for i, d in enumerate(self.dates) if d <= deadline), default=-1)
+        self.human: set[str] = set()  # 플레이어가 맡은 구단 약칭 (컴퓨터 구단끼리 트레이드에서 뺀다)
+        self.trade_log = trade.SeasonLog()
+        self.traded: set = set()  # 이번 시즌에 트레이드된 선수
+        self.auto_trade_count: dict[Team, int] = {}
+        self.player_trade_count: dict[Team, int] = {t: 0 for t in teams}
         self.gates: dict[Team, Gate] = {t: Gate() for t in teams}  # 구단별 홈 관중
         self.crowd_of: dict[Game, int] = {}  # 경기별 관중 (서스펜디드 경기는 처음 시작한 날 관중)
         self.crowd_days: list[list[int]] = []  # 경기일별 관중 목록
@@ -378,6 +386,8 @@ class Season:
                     t.off_day()
                 if prev + dt.timedelta(days=k) == self.all_star_date:
                     self._all_star_day()
+        if self.day_idx == self.deadline_idx:  # 트레이드 마감일: 컴퓨터 구단끼리 거래한다
+            trade.SeasonDesk(self, self.human).auto_trades()
         for t in self.teams:
             t.farm_day()
             self.moves.extend(roster.manage(t, self.day_idx, self))
@@ -1012,6 +1022,16 @@ class Season:
         out.append(f"  주 포지션이 아닌 자리를 맡은 주전 {away}명 (시즌 종료 시점, 수비력 -8 적용)")
         return "\n".join(out)
 
+    def format_trades(self) -> str:
+        trades = self.trade_log.trades
+        if self.deadline_idx < 0:
+            return "  마감일 전에 경기가 없어 트레이드가 열리지 않았어요"
+        head = f"  마감 {date_label(self.dates[self.deadline_idx])}, {len(trades)}건"
+        lines = [head]
+        for tr in trades:
+            lines.append(f"    {date_label(self.dates[tr.day])} [{tr.kind}] {tr.text()}")
+        return "\n".join(lines)
+
     def format_travel(self) -> str:
         w, l, t = self.travel_record
         n = max(1, self.travel_runs[2])
@@ -1377,6 +1397,9 @@ class Season:
             "",
             "■ 부상 (정규시즌)",
             self.format_injuries(),
+            "",
+            "■ 시즌 중 트레이드",
+            self.format_trades(),
             "",
             "■ 2군 리그",
             self.format_farm(),

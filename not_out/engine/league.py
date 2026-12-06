@@ -127,8 +127,11 @@ class League:
         power = {t: sum(b.overall for b in t.batters) / len(t.batters)
                  + sum(p.overall for p in t.all_pitchers) / len(t.all_pitchers) for t in teams}
         self._expect = {t: i for i, t in enumerate(sorted(teams, key=lambda t: -power[t]), 1)}
-        return Season(teams, games, seed=self._rng("season").randrange(2**31), farm_games=farm_games,
-                      year=self.calendar_year)
+        season = Season(teams, games, seed=self._rng("season").randrange(2**31), farm_games=farm_games,
+                        year=self.calendar_year)
+        # 플레이어가 맡은 구단은 컴퓨터 구단끼리의 시즌 중 트레이드에 끼지 않는다
+        season.human = set(self.offices) | ({self.player["team"]} if self.player else set())
+        return season
 
     def finish_year(self, season: Season, keep_report: bool = False) -> OffseasonReport:
         """begin_year로 만든 시즌을 마무리한다: 남은 포스트시즌을 치르고 오프시즌을 진행해 다음 해로 넘어간다."""
@@ -156,7 +159,7 @@ class League:
             for x in t.org_batters + t.org_pitchers:
                 if not x.pid:
                     x.pid = self._new_pid()
-        self.pending["offseason"] = {**offseason_records(report, state.teams), "year": state.season.year}
+        self.pending["offseason"] = {**offseason_records(report, state.teams, state.season), "year": state.season.year}
         self.scouts = [asdict(sc) for sc in state.scout_pool]
         self.managers = [asdict(m) for m in state.manager_pool]
         row = self._row

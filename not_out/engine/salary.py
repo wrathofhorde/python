@@ -91,10 +91,11 @@ class Payroll:
     """한 구단의 연봉 (시즌 시작 때 명단 기준)."""
     pay: dict[Batter | Pitcher, int]  # 구단 소속 선수 전원 (1군 + 2군)
     first: set[Batter | Pitcher]  # 시즌 시작 때 1군 등록 선수
+    adjust: int = 0  # 시즌 중 트레이드로 보낸 선수의 이미 치른 몫(+)과 받은 선수의 남이 치른 몫(−) (`engine/trade.py`)
 
     @property
     def total(self) -> int:
-        return sum(self.pay.values())
+        return sum(self.pay.values()) + self.adjust
 
     @property
     def foreign(self) -> int:
