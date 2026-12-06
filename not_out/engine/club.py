@@ -145,10 +145,21 @@ class ClubView:
 
 # ---------- 자동 규칙 (컴퓨터 구단, FrontOffice의 기본값) ----------
 
+def saving(view: ClubView) -> int:
+    """난이도 도움을 받는 구단이 관중석을 더 늘릴 수 있는데 돈만 모자라면, 증축 자금으로 해마다 더 남길 돈. 아니면 0.
+    자동 판단은 늘어난 입장 수입을 연봉에 다 써서 잔고가 공사비만큼 다시 오르지 못하기 때문이다."""
+    t, a = view.team, assist(view.team)
+    if (a.save and not t.building and t.park.capacity + a.seats <= MAX_CAPACITY
+            and view.funds - a.cost < a.floor):
+        return a.save
+    return 0
+
+
 def auto_trim(view: ClubView) -> list[Batter | Pitcher]:
     """예상 적자가 있고 잔고가 넉넉하지 않으면, 몸값보다 기량이 처지는 고액 선수를 3명까지 내보낸다.
-    잔고가 0 아래(빚)이면 몸값만큼 하는 FA 자격 선수도 내보낸다 (FA 전 유망주는 남긴다)."""
-    target = view.deficit if view.funds < AUTO_SAFE_FUNDS else 0
+    잔고가 0 아래(빚)이면 몸값만큼 하는 FA 자격 선수도 내보낸다 (FA 전 유망주는 남긴다).
+    증축 자금을 모으는 구단(`saving`)은 적자에 그 돈을 더한 만큼까지."""
+    target = (view.deficit if view.funds < AUTO_SAFE_FUNDS else 0) + saving(view)
     out: list[Batter | Pitcher] = []
     cut = 0
     for x in view.candidates():
@@ -445,9 +456,18 @@ class FaMove:
 def auto_offer(look: FaLook) -> str | None:
     """컴퓨터 구단: 주전으로 쓸 선수(원소속 구단은 주전 경쟁까지)이면, 잔고가 넉넉한 만큼 높은 계약금을 낸다.
     쓸 수 있는 돈을 넘는 연봉은 연봉 정리 때 받아들인 적자(FA가 모두 남는다고 본 값)나
-    남는 잔고의 1/3 가운데 큰 쪽까지만 감당한다."""
+    남는 잔고의 1/3 가운데 큰 쪽까지만 감당한다. 증축 자금을 모으는 구단(`saving`)은 계약금 없이 쓸 수 있는 돈 안에서만."""
     if look.play < (0.5 if look.team is look.fa.origin else 1.0):
         return None
+    if saving(look.view) and (look.cost("보통") > 0 or look.payroll > look.view.budget):
+        # 증축 자금을 모으는 동안은 계약금 없이, 쓸 수 있는 돈 안에서만
+        if look.payroll > look.view.budget or _offer_level(look) is None:
+            return None
+        return "없음"
+    return _offer_level(look)
+
+
+def _offer_level(look: FaLook) -> str | None:
     over = look.payroll - look.view.budget - look.view.allowed
     for level in reversed(list(FA_LEVELS)):
         cost = look.cost(level)
