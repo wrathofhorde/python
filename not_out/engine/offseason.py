@@ -18,7 +18,7 @@ from .finance import TICKETS, Ledger, ledgers, signed
 from .fmt import ljust
 from .game import POSITION_NAMES
 from .salary import FOREIGN_NEW_PAY, MIN_SALARY, money, salary
-from .front_office import AUTO, Candidate, DraftTurn, FrontOffice
+from .front_office import AUTO, Candidate, DraftTurn, ForeignCandidate, FrontOffice
 from .newplayer import (COLLEGE_AGE, FOREIGN_POSITIONS, amateur_line, foreign_batter, foreign_name, foreign_pitcher,
                         rookie_batter, rookie_pitcher)
 from .player import FA_YEARS, Batter, Pitcher, contract_years
@@ -381,10 +381,11 @@ def foreign_openings(team: Team) -> list[str]:
 
 
 def sign_foreigners(order: list[Team], openings: dict[Team, list[str]], rng: random.Random, used: set[str],
-                    level: float, report: OffseasonReport) -> None:
+                    level: float, report: OffseasonReport, offices: dict[str, FrontOffice] | None = None) -> None:
     """외국인 시장: 빈자리마다 후보 FOREIGN_POOL명이 나오고, 지명 순서대로 한 명씩 데려온다.
-    선발은 스카우트가 본 기량이 가장 높은 후보, 타자는 그 포지션 주전보다 가장 많이 나아 보이는 후보.
-    새 선수는 2군에 넣고 1군은 재편 때 다시 뽑는다."""
+    자동은 선발이면 스카우트가 본 기량이 가장 높은 후보, 타자면 그 포지션 주전보다 가장 많이 나아 보이는 후보
+    (`FrontOffice.choose_foreign`). 새 선수는 2군에 넣고 1군은 재편 때 다시 뽑는다."""
+    offices = offices or {}
     need = [k for t in order for k in openings[t]]
     if not need:
         return
@@ -409,14 +410,21 @@ def sign_foreigners(order: list[Team], openings: dict[Team, list[str]], rng: ran
                 continue
             kind = openings[team][0]
             fits = [i for i in left if ("stuff" in pool[i]) == (kind == "P")]
+
+            def best_at(pos: str) -> float:
+                return max((team.judged_value(b, pos) for b in team.org_batters if b.position == pos), default=0.0)
+
             if kind == "P":
                 i = max(fits, key=lambda i: seen(team, i))
             else:
-                def gain(i: int) -> float:
-                    pos = pool[i]["position"]
-                    best = max((team.judged_value(b, pos) for b in team.org_batters if b.position == pos), default=0.0)
-                    return 3 * seen(team, i) - best
-                i = max(fits, key=gain)
+                i = max(fits, key=lambda i: 3 * seen(team, i) - best_at(pool[i]["position"]))
+            office = offices.get(team.short)
+            if office is not None:
+                cands = [ForeignCandidate(j, kind, pool[j], seen(team, j),
+                                          best_at(pool[j]["position"]) / 3 if kind == "B" else 0.0) for j in fits]
+                advice = next(c for c in cands if c.id == i)
+                got = office.choose_foreign(team, kind, cands, advice)
+                i = got.id if got.id in fits else i
             left.remove(i)
             openings[team].pop(0)
             data = dict(pool[i], name=foreign_name(rng, used))
@@ -775,8 +783,9 @@ def start_offseason(teams: list[Team], season: "Season", rng: random.Random, yea
             report.changes.append(Change(x, team, before, x.overall))
 
         # 외국인 선수: 1년 계약이 끝나면 감독이 재계약할지 정한다. 국내 선수의 은퇴·방출·FA·연봉 정리와는 따로 간다
+        office = offices.get(team.short, AUTO)
         for x in [x for x in players if x.foreign]:
-            if keep_foreign(team, x, season.talent_level):
+            if office.keep_foreign(team, x, keep_foreign(team, x, season.talent_level)):
                 x.contract = 1
             else:
                 _remove(team, x)
@@ -837,7 +846,8 @@ def finish_offseason(state: OffseasonState) -> OffseasonReport:
     manager_pool, scout_pool = state.manager_pool, state.scout_pool
     report.manager_changes = manage_managers(order, manager_pool, rng, used, year, offices)
     report.scout_changes = manage_scouts(teams, order, scout_pool, rng, used, year, offices)
-    sign_foreigners(order, {t: foreign_openings(t) for t in order}, rng, used, state.season.talent_level, report)
+    sign_foreigners(order, {t: foreign_openings(t) for t in order}, rng, used, state.season.talent_level, report,
+                    offices)
     for team in order:
         for text in change_positions(team):
             report.news.append((team, text))

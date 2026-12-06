@@ -42,6 +42,8 @@ from engine.salary import MIN_SALARY
 from engine.salary import money
 from engine.season import FIRST_SEASON, RAIN_LAST_HALF
 from engine.newplayer import COLLEGE_AGE
+from engine.offseason import FOREIGN_MAX_AGE, keep_foreign
+from engine.salary import FOREIGN_NEW_PAY
 from engine.store import DB_PATH, open_store
 from ui.gui_save import GUI_SLOTS, GuiSave, slot_name
 from engine.play import BALL, CALLED, FOUL, HIT_BY_PITCH, IN_PLAY, SWINGING, count_after
@@ -140,6 +142,8 @@ POLICY_KEYS = [  # (키, 이름, 고를 값, 설명): 운영 방침 화면
 POLICY_BASE = {"shift": "운영 감각대로", "infield": "운영 감각대로", "walk": "감독 판단", "relief": "감독이 바꿈"}  # 감독 성향이 따로 없는 운영 방침 항목
 SPOT_FA = 6  # 보강 후보 화면에 보여 주는 FA 수
 FA_STATES = ["맡김", "없음", "보통", "높음", "안 냄"]  # FA 조건: 누를 때마다 이 순서로 바뀐다 (맡김 = 프런트 추천)
+FOREIGN_STATES = ["맡김", "재계약", "안 함"]  # 외국인 재계약: 누를 때마다 이 순서로 바뀐다 (맡김 = 감독 판단)
+FOREIGN_SHOWN = 10  # 외국인 영입 차례마다 보여 주는 후보 수 (추천 기준 순)
 FIELD_AREA = pygame.Rect(16, FIELD_Y, W - 32, FIELD_H)
 PX_PER_METER = 3.5  # 구장마다 다른 담장 거리를 그릴 때 1m당 화면 거리 (차이가 보이도록 조금 과장)
 WALL_PX, WALL_PX_PER_METER = 5, 0.8  # 담장 두께: 기준 높이 3m에서 5픽셀, 1m 높을 때마다 더
@@ -2272,6 +2276,7 @@ class GameView:
             "step": "report", "spot": None, "scroll": 0, "drag": None, "back_scroll": 0,
             "fas_all": fas, "fa": (mine + [f for f in fas if f.origin is not team])[:STOVE_FA],
             "plan": {},  # FA 선수별 조건 (FA_STATES, 없으면 맡김)
+            "foreign": {},  # 외국인 선수별 재계약 (True/False, 없으면 감독 판단)
             "views": None, "outlook": {},  # FA 데려올 가능성 어림 (처음 볼 때 계산해 둔다)
         }
 
@@ -2312,6 +2317,7 @@ class GameView:
                    else f"잔고가 {money(view.expand_cost)} 넘어야 해요" if assist(team).floor >= 0
                    else f"공사비를 내고 잔고가 −{money(-assist(team).floor)} 위여야 해요")
             rows += self._text_rows(f"지금은 못 해요 ({why})", width, DIM, self.f_tiny)
+        rows += self._foreign_keep_rows(width)
         rows.append(("head", 30, "고액 선수 내보내기", "눌러서 고르기"))
         rows += self._text_rows("연봉은 협상하지 않아요. 돈을 줄이려면 선수를 내보내요", width, DIM, self.f_tiny)
         if view.must_cut:
@@ -2324,6 +2330,36 @@ class GameView:
                                    (money(view.pay[x]), TEXT), OUT_ON if x in st["release"] else CARD, ("cut", x)))
         rows += self._text_rows("내보낸 자리는 드래프트 신인(최저 연봉)으로 채워요", width, DIM, self.f_tiny)
         return rows
+
+    def _foreign_keep_rows(self, width: int) -> list[tuple]:
+        st, team = self.stove, self.player_team
+        level = self.season.talent_level
+        mine = [x for x in team.org_pitchers + team.org_batters if x.foreign]
+        if not mine:
+            return []
+        rows: list[tuple] = [("head", 30, "외국인 재계약", "누르면: 맡김 → 재계약 → 안 함")]
+        rows += self._text_rows(f"1년 계약이 모두 끝나요. 재계약하지 않은 자리는 오프시즌 뒤에 시장의 후보 중에서 골라요 "
+                                f"(새 선수 연봉은 최대 {money(FOREIGN_NEW_PAY)}). 외국인 연봉은 총액 상한 밖이에요.",
+                                width, DIM, self.f_tiny)
+        for x in mine:
+            advice = keep_foreign(team, x, level)
+            now = st["foreign"].get(x)
+            label = "맡김" if now is None else "재계약" if now else "안 함"
+            keep = advice if now is None else now
+            what = f"{x.hand_label} 선발" if not isinstance(x, Batter) else self._kind(x)
+            old = " · 내년 나이 제한" if x.age + 1 >= FOREIGN_MAX_AGE else ""
+            lines = [(f"{x.name} {what} {x.age}세 기량 {x.overall:.0f}", TEXT, self.f_small),
+                     (f"감독 의견 {'재계약' if advice else '재계약 안 함'} · 올해 연봉 {money(self._pay_of(x))}{old}", DIM,
+                      self.f_tiny)]
+            rows.append(self._card(lines, (label, BALL_ON if keep else OUT_ON), BTN if now is not None else CARD,
+                                   ("foreign", x)))
+        rows += self._text_rows("감독 의견은 오프시즌에 성장·노화를 반영해 다시 정해요. 맡김이면 그때 의견을 따라요.",
+                                width, DIM, self.f_tiny)
+        return rows
+
+    def _pay_of(self, x) -> int:
+        pr = self.season.payrolls.get(self.player_team)
+        return pr.pay.get(x, 0) if pr is not None else 0
 
     def _fa_step_rows(self, width: int) -> list[tuple]:
         st = self.stove
@@ -2420,9 +2456,19 @@ class GameView:
         elif kind == "auto_money":
             view = st["view"]
             st["release"], st["ticket"] = set(AUTO.trim_payroll(team, view)), AUTO.choose_ticket(team, view)
+            st["foreign"] = {}
             st["expand"] = AUTO.decide_expansion(team, view) if view.can_expand else False
         elif kind == "auto_fa":
             st["plan"] = {}
+        elif kind == "foreign":
+            x = action[1]
+            now = st["foreign"].get(x)
+            label = "맡김" if now is None else "재계약" if now else "안 함"
+            nxt = FOREIGN_STATES[(FOREIGN_STATES.index(label) + 1) % len(FOREIGN_STATES)]
+            if nxt == "맡김":
+                st["foreign"].pop(x, None)
+            else:
+                st["foreign"][x] = nxt == "재계약"
         elif kind == "fa":
             x = action[1]
             now = st["plan"].get(x, "맡김")
@@ -2455,13 +2501,14 @@ class GameView:
     def _stove_done(self) -> None:
         st = self.stove
         self._log({"e": "stove", "release": sorted(x.name for x in st["release"]), "ticket": st["ticket"],
-                   "expand": st["expand"], "plan": [[self._owner(x), x.name, v] for x, v in st["plan"].items()]})
+                   "expand": st["expand"], "plan": [[self._owner(x), x.name, v] for x, v in st["plan"].items()],
+                   "foreign": [[x.name, v] for x, v in st["foreign"].items()]})
         plan = {x: (None if v == "안 냄" else v) for x, v in st["plan"].items()}
         # 고른 선수는 집합이라 순서가 실행마다 다르다: 정리 대상 순서로 넘겨야 빈자리·드래프트 난수가 같은 결과를 낸다
         order = {x: i for i, x in enumerate(st["view"].candidates())}
         release = sorted(st["release"], key=lambda x: (order.get(x, len(order)), x.name))
         self.league.offices[self.player_team.short] = GuiOffice(release, st["ticket"], st["expand"], plan,
-                                                                self.office_preset)
+                                                                self.office_preset, dict(st["foreign"]))
         self.office_preset = []
         self.stove = None
         self.busy = ("offseason", "오프시즌을 진행하는 중...")
@@ -2842,6 +2889,34 @@ class GameView:
                 d = c.prospect.data
                 rows += self._text_rows(f"{d['name']} {self._prospect_kind(d)} · {c.grade:.1f} · {c.seen_potential:.0f}",
                                         width, TEXT, tiny)
+        elif kind == "foreign":
+            team, fkind, cands, advice = payload
+            what = "선발 투수" if fkind == "P" else "타자"
+            rows.append(("head", 28, f"외국인 {what} 영입", f"남은 후보 {len(cands)}명"))
+            rows += self._text_rows(f"순위가 낮은 팀부터 빈자리마다 한 명씩 데려와요. 기량은 스카우트 {team.scout.name}"
+                                    f"(전문 {team.scout.focus})가 본 값이에요. 이름은 계약할 때 정해지고, 연봉은 기량에 따라 "
+                                    f"최대 {money(FOREIGN_NEW_PAY)}예요.", width, DIM, tiny)
+            if fkind == "B":
+                rows += self._text_rows("타자는 그 포지션 우리 주전보다 얼마나 나아 보이는지로 추천해요.", width, DIM, tiny)
+
+            def score(c) -> float:
+                return c.seen - (c.starter if fkind == "B" else 0)
+            ranked = sorted(cands, key=lambda c: -score(c))[:FOREIGN_SHOWN]
+            if advice not in ranked:
+                ranked[-1] = advice
+            for n, c in enumerate(ranked, 1):
+                d = c.data
+                if fkind == "P":
+                    head = f"후보 {n} · {'좌완' if d['throws'] == 'L' else '우완'} 선발 · {d['age']}세"
+                    sub = f"본 기량 {c.seen:.1f}"
+                else:
+                    bats = {"R": "우타", "L": "좌타", "S": "양타"}.get(d["bats"], d["bats"])
+                    head = f"후보 {n} · {POS_SHORT.get(d['position'], d['position'])} {bats} · {d['age']}세"
+                    sub = f"본 기량 {c.seen:.1f} · " + (f"우리 주전 {c.starter:.1f}" if c.starter else "우리 주전 없음")
+                rows.append(self._card([(head, TEXT, small), (sub, DIM, tiny)],
+                                       ("추천", ACCENT) if c is advice else None,
+                                       BTN if c.id == choice else CARD, ("choice", c.id)))
+            sf["labels"] = {c.id: f"후보 {n}" for n, c in enumerate(ranked, 1)}
         else:  # pick
             turn, cands = payload
             need = Counter(turn.open_keys)
@@ -2886,6 +2961,8 @@ class GameView:
             return f"{choice} 데려오기"
         if kind == "draft_mode":
             return "직접 지명하기" if choice == "direct" else "스카우트에게 맡기기"
+        if kind == "foreign":
+            return f"{sf.get('labels', {}).get(choice, '추천 후보')} 데려오기"
         return "남은 지명 맡기기" if choice == "auto" else f"{choice} 지명"
 
     def _draw_staff(self, s: pygame.Surface) -> None:
@@ -2893,7 +2970,7 @@ class GameView:
         kind = sf["kind"]
         s.fill(BG)
         title = {"boss": "감독 평가", "hire_boss": "새 감독", "scout": "스카우트 평가", "hire_scout": "새 스카우트",
-                 "draft_mode": "신인 드래프트", "pick": "신인 드래프트"}[kind]
+                 "draft_mode": "신인 드래프트", "pick": "신인 드래프트", "foreign": "외국인 영입"}[kind]
         s.blit(self.f_title.render(title, True, ACCENT), (16, 12))
         sub = self.f_tiny.render(team.name, True, DIM)
         s.blit(sub, (W - 16 - sub.get_width(), 20))
@@ -3831,6 +3908,8 @@ class GameView:
                     st["release"] = {x for x in (self._player(mine, n) for n in e["release"]) if x is not None}
                     st["ticket"], st["expand"] = e["ticket"], e["expand"]
                     st["plan"] = {x: v for x, v in ((self._player(o, n), v) for o, n, v in e["plan"]) if x is not None}
+                    st["foreign"] = {x: v for x, v in ((self._player(mine, n), v) for n, v in e.get("foreign", []))
+                                     if x is not None}
                     self._stove_done()
                     self._do_busy()  # FA 시장까지 진행하고 트레이드 화면을 연다
                 elif kind in ("accept", "reject") and self.trade is not None:
@@ -4087,8 +4166,9 @@ class GuiOffice(FrontOffice):
     답은 이름·판정 같은 글자라 저장 파일에 그대로 남는다."""
 
     def __init__(self, release: list, ticket: str, expand: bool, fa_plan: dict | None = None,
-                 preset: list[dict] | None = None) -> None:
+                 preset: list[dict] | None = None, foreign_plan: dict | None = None) -> None:
         self.release, self.ticket, self.expand = release, ticket, expand
+        self.foreign_plan = foreign_plan or {}  # 외국인 선수별 재계약 (True/False). 없는 선수는 감독 판단
         self.fa_plan = fa_plan or {}  # 선수별 계약금 단계 (None = 조건 안 냄). 없는 선수는 프런트 추천
         self.preset = deque(preset or [])  # 저장한 답 [{"k": 종류, "v": 답}]
         self.pending: tuple | None = None  # (종류, 내용, 자동 답): 화면이 답하기를 기다리는 물음
@@ -4143,6 +4223,13 @@ class GuiOffice(FrontOffice):
             self.delegate = True
             return best
         return next((c for c in candidates if c.prospect.data["name"] == name), best)
+
+    def keep_foreign(self, team, player, advice) -> bool:
+        return self.foreign_plan.get(player, advice)
+
+    def choose_foreign(self, team, kind, candidates, advice):
+        got = self._ask("foreign", (team, kind, candidates, advice), advice.id)
+        return next((c for c in candidates if c.id == got), advice)
 
     def offer_fa(self, team, look, market) -> str | None:
         x = look.fa.player

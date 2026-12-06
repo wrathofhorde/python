@@ -1,9 +1,10 @@
 """터미널에서 한 구단의 오프시즌 결정을 직접 내린다 (`uv run main.py --league --team 호크스`).
 
 엔진의 `FrontOffice`(자동 판단)를 이어받아 스토브리그의 돈 결정(연봉 정리·입장권 가격·구장 증축),
-FA 조건(계약금 단계), 트레이드(제안하기·받은 제안), 감독·스카우트 평가와 드래프트 지명을 묻는다.
+FA 조건(계약금 단계), 트레이드(제안하기·받은 제안), 외국인 재계약·영입, 감독·스카우트 평가와 드래프트 지명을 묻는다.
 아무것도 입력하지 않고 Enter를 누르면 자동 판단(프런트 추천, 평판 1위, 스카우트 평가 1위)을 따른다.
-플레이어에게는 구단이 아는 값만 보여 준다: 감독의 육성·운영 능력, 스카우트의 실력, 신인의 실제 잠재력은 감춘다.
+플레이어에게는 구단이 아는 값만 보여 준다: 감독의 육성·운영 능력, 스카우트의 실력, 신인의 실제 잠재력,
+외국인 후보의 실제 기량은 감춘다.
 """
 
 from collections import Counter
@@ -11,14 +12,16 @@ from typing import Callable
 
 from engine.club import FA_LEVELS, ClubView, FaLook, FreeAgent
 from engine.finance import TICKETS, signed
-from engine.front_office import EXPIRE, FIRE, KEEP, RENEW, Candidate, DraftTurn, FrontOffice, Verdict
+from engine.front_office import EXPIRE, FIRE, KEEP, RENEW, Candidate, DraftTurn, ForeignCandidate, FrontOffice, Verdict
 from engine.salary import money
 from engine.trade import CASH_MAX, CASH_UNIT, MARGIN, PLAYER_TRADES, TradeDesk, TradeOffer, control_years
 from engine.game import POSITION_NAMES
 from engine.newplayer import COLLEGE_AGE
+from engine.player import Pitcher
 from engine.team import Manager, Scout, Team
 
 SHOW_CANDIDATES = 10  # 지명 차례마다 보여 주는 후보 수 (스카우트 평가 순)
+SHOW_FOREIGN = 10  # 외국인 영입 차례마다 보여 주는 후보 수 (추천 기준 순)
 SHOW_FA = 20  # FA 시장에서 보여 주는 선수 수 (몸값 순, 우리 구단 선수는 모두)
 ROLE_NAMES = {"SP": "선발", "RP": "불펜"}
 
@@ -239,6 +242,36 @@ class ConsoleOffice(FrontOffice):
                 return text == "y"
             self.say("  y 또는 n을 누르세요.")
 
+    # ---------- 외국인 선수 ----------
+
+    def keep_foreign(self, team: Team, player, advice: bool) -> bool:
+        x = player
+        what = f"{x.hand_label} 선발" if isinstance(x, Pitcher) else POSITION_NAMES.get(x.position, "지명타자")
+        self.say(f"\n■ {team.short} 외국인 재계약 — {x.name} ({what}, {x.age}세, 기량 {x.overall:.0f})")
+        self.say(f"  감독 의견: {'재계약' if advice else '재계약 안 함'}")
+        while True:
+            text = self.ask("  재계약할까요? [y/n, Enter=감독 의견] ").strip().lower()
+            if not text:
+                return advice
+            if text in ("y", "n"):
+                return text == "y"
+            self.say("  y 또는 n을 누르세요.")
+
+    def choose_foreign(self, team: Team, kind: str, candidates: list[ForeignCandidate],
+                       advice: ForeignCandidate) -> ForeignCandidate:
+        def score(c: ForeignCandidate) -> float:
+            return c.seen - (c.starter if kind == "B" else 0)
+        ranked = sorted(candidates, key=lambda c: -score(c))[:SHOW_FOREIGN]
+        if advice not in ranked:
+            ranked[-1] = advice
+        what = "선발 투수" if kind == "P" else "타자"
+        self.say(f"\n■ {team.short} 외국인 {what} 영입 (스카우트 {team.scout.name}, 남은 후보 {len(candidates)}명)")
+        self.say("  기량은 우리 스카우트가 본 값이에요. 이름은 계약할 때 정해져요.")
+        for i, c in enumerate(ranked, 1):
+            self.say(f"    {i:>2}) {_foreign_describe(c)}" + (" [추천]" if c is advice else ""))
+        got = self._choose("  누구를 데려올까요? [번호, Enter=추천] ", len(ranked))
+        return advice if got is None else ranked[int(got) - 1]
+
     # ---------- 감독 ----------
 
     def decide_manager(self, team: Team, verdict: Verdict) -> Verdict:
@@ -305,6 +338,18 @@ class ConsoleOffice(FrontOffice):
 
 def _key_name(key: tuple[str, str]) -> str:
     return POSITION_NAMES.get(key[1], key[1]) if key[0] == "B" else ROLE_NAMES.get(key[1], key[1]) + " 투수"
+
+
+def _foreign_describe(c: ForeignCandidate) -> str:
+    d = c.data
+    if c.kind == "P":
+        return f"{'좌완' if d['throws'] == 'L' else '우완'} 선발, {d['age']}세  본 기량 {c.seen:.1f}"
+    pos = POSITION_NAMES.get(d["position"], "지명타자")
+    mine = f"우리 주전 {c.starter:.1f}" if c.starter else "우리 주전 없음"
+    return f"{pos} ({_BATS.get(d['bats'], d['bats'])}), {d['age']}세  본 기량 {c.seen:.1f}  ({mine})"
+
+
+_BATS = {"R": "우타", "L": "좌타", "S": "양타"}
 
 
 def _describe(c: Candidate) -> str:
