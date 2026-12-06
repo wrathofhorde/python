@@ -127,7 +127,10 @@ POLICY_KEYS = [  # (키, 이름, 고를 값, 설명): 운영 방침 화면
     ("pinch", "대타·대주자", PINCH_STYLES, "적극: 대타·대주자·대수비·원포인트 교체를 자주 해요. 신중: 차이가 클 때만."),
     ("play", "작전", PLAY_STYLES, "적극: 도루·희생번트·스퀴즈·히트 앤드 런을 자주 걸어요."),
     ("style", "주전 기용", tuple(MANAGER_STYLES), "2루·유격·중견 주전을 고를 때 타격(공격형)과 수비(수비형) 중 어디를 볼지."),
+    ("shift", "수비 시프트", ("항상", "안 함"), "당겨 치는 좌타석 거포에게 거는 내야 시프트. 감독에게 맡기면 운영 감각만큼 걸어요."),
+    ("relief", "투수 교체", ("직접",), "직접: 화면으로 보는 경기에서 감독이 바꿀 때라고 보면 멈추고 추천을 보여 줘요. 결과만 내는 경기는 감독이 바꿔요."),
 ]
+POLICY_BASE = {"shift": "운영 감각대로", "relief": "감독이 바꿈"}  # 감독 성향이 따로 없는 운영 방침 항목
 SPOT_FA = 6  # 보강 후보 화면에 보여 주는 FA 수
 FA_STATES = ["맡김", "없음", "보통", "높음", "안 냄"]  # FA 조건: 누를 때마다 이 순서로 바뀐다 (맡김 = 프런트 추천)
 FIELD_AREA = pygame.Rect(16, FIELD_Y, W - 32, FIELD_H)
@@ -414,6 +417,11 @@ class GameView:
         lines = self.game.play_next()
         play = self.game.last_play
         moves = [(m, self._move_runs(m)) for m in self.game.last_moves]
+        if self._advised():  # 투수 교체를 직접 하는데 감독이 바꿀 때라고 본다: 멈추고 수비 지시를 연다
+            self._append(lines)
+            self.auto = False
+            self.orders = {"page": "menu", "base": None, "scroll": 0, "hits": []}
+            return
         if not animate or (play is None and not moves):
             self._append(lines)
             return
@@ -589,14 +597,14 @@ class GameView:
         half = self.anim["half"] if self.anim else (g.inning, g.top)
         start = len(self.feed)
         self.finish_anim()
-        while not g.is_over and (g.inning, g.top) == half:
+        while not g.is_over and (g.inning, g.top) == half and self.orders is None:
             self.step(animate=False)
         self.latest_from = start
 
     def finish_game(self) -> None:
         start = len(self.feed)
         self.finish_anim()
-        while not self.game.is_over:
+        while not self.game.is_over and self.orders is None:
             self.step(animate=False)
         self.latest_from = start
 
@@ -1963,6 +1971,7 @@ class GameView:
             self._set_game(self.post_next)
             self.hall = False
             self.drag = None
+            self._manual_from_policy()
         elif what == "offseason" and self.offseason is None:
             if self.player_team is not None and self.stove is None:
                 self._open_stove()  # 1 팀 분석 → 2 구단 살림 → 3 FA, 오프시즌 뒤 4 트레이드
@@ -3087,6 +3096,13 @@ class GameView:
         self._set_game(g)
         self.watching = True
         self.drag = None
+        self._manual_from_policy()
+
+    def _manual_from_policy(self) -> None:
+        """운영 방침이 "투수 교체 직접"이면 보는 우리 경기에서 처음부터 켠다 (지시로 남겨 이어 하기에서도 같다)."""
+        me = self.player_team
+        if me is not None and me.policy.get("relief") == "직접" and self._mine_in_game():
+            self._order_act(("manual", True))
 
     def _desk_back(self) -> None:
         """화면으로 본 우리 경기가 끝났다: 그날의 남은 경기를 진행하고 허브로 (더블헤더면 2차전 앞에서 멈춘다)."""
@@ -3197,7 +3213,7 @@ class GameView:
                                 f"({me.head.tactics})에 달렸어요.", width, DIM, self.f_tiny)
         for key, label, options, note in POLICY_KEYS:
             cur = me.policy.get(key)
-            base = me.manager if key == "style" else getattr(me.head, key)
+            base = me.manager if key == "style" else POLICY_BASE.get(key) or getattr(me.head, key)
             rows.append(("gap", 4))
             rows.append(("head", 28, label, f"감독 성향 {base}"))
             rows.append(("buttons", 40, [("감독", ("policy", key, None), cur is None)]
@@ -3410,6 +3426,10 @@ class GameView:
         return (g is not None and self.season is not None and self.player_team is not None
                 and self.player_team in (g.away, g.home) and not g.exhibition)
 
+    def _advised(self) -> bool:
+        """우리 구단이 투수 교체를 직접 하는데 감독이 바꿀 때라고 봐서 경기가 멈췄는지."""
+        return self._mine_in_game() and bool(self.game.options(self.player_team).get("advice"))
+
     def _open_orders(self) -> None:
         if not self._mine_in_game() or self.game.is_over:
             return
@@ -3427,8 +3447,24 @@ class GameView:
         if opt["side"] == "field":
             p = opt["pitcher"]
             pl = g.pitching_lines[p]
+            if opt["advice"]:
+                reason, new = opt["advice"]
+                rows.append(("head", 28, "감독 의견", reason))
+                rows += self._text_rows(f"{p.name}을(를) {new.name}(으)로 바꿀 때라고 봐요. 그대로 가면 이 이닝에는"
+                                        " 이 투수로 다시 묻지 않아요.", width, TEXT, tiny)
+                rows.append(("buttons", 40, [(f"{new.name} 등판", ("pitcher", new.pid), False),
+                                             ("그대로 가기", ("close",), False)]))
+                rows.append(("gap", 4))
+            b0 = opt["batter"]
+            rows.append(("head", 28, "수비 지시", f"타석 {b0.name}"))
+            rows.append(("buttons", 40, [("고의4구", ("walk",), opt["walk"]),
+                                         ("투수 교체 직접", ("manual", not opt["manual"]), opt["manual"])]))
+            rows += self._text_rows("고의4구는 공을 던지지 않고 다음 타자를 1루로 보내요. 투수 교체 직접을 켜면 감독이 바꿀"
+                                    " 때라고 볼 때 멈추고 추천을 보여 줘요 (이 경기만, 늘 하려면 운영 방침).", width, DIM, tiny)
+            rows.append(("gap", 4))
             rows.append(("head", 28, "투수 교체", f"{p.name} {pl.innings}이닝 {pl.pitches}구 {pl.r}실점"))
-            rows += self._text_rows("바꾼 투수는 적어도 한 타자는 상대해요. 그 뒤로는 감독이 다시 판단해요.", width, DIM, tiny)
+            rows += self._text_rows("바꾼 투수는 적어도 한 타자는 상대해요. 그 뒤로는 "
+                                    + ("다시 직접 정해요." if opt["manual"] else "감독이 다시 판단해요."), width, DIM, tiny)
             win = me.win_group
             for x in opt["pitchers"]:
                 role = "마무리" if x.role == "CL" else "승리조" if x in win else "추격조"
@@ -3510,7 +3546,12 @@ class GameView:
         if a[0] == "run":
             self.orders.update(page="run", base=a[1], scroll=0)
             return
+        if a[0] == "close":
+            self.orders = None
+            return
         cmd: dict = {"c": a[0]}
+        if a[0] == "manual":
+            cmd["on"] = a[1]
         if a[0] in ("pitcher", "pinch_hit", "pinch_run"):
             cmd["p"] = a[1]
         if a[0] == "pinch_run":

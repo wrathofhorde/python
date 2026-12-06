@@ -279,6 +279,12 @@ class Game:
         self._order: tuple[Team, str] | None = None  # 다음 차례의 공격 작전: steal / bunt / squeeze / swing
         self._act: str | None = None  # 이번 차례에 쓰는 공격 작전
         self._held: set[Pitcher] = set()  # 지시로 올린 투수: 한 타자를 상대하기 전에는 감독이 바꾸지 않는다
+        self._walk_order: Team | None = None  # 다음 타자를 고의4구로 내보내라는 지시를 낸 수비 팀
+        # 투수 교체를 플레이어가 직접 하는 팀: 감독이 바꿀 때라고 보면 바꾸지 않고 멈춰서 advice에 추천을 남긴다
+        self.manual: set[Team] = set()
+        self.advice: tuple[Team, str, Pitcher] | None = None  # (팀, 이유, 추천 투수): 이번 차례가 멈춘 까닭
+        self._advised = False  # 지난 차례가 추천으로 멈췄다: 이번 차례는 감독 판단 없이 그대로 진행한다
+        self._quiet: tuple | None = None  # (이닝, 초말, 투수): 이 반 이닝에 이 투수로는 다시 추천하지 않는다
         self._ordered: set[Batter] = set()  # 지시로 낸 대타: 감독이 그 타석에 다시 대타를 내지 않는다
         for team in (away, home):
             for b in team.lineup:
@@ -349,10 +355,16 @@ class Game:
         self.last_play = None
         self.last_moves = []
         self.steps += 1
+        self.advice = None
+        if self._advised:  # 추천으로 멈췄던 차례 뒤: 플레이어가 바꿨거나 그대로 간다
+            self._advised = False
+        elif self._manage_pitching(lines):
+            self._advised = True  # 직접 교체하는 팀에 추천을 남기고 타석 전에 멈춘다
+            self.log.extend(lines)
+            return lines
         order, self._order = self._order, None
         self._act = order[1] if order is not None and order[0] is self.batting else None
-
-        self._manage_pitching(lines)
+        walk, self._walk_order = self._walk_order, None
         self._maybe_pinch_run(lines)
         # 타석 전(투구 사이)의 일: 견제, 도루, 폭투·포일·보크
         for event in (self._maybe_pickoff, self._maybe_steal, self._maybe_loose_ball):
@@ -395,7 +407,9 @@ class Game:
         self._infield_hit = False  # 1루 접전 끝에 세이프가 된 내야 안타
         self._hit_run = False
         act, self._act = self._act, None
-        if act == "squeeze" and self._can_squeeze():
+        if walk is self.fielding:
+            text = self._intentional_walk(batter, st, bl)
+        elif act == "squeeze" and self._can_squeeze():
             text = self._squeeze(batter, st, bl, pl)
         elif act == "bunt" and self._can_bunt():
             text = self._bunt(batter, st, bl, pl)
@@ -560,14 +574,18 @@ class Game:
 
     def options(self, team: Team) -> dict:
         """team이 다음 차례 앞에서 낼 수 있는 지시.
-        수비면 {"side": "field", "pitchers": 바꿀 수 있는 불펜}, 공격이면 {"side": "bat", "pinch_hit": 벤치,
+        수비면 {"side": "field", "pitchers": 바꿀 수 있는 불펜, "walk": 고의4구 지시를 냈는지, "manual": 투수 교체를
+        직접 하는지, "advice": 멈춘 까닭이면 (이유, 감독이 추천한 투수)}, 공격이면 {"side": "bat", "pinch_hit": 벤치,
         "pinch_run": {베이스: 주자}, "steal": 뛸 주자 또는 None, "bunt", "squeeze": 가능 여부}."""
         if self.is_over or self.exhibition or team not in (self.away, self.home):
             return {}
         if team is self.fielding:
             used = self.pitchers_used[0 if team is self.away else 1]
             return {"side": "field", "pitcher": team.pitcher,
-                    "pitchers": [p for p in team.bullpen if p not in used and p is not team.pitcher]}
+                    "pitchers": [p for p in team.bullpen if p not in used and p is not team.pitcher],
+                    "batter": self.batting.lineup[self.batting.order_idx], "walk": self._walk_order is team,
+                    "manual": team in self.manual,
+                    "advice": self.advice[1:] if self.advice is not None and self.advice[0] is team else None}
         target = self._steal_target()
         return {"side": "bat", "batter": team.lineup[team.order_idx], "pinch_hit": list(team.bench_today),
                 "pinch_run": {i: r for i, r in enumerate(self.bases) if r is not None and r in team.lineup},
@@ -578,8 +596,8 @@ class Game:
         return next((x for x in team.org_batters + team.org_pitchers if x.pid == pid), None)
 
     def command(self, team: Team, cmd: dict) -> list[str]:
-        """지시 하나를 넣는다. cmd: {"c": pitcher·pinch_hit·pinch_run·steal·bunt·squeeze·swing, "p": 선수 pid,
-        "b": 대주자를 낼 베이스(0~2)}. 들은 지시는 중계 문장을 돌려주고, 지금 낼 수 없는 지시면 빈 목록."""
+        """지시 하나를 넣는다. cmd: {"c": pitcher·walk·manual·pinch_hit·pinch_run·steal·bunt·squeeze·swing,
+        "p": 선수 pid, "b": 대주자를 낼 베이스(0~2), "on": manual이면 직접 할지}. 들은 지시는 중계 문장을 돌려주고, 지금 낼 수 없는 지시면 빈 목록."""
         opt = self.options(team)
         kind = cmd.get("c")
         x = self._member(team, cmd["p"]) if "p" in cmd else None
@@ -588,6 +606,14 @@ class Game:
             fi = 0 if team is self.away else 1
             self._bring_in(x, self.stats[fi].runs - self.stats[1 - fi].runs, "지시", lines)
             self._held.add(x)
+        elif kind == "walk" and opt.get("side") == "field":
+            self._walk_order = team
+            lines.append(f"  ↳ 고의4구 지시({team.short}): {opt['batter'].name}")
+        elif kind == "manual" and opt:
+            on = bool(cmd.get("on", True))
+            if on != (team in self.manual):
+                (self.manual.add if on else self.manual.discard)(team)
+                lines.append(f"  ↳ 투수 교체({team.short}): {'직접 합니다' if on else '감독에게 맡깁니다'}")
         elif kind == "pinch_hit" and opt.get("side") == "bat" and x in opt["pinch_hit"]:
             idx = team.order_idx
             old = team.lineup[idx]
@@ -699,8 +725,9 @@ class Game:
             return 0.0
         return team.awareness * max(0.0, familiarity(p, seen)) / FATIGUE_PENALTY
 
-    def _manage_pitching(self, lines: list[str]) -> None:
-        """타석 전에 수비 팀 감독(AI)이 투수 교체를 판단한다."""
+    def _manage_pitching(self, lines: list[str]) -> bool:
+        """타석 전에 수비 팀 감독(AI)이 투수 교체를 판단한다.
+        투수 교체를 직접 하는 팀(manual)이면 바꾸지 않고 advice에 추천을 남긴 뒤 True (차례를 멈춘다)."""
         inning_start, self._inning_start = self._inning_start, False
         team = self.fielding
         fi = 1 - self.batting_idx
@@ -708,10 +735,10 @@ class Game:
         pl = self.pitching_lines[p]
         if self.exhibition:
             self._exhibition_pitching(lines, inning_start)
-            return
+            return False
         if p in self._held:
             if not self._faced.get(p, 0):
-                return  # 지시로 올린 투수는 한 타자는 상대한다
+                return False  # 지시로 올린 투수는 한 타자는 상대한다
             self._held.discard(p)
         f = self._judged_fatigue(team, p)  # 감독이 보는 피로도
         lead = self.stats[fi].runs - self.stats[self.batting_idx].runs
@@ -743,10 +770,8 @@ class Game:
         if reason is None:
             new = self._one_point_pick(team, p, lead, save_situation)
             if new is None:
-                return
+                return False
             reason = "원포인트"
-            self.one_points[fi] += 1
-            self._one_point[new] = self.batting.lineup[self.batting.order_idx]
 
         if new is None:
             new = self._pick_reliever(team, lead, save_situation, want_closer=reason == "마무리")
@@ -755,8 +780,19 @@ class Game:
             if unused:  # 쉰 투수가 없으면 그나마 덜 지친 투수
                 new = min(unused, key=lambda x: x.tired / x.max_pitches)
         if new is None:
-            return  # 남은 투수가 없으면 지쳐도 계속 던진다
+            return False  # 남은 투수가 없으면 지쳐도 계속 던진다
+        if team in self.manual:
+            here = (self.inning, self.top, p)
+            if self._quiet == here:
+                return False  # 이 반 이닝에 이 투수로 이미 추천했다
+            self._quiet = here
+            self.advice = (team, reason, new)
+            return True
+        if reason == "원포인트":
+            self.one_points[fi] += 1
+            self._one_point[new] = self.batting.lineup[self.batting.order_idx]
         self._bring_in(new, lead, reason, lines)
+        return False
 
     def _bring_in(self, new: Pitcher, lead: int, reason: str, lines: list[str]) -> None:
         """수비 팀 투수를 new로 바꾼다."""
@@ -1121,11 +1157,15 @@ class Game:
         return call, f" ({team.short} 비디오 판독 요청 — 원심 유지)"
 
     def _shift_on(self, batter: Batter, pitcher: Pitcher) -> bool:
-        """당겨 치는 좌타석 거포에게 수비 팀이 내야 시프트를 거는지. 2·3루에 주자가 있으면 걸지 않는다."""
+        """당겨 치는 좌타석 거포에게 수비 팀이 내야 시프트를 거는지. 2·3루에 주자가 있으면 걸지 않는다.
+        운영 방침(`Team.policy["shift"]`)이 있으면 감독 판단 대신 그대로 (항상: 이런 타자에게는 늘, 안 함: 걸지 않는다)."""
         if self.bases[1] or self.bases[2] or batter.side_against(pitcher.throws) != "L":
             return False
         if batter.power < SHIFT_MIN_POWER or batter.power - batter.contact < SHIFT_PULL:
             return False
+        mode = self.fielding.policy.get("shift")  # 운영 방침: 항상 / 안 함 (없으면 감독 판단)
+        if mode is not None:
+            return mode == "항상"
         return self.rng.random() < SHIFT_USE + 0.5 * self.fielding.awareness
 
     def _first_base_call(self, outcome: Outcome) -> Outcome:
@@ -1401,6 +1441,20 @@ class Game:
                 self.bases[2] = r2
             self.bases[1] = r1
         self.bases[0] = batter
+
+    def _intentional_walk(self, batter: Batter, st: TeamStats, bl: BattingLine) -> str:
+        """고의4구 (지시): 공을 던지지 않고 타자를 1루로 보낸다. 볼넷으로 기록하고 난수는 쓰지 않는다."""
+        pl = self.pitching_lines[self.fielding.pitcher]
+        self._play.kind, self._play.label = "walk", "고의4구"
+        self._play.pitches = 0
+        st.plate_appearances += 1
+        bl.pa += 1
+        bl.bb += 1
+        pl.bb += 1
+        st.walks += 1
+        self.events["고의4구"] += 1
+        self._force_advance(batter, st)
+        return "고의4구로 1루에 내보냅니다."
 
     def _apply(self, outcome: Outcome, batter: Batter, st: TeamStats) -> str:
         rng = self.rng
