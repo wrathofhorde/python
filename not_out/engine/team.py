@@ -36,6 +36,10 @@ TRAVEL_DRAIN = 1.3  # 이동일에 출장한 타자의 시즌 체력 소모 배�
 KEY_POSITIONS = ("2B", "SS", "CF")
 KEY_FIELDING = 50  # 기준 수비력
 
+# ---- 타순: 감독이 주전 9명을 고른 뒤 타격으로 줄을 세운다 (수비 위치는 선수를 따라간다) ----
+# 4번 장타(파워 2 + 컨택) → 3번 기량 → 1번 출루와 발(컨택 + 선구안 + 주력 × LEADOFF_SPEED) → 2번 기량 → 5번 장타 → 나머지 기량 순
+LEADOFF_SPEED = 0.5
+
 
 @dataclass(frozen=True)
 class ManagerStyle:
@@ -131,7 +135,7 @@ class Team:
     # 드래프트 지명 기록 (해 → [{pick, round, seen 스카우트가 본 잠재력, last 떠날 때의 기량}])
     draft_log: dict[str, list[dict]] = field(default_factory=dict)
     starters: list[Batter] = field(init=False)  # 타순별 주전 9명
-    slot_positions: list[str] = field(init=False)  # 타순별 수비 위치 (선수가 바뀌어도 고정)
+    slot_positions: list[str] = field(init=False)  # 타순별 수비 위치 (경기 중에는 고정, 주전을 다시 정할 때 타순과 함께 바뀐다)
     bench_today: list[Batter] = field(init=False)  # 오늘 아직 안 나온 벤치
     pitcher: Pitcher = field(init=False)  # 지금 마운드에 있는 투수
     order_idx: int = field(default=0, repr=False)
@@ -394,8 +398,29 @@ class Team:
             for i in slots:
                 if starters[i] is None:
                     starters[i] = left.pop(0)
-        self.starters = starters  # type: ignore[assignment]
         self.bench = [b for b in players if b not in starters]
+        self._batting_order(starters)  # type: ignore[arg-type]
+
+    def _batting_order(self, chosen: list[Batter]) -> None:
+        """주전 9명(자리별 수비 위치와 함께)을 타순대로 다시 세운다. 감독의 평가 오차가 섞인다."""
+        pairs = list(zip(chosen, self.slot_positions))
+        seen = self.misjudge  # 능력치 합계 단위의 평가 오차 (judged_value와 같다)
+        rules = {
+            4: lambda b: 2 * b.power + b.contact + seen(b),
+            3: lambda b: b.value + seen(b),
+            1: lambda b: b.contact + b.eye + LEADOFF_SPEED * b.speed + seen(b),
+            2: lambda b: b.value + seen(b),
+            5: lambda b: 2 * b.power + b.contact + seen(b),
+        }
+        order: dict[int, tuple[Batter, str]] = {}
+        for spot, key in rules.items():
+            best = max(pairs, key=lambda bp: (key(bp[0]), -bp[0].pid))
+            order[spot] = best
+            pairs.remove(best)
+        pairs.sort(key=lambda bp: (-(bp[0].value + seen(bp[0])), bp[0].pid))
+        lineup = [order[i] for i in range(1, 6)] + pairs
+        self.starters = [b for b, _ in lineup]
+        self.slot_positions = [pos for _, pos in lineup]
 
     def swap_pitcher(self, down: Pitcher, up: Pitcher) -> None:
         """down을 2군으로 내리고 up을 1군에 올린다. 선발은 선발끼리, 불펜은 불펜끼리."""
