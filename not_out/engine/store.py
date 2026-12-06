@@ -129,6 +129,20 @@ RECORD_TABLES = ("batting_seasons", "pitching_seasons", "standings", "series", "
 OFFSEASON_TABLES = ("moves", "staff_changes", "finances")
 
 
+# 통산 순위로 볼 기록: 키 → (더할 칸, 값, 낮을수록 위인지). 비율 기록은 CAREER_MIN(타수·아웃)을 채워야 순위에 든다
+CAREER_STATS = {
+    "bat": {"hr": (("hr",), lambda d: d["hr"], False), "h": (("h",), lambda d: d["h"], False),
+            "rbi": (("rbi",), lambda d: d["rbi"], False), "sb": (("sb",), lambda d: d["sb"], False),
+            "war": (("war",), lambda d: round(d["war"], 1), False),
+            "avg": (("h", "ab"), lambda d: d["h"] / d["ab"], False)},
+    "pit": {"wins": (("wins",), lambda d: d["wins"], False), "saves": (("saves",), lambda d: d["saves"], False),
+            "k": (("k",), lambda d: d["k"], False), "holds": (("holds",), lambda d: d["holds"], False),
+            "war": (("war",), lambda d: round(d["war"], 1), False),
+            "era": (("er", "outs"), lambda d: d["er"] * 27 / d["outs"], True)},
+}
+CAREER_MIN = {"avg": 3000, "era": 3000}  # 타율 3,000타수, 평균자책 1,000이닝
+
+
 def _overall(d: dict) -> float:
     if "stuff" in d:
         return round((d["stuff"] + d["control"]) / 2, 1)
@@ -189,6 +203,83 @@ class Store:
                                   (name, kind, _now(), _now()))
             sid = cur.lastrowid
         return sid
+
+    # ---------- 기록 보기 ----------
+
+    def career_leaders(self, name: str, kind: str, n: int = 5) -> dict[str, list[dict]]:
+        """1군 통산 순위 (해가 바뀔 때 저장된 지난 시즌까지). kind는 "bat"/"pit", 돌려주는 키는 `CAREER_STATS`.
+        비율 기록(타율·평균자책)은 `CAREER_MIN`(타수·아웃)을 채운 선수만. 선수마다 pid, name, status,
+        team(현역이면 지금 구단, 아니면 마지막 1군 구단), seasons, first_year, last_year, value, base(타수·아웃)."""
+        sid = self.slot_id(name)
+        if sid is None:
+            return {k: [] for k in CAREER_STATS[kind]}
+        table, base = ("batting_seasons", "ab") if kind == "bat" else ("pitching_seasons", "outs")
+        cols = sorted({base, *(c for k in CAREER_STATS[kind] for c in CAREER_STATS[kind][k][0])})
+        # 뷰(batting_career)는 모든 슬롯을 묶어 느려서, 이 슬롯만 한 번에 더한다
+        rows = self.db.execute(
+            f"""SELECT s.pid, p.name, p.status, p.team, COUNT(DISTINCT s.year), MIN(s.year), MAX(s.year),
+                       {", ".join(f"SUM(s.{c})" for c in cols)}
+                FROM {table} s JOIN players p ON p.slot_id = s.slot_id AND p.pid = s.pid
+                WHERE s.slot_id = ? AND s.level = '1군' GROUP BY s.pid""", (sid,)).fetchall()
+        people = [dict(zip(("pid", "name", "status", "team", "seasons", "first_year", "last_year", *cols), r))
+                  for r in rows]
+        out: dict[str, list[dict]] = {}
+        for stat, (need, value, asc) in CAREER_STATS[kind].items():
+            least = CAREER_MIN.get(stat, 0)
+            pool = [d for d in people if d[base] > 0 and d[base] >= least]
+            top = sorted(pool, key=lambda d: ((value(d) if asc else -value(d)), -d[base]))[:n]
+            out[stat] = [{**{k: d[k] for k in ("pid", "name", "status", "team", "seasons", "first_year",
+                                                  "last_year")}, "value": value(d), "base": d[base]} for d in top]
+        for d in (d for lst in out.values() for d in lst):
+            if d["status"] != ACTIVE:  # 떠난 선수는 마지막 1군 구단
+                row = self.db.execute(f"SELECT team FROM {table} WHERE slot_id = ? AND pid = ? AND level = '1군' "
+                                      "ORDER BY year DESC LIMIT 1", (sid, d["pid"])).fetchone()
+                d["team"] = row[0] if row else d["team"]
+        return out
+
+    def award_years(self, name: str, limit: int = 30) -> list[dict]:
+        """최근 해부터 우승 구단과 MVP·신인왕·한국시리즈 MVP. 상은 {name, team, value, detail}."""
+        sid = self.slot_id(name)
+        if sid is None:
+            return []
+        years = [y for y, in self.db.execute(
+            "SELECT DISTINCT year FROM awards WHERE slot_id = ? ORDER BY year DESC LIMIT ?", (sid, limit))]
+        out = []
+        for y in years:
+            d: dict = {"year": y}
+            for award, team, pname, value, detail in self.db.execute(
+                    """SELECT a.award, a.team, p.name, a.value, a.detail FROM awards a
+                       LEFT JOIN players p ON p.slot_id = a.slot_id AND p.pid = a.pid
+                       WHERE a.slot_id = ? AND a.year = ? AND a.rank = 1
+                         AND a.award IN ('우승', 'MVP', '신인왕', '한국시리즈 MVP')""", (sid, y)):
+                d[award] = {"name": pname, "team": team, "value": value, "detail": detail}
+            out.append(d)
+        return out
+
+    def award_counts(self, name: str, award: str, n: int = 5) -> list[dict]:
+        """상을 가장 많이 받은 선수 (우승이면 구단). 칸: name, team, status, count."""
+        sid = self.slot_id(name)
+        if sid is None:
+            return []
+        if award == "우승":
+            q = """SELECT NULL, team, NULL, COUNT(*) AS c FROM awards WHERE slot_id = ? AND award = ?
+                   GROUP BY team ORDER BY c DESC, MAX(year) DESC LIMIT ?"""
+        else:
+            q = """SELECT p.name, (SELECT a2.team FROM awards a2 WHERE a2.slot_id = a.slot_id AND a2.pid = a.pid
+                                    AND a2.award = a.award ORDER BY a2.year DESC LIMIT 1),
+                          p.status, COUNT(*) AS c
+                   FROM awards a JOIN players p USING (slot_id, pid) WHERE a.slot_id = ? AND a.award = ?
+                     AND a.rank = 1 GROUP BY a.pid ORDER BY c DESC, MAX(a.year) DESC LIMIT ?"""
+        keys = ("name", "team", "status", "count")
+        return [dict(zip(keys, r)) for r in self.db.execute(q, (sid, award, n))]
+
+    def record_span(self, name: str) -> tuple[int, int] | None:
+        """기록이 쌓인 첫 시즌과 마지막 시즌 (없으면 None)."""
+        sid = self.slot_id(name)
+        if sid is None:
+            return None
+        lo, hi = self.db.execute("SELECT MIN(year), MAX(year) FROM standings WHERE slot_id = ?", (sid,)).fetchone()
+        return None if lo is None else (lo, hi)
 
     # ---------- 지금 상태 ----------
 

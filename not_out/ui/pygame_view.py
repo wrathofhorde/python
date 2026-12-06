@@ -120,7 +120,12 @@ STEPS = [("report", "분석"), ("money", "살림"), ("fa", "FA"), ("trade", "트
          ("draft", "드래프트")]
 DRAFT_SHOWN = 10  # 지명 차례마다 보여 주는 후보 수 (스카우트 평가 순)
 PICKS_SHOWN = 12  # 지명 화면 아래의 앞선 지명 수
-DESK_PAGES = [("hub", "오늘"), ("policy", "운영 방침"), ("lineup", "타순"), ("pitch", "투수진")]  # 정규시즌 허브 탭
+DESK_PAGES = [("hub", "오늘"), ("policy", "운영 방침"), ("lineup", "타순"), ("pitch", "투수진"), ("record", "기록")]  # 정규시즌 허브 탭
+# 기록 탭: 통산 순위로 볼 기록 (Store.career_leaders의 키, 이름, 기준)
+CAREER_ROWS = {"bat": [("hr", "홈런", ""), ("h", "안타", ""), ("rbi", "타점", ""), ("sb", "도루", ""),
+                       ("avg", "타율", "3,000타수 이상"), ("war", "WAR", "")],
+               "pit": [("wins", "승", ""), ("saves", "세이브", ""), ("holds", "홀드", ""), ("k", "탈삼진", ""),
+                       ("era", "평균자책", "1,000이닝 이상"), ("war", "WAR", "")]}
 DESK_EVENTS = ("policy", "lineup", "rotation", "closer", "win")  # 허브에서 바꾼 운영 (진행 기록)
 POLICY_KEYS = [  # (키, 이름, 고를 값, 설명): 운영 방침 화면
     ("hook", "선발 교체", HOOK_STYLES, "길게: 선발을 오래 던지게 해요. 일찍: 지치기 전에 불펜으로 넘겨요."),
@@ -3023,7 +3028,8 @@ class GameView:
         mine = self.league.player["team"]
         self.player_team = next(t for t in season.teams if t.short == mine)
         self.hall, self.watching, self.popup = False, False, None
-        self.desk = {"page": "hub", "scroll": 0, "hits": [], "rects": [], "sel": None, "mode": "closer"}
+        self.desk = {"page": "hub", "scroll": 0, "hits": [], "rects": [], "sel": None, "mode": "closer",
+                     "rec": "bat", "rec_cache": {}}
         self.day_iter = None  # 진행 중인 경기일 (Season.day_games 생성기)
         self.day_next = None  # 그날 치를 차례가 된 우리 경기 (더블헤더 2차전 같은)
         self.day_d, self.day_k = 0, -1  # 진행 중인 경기일과 그날 몇 번째 우리 경기인지
@@ -3282,6 +3288,87 @@ class GameView:
         rows.append(("buttons", 44, [("승리조 감독에게", ("unpin",) if me.win_pins else None, False)]))
         return rows
 
+    def _record_data(self, what: str):
+        """기록 탭 자료 (저장소에서 읽어 해마다 한 번만). 저장 슬롯이 없으면 None."""
+        if self.save is None or not self.save.exists:
+            return None
+        cache = self.desk["rec_cache"]
+        key = (self.save.slot, self.season.year)
+        if cache.get("key") != key:
+            cache.clear()
+            cache["key"] = key
+        if what not in cache:
+            store, slot = self.save.store, self.save.slot
+            if what == "award":
+                cache[what] = (store.award_counts(slot, "MVP"), store.award_counts(slot, "우승", 10),
+                               store.award_years(slot, 30))
+            elif what == "span":
+                cache[what] = store.record_span(slot)
+            else:
+                cache[what] = store.career_leaders(slot, what, 5)
+        return cache[what]
+
+    def _record_rows(self, width: int) -> list[tuple]:
+        """기록 탭: 1군 통산 순위(타자·투수)와 역대 수상. 해가 바뀔 때 저장한 지난 시즌까지."""
+        dk, me = self.desk, self.player_team
+        rows: list[tuple] = [("buttons", 40, [(label, ("rec", k), dk["rec"] == k)
+                                              for k, label in (("bat", "통산 타자"), ("pit", "통산 투수"),
+                                                               ("award", "역대 수상"))])]
+        span = self._record_data("span")
+        if span is None:
+            msg = ("저장 슬롯 없이 하는 게임이라 기록이 없어요." if self.save is None else
+                   "기록은 시즌을 마치고 오프시즌이 끝나면 쌓여요. 첫 시즌에는 아직 없어요.")
+            return rows + self._text_rows(msg, width, DIM)
+        first, last = span
+        rows += self._text_rows(f"{first}~{last} ({last - first + 1}시즌) · 이번 시즌은 오프시즌 뒤에 더해져요",
+                                width, DIM, self.f_tiny)
+        if dk["rec"] == "award":
+            return rows + self._award_rows(width)
+        xs = [0, 18, 92, 170, 232]
+        leaders = self._record_data(dk["rec"])
+        for key, label, note in CAREER_ROWS[dk["rec"]]:
+            rows.append(("gap", 4))
+            rows.append(("head", 28, label, note))
+            lst = leaders[key]
+            if not lst:
+                rows += self._text_rows("    기준을 채운 선수가 아직 없어요", width, DIM, self.f_tiny)
+            for i, d in enumerate(lst, 1):
+                v = d["value"]
+                value = (f"{v:.3f}".lstrip("0") if key == "avg" else f"{v:.2f}" if key == "era"
+                         else f"{v:.1f}" if key == "war" else f"{v:,}")
+                active = d["status"] == "현역"
+                mine = active and me is not None and d["team"] == me.short
+                tail = f"{d['seasons']}시즌" + ("" if active else f" · {d['status']}")
+                color = MINE if mine else ACCENT if i == 1 else TEXT if active else DIM
+                rows.append(("cols", 24, [str(i), d["name"], d["team"] or "", value, tail], xs, color,
+                             MINE_BG if mine else None))
+        return rows
+
+    def _award_rows(self, width: int) -> list[tuple]:
+        mvps, champs, years = self._record_data("award")
+        me = self.player_team
+        rows: list[tuple] = [("gap", 4), ("head", 28, "우승 횟수", "")]
+        for i, d in enumerate(champs, 1):
+            mine = me is not None and d["team"] == me.short
+            rows.append(("cols", 24, [str(i), d["team"], f"{d['count']}번"], [0, 18, 110],
+                         MINE if mine else TEXT, MINE_BG if mine else None))
+        rows += [("gap", 4), ("head", 28, "MVP 최다", "")]
+        for i, d in enumerate(mvps, 1):
+            tail = "" if d["status"] == "현역" else d["status"]
+            rows.append(("cols", 24, [str(i), d["name"], d["team"] or "", f"{d['count']}번", tail],
+                         [0, 18, 92, 170, 232], TEXT if d["status"] == "현역" else DIM, None))
+        rows += [("gap", 4), ("head", 28, "해마다", f"최근 {len(years)}시즌")]
+        for y in years:
+            champ = y.get("우승", {}).get("team", "-")
+            mine = me is not None and champ == me.short
+            rows += self._text_rows(f"{y['year']}  우승 {champ}", width, MINE if mine else ACCENT)
+            for award in ("MVP", "신인왕"):
+                a = y.get(award)
+                if a:
+                    rows += self._text_rows(f"    {award} {a['name']} ({a['team']}) {a['detail']}", width, DIM,
+                                            self.f_tiny)
+        return rows
+
     def _draw_desk(self, s: pygame.Surface) -> None:
         season, dk = self.season, self.desk
         s.fill(BG)
@@ -3302,7 +3389,7 @@ class GameView:
         for k, (key, label) in enumerate(DESK_PAGES):
             tr = pygame.Rect(x0 + k * (bw + 4), area.y + 10, bw, 30)
             on = key == dk["page"]
-            can = free or key == "hub"
+            can = free or key in ("hub", "record")
             pygame.draw.rect(s, BTN if on else CARD, tr, border_radius=10)
             t = self.f_tiny.render(label, True, TEXT if on or can else FAINT)
             s.blit(t, t.get_rect(center=tr.center))
@@ -3311,7 +3398,7 @@ class GameView:
         y = area.y + 48
         page = dk["page"]
         rows = {"hub": self._hub_rows, "policy": self._policy_rows, "lineup": self._lineup_rows,
-                "pitch": self._pitch_rows}[page](x1 - x0)
+                "pitch": self._pitch_rows, "record": self._record_rows}[page](x1 - x0)
         self._draw_rows(s, pygame.Rect(area.x, y, area.width, area.bottom - 6 - y), rows, dk)
         if page == "hub":
             btns = [("watch", "경기 보기", BTN), ("sim", "결과만", BTN_ALT)]
@@ -3367,6 +3454,8 @@ class GameView:
             else:
                 label = {"week": "일주일", "star": "올스타 휴식까지", "end": "정규시즌 끝까지"}[a[1]]
                 self.busy = (f"desk:{a[1]}", f"{label} 진행하는 중...")
+        elif kind == "rec":
+            dk.update(rec=a[1], scroll=0)
         elif self.day_next is not None:
             return  # 경기일 가운데에는 바꾸지 않는다
         elif kind == "policy":

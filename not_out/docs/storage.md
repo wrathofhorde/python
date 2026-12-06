@@ -53,6 +53,8 @@
 - 경기 기록은 시즌이 경기를 마칠 때마다 박스스코어를 떠 둔다 (`box_of`, `Season.boxes`, `Series.boxes`). 박스스코어는 어떤 판단에도 쓰지 않는 기록이라 최근 10시즌(`BOX_SEASONS`)만 남기고, 저장할 때 그보다 오래된 시즌의 `box_batting`·`box_pitching`을 지운다. 경기 점수(`games`)와 시즌 성적·수상은 모두 남긴다. 2군 경기와 올스타전·타이브레이커는 경기별로 남기지 않는다 (2군은 시즌 성적만).
 - 크기: 10구단 144경기에 박스스코어까지 한 해 약 2MB이고, 박스스코어를 뺀 기록은 한 해 약 0.4MB다. 박스스코어를 최근 10시즌만 남기면 슬롯 세 개를 500년씩 진행해 약 618MB(슬롯 하나 약 206MB)이고, 가장 큰 것은 경기 점수(`games`, 약 180MB)다. 500년 동안 한 해 진행 시간(약 5초)은 늘지 않았다. 정규시즌 박스스코어의 안타 합이 1군 시즌 성적의 안타 합과 같은 것을 확인했다.
 
+GUI 정규시즌 허브의 "기록" 탭이 1군 통산 순위와 역대 수상을 이 표에서 읽는다 (`Store.career_leaders`, `award_counts`, `award_years`, `record_span`). `batting_career`·`pitching_career` 뷰는 모든 슬롯을 묶어 더해서 큰 저장에서는 느리다 (500년 슬롯 세 개에서 부문 하나에 약 1.4초). 화면은 뷰 대신 그 슬롯의 시즌 성적을 한 번에 더한다.
+
 ```sql
 -- 통산 홈런 순위
 SELECT p.name, c.seasons, c.hr, c.war FROM batting_career c JOIN players p USING (slot_id, pid)
