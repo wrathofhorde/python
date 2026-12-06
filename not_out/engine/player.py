@@ -116,6 +116,8 @@ class Batter(_Body):
     fatigue: int = field(default=0, repr=False)
     out_until: int = field(default=0, repr=False)  # 말소 후 다시 등록할 수 있는 날
     resting: bool = field(default=False, repr=False)  # 휴식 차원에서 2군에 내려가 있는지
+    injury: str = field(default="", repr=False)  # 다친 부위 (다치지 않았으면 빈 문자열, `engine/injury.py`)
+    hurt_until: int = field(default=0, repr=False)  # 다 나아서 다시 등록할 수 있는 경기일
 
     def __post_init__(self) -> None:
         # 유형이 없는 데이터(예전 저장 파일)는 지금 능력치로 정한다
@@ -189,6 +191,8 @@ class Pitcher(_Body):
     spot: bool = field(default=False, repr=False)  # 오늘 대체 선발로 나서는 불펜 투수
     out_until: int = field(default=0, repr=False)  # 말소 후 다시 등록할 수 있는 날
     resting: bool = field(default=False, repr=False)  # 휴식 차원에서 2군에 내려가 있는지
+    injury: str = field(default="", repr=False)  # 다친 부위 (다치지 않았으면 빈 문자열, `engine/injury.py`)
+    hurt_until: int = field(default=0, repr=False)  # 다 나아서 다시 등록할 수 있는 경기일
 
     def __post_init__(self) -> None:
         if self.contract < 0:

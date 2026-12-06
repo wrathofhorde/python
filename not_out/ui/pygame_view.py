@@ -3297,6 +3297,14 @@ class GameView:
                 date = date_label(season.dates[r.day - 1]) if 0 < r.day <= len(season.dates) else ""
                 rows.append(("cols", 22, [date, f"{r.away.short} {r.away_runs}:{r.home_runs} {r.home.short}", mark],
                              (0, 110, 300), color, None))
+        hurt = [x for x in me.org_batters + me.org_pitchers if x.injury]
+        if hurt:
+            rows.append(("gap", 6))
+            rows.append(("head", 28, "부상자 명단", f"{len(hurt)}명"))
+            for x in sorted(hurt, key=lambda x: x.hurt_until):
+                d = season.dates[x.hurt_until] if x.hurt_until < len(season.dates) else None
+                back = f"{d.month}월 {d.day}일부터" if d else "시즌 아웃"
+                rows.append(("cols", 22, [f"{x.name} {self._kind(x)}", x.injury, back], (0, 140, 240), DIM, None))
         rows.append(("gap", 6))
         rows.append(("head", 28, "순위", "1~5위 포스트시즌"))
         rows += self._standing_rows()

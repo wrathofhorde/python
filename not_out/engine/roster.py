@@ -1,9 +1,9 @@
 """1군·2군 이동을 판단하는 감독 AI.
 
 매일 경기 전에 팀마다 한 번 불린다. 판단 순서는
-1) 휴식을 마친 선수의 복귀  2) 시즌 체력이 떨어진 선수의 휴식 말소  3) 부진한 선수의 말소
-4) 센터라인(2루수·유격수·중견수) 수비 보강.
-말소된 선수는 REENTRY_DAYS일 동안 다시 등록할 수 없다 (KBO 규정).
+0) 다친 선수를 부상자 명단에 (하루 이동 한도와 상관없이)  1) 휴식·부상을 마친 선수의 복귀
+2) 시즌 체력이 떨어진 선수의 휴식 말소  3) 부진한 선수의 말소  4) 센터라인(2루수·유격수·중견수) 수비 보강.
+말소된 선수는 REENTRY_DAYS일 동안 다시 등록할 수 없다 (KBO 규정). 다친 선수는 다 나을 때까지.
 """
 
 from dataclasses import dataclass
@@ -48,7 +48,7 @@ DEFENSE_MARGIN = 3.0  # 2군 선수의 평가(수비 감점 포함, 능력치 �
 class Move:
     day: int  # 0부터 세는 일차
     team: Team
-    kind: str  # "휴식" / "부진" / "복귀" / "수비"
+    kind: str  # "부상" / "휴식" / "부진" / "복귀" / "수비"
     down: Batter | Pitcher
     up: Batter | Pitcher
     note: str = ""
@@ -66,7 +66,7 @@ def manage(team: Team, day: int, season: "Season") -> list[Move]:
     moves: list[Move] = []
 
     def full() -> bool:
-        return len(moves) >= MAX_MOVES_PER_DAY
+        return sum(m.kind != "부상" for m in moves) >= MAX_MOVES_PER_DAY
 
     def ready(x: Batter | Pitcher) -> bool:
         return not x.resting and day >= x.out_until and x.energy >= CALLUP_MIN_ENERGY
@@ -116,8 +116,8 @@ def manage(team: Team, day: int, season: "Season") -> list[Move]:
             team.swap_pitcher(down, up)
         else:
             team.swap_batter(down, up)
-        down.out_until = day + REENTRY_DAYS
-        down.resting = kind == "휴식"
+        down.out_until = max(day + REENTRY_DAYS, down.hurt_until if kind == "부상" else 0)
+        down.resting = kind in ("휴식", "부상")
         up.resting = False
         season.start_stint(up)
         moves.append(Move(day, team, kind, down, up, note, farm_note(up)))
@@ -128,11 +128,24 @@ def manage(team: Team, day: int, season: "Season") -> list[Move]:
         gap = (x.value - up.value) / n
         return min(MAX_PATIENCE, 1 + max(0.0, gap) / PATIENCE_STEP)
 
-    # 1) 휴식을 마친 선수 복귀: 같은 역할에서 기량이 가장 낮은 선수와 교대
+    # 0) 다친 선수는 부상자 명단에 올리고(2군으로 말소) 2군에서 대신 올린다. 준비된 선수가 없으면 다치지 않은 누구든
+    for x in [p for p in team.all_pitchers if p.injury] + [b for b in team.batters if b.injury]:
+        if isinstance(x, Pitcher):
+            up = pitcher_candidate(x.is_starter) or pitcher_candidate(not x.is_starter) or best(
+                [p for p in team.farm_pitchers if not p.injury])
+        else:
+            up = batter_candidate(x) or best([b for b in team.farm_batters if b.group == x.group and not b.injury]) \
+                or best([b for b in team.farm_batters if not b.injury])
+        if up is not None:
+            execute(x, up, "부상", x.injury)
+
+    # 1) 휴식·부상을 마친 선수 복귀: 같은 역할에서 기량이 가장 낮은 선수와 교대
     for x in list(team.farm_pitchers) + list(team.farm_batters):
         if full():
             break
-        if not (x.resting and day >= x.out_until and x.energy >= RETURN_AT):
+        if x.injury and day >= x.hurt_until and x.resting:
+            x.injury = ""  # 다 나았다 (체력이 차면 복귀를 노린다)
+        if x.injury or not (x.resting and day >= x.out_until and x.energy >= RETURN_AT):
             continue
         if isinstance(x, Pitcher):
             pool = team.rotation if x.is_starter else [p for p in team.bullpen if p.role != "CL"]

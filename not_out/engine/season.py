@@ -8,7 +8,8 @@ from dataclasses import dataclass, field
 from .fmt import ljust, rjust, width
 from . import roster
 from .allstar import AllStar, all_star_break, all_star_date
-from . import allstar, attendance
+from . import allstar, attendance, injury
+from .injury import Injury
 from .attendance import Gate
 from .farm import build_squad
 from .finance import format_ledgers
@@ -259,6 +260,8 @@ class Season:
         self.park_lines: dict[Team, list[int]] = {t: [0, 0, 0, 0, 0] for t in teams}  # 홈 구장별 [경기, 득점, 홈런, 2루타, 3루타]
         self.called_log: dict[int, list[Game]] = {}  # 경기일별 비로 멈춘 경기 (강우 콜드·노게임)
         self.crowd_rng = random.Random(None if seed is None else f"crowd-{seed}")  # 관중 (경기 결과와 따로)
+        self.injury_rng = random.Random(None if seed is None else f"injury-{seed}")  # 부상 (경기 난수와 따로)
+        self.injuries: list[Injury] = []  # 정규시즌 부상 (다친 순서)
         self.gates: dict[Team, Gate] = {t: Gate() for t in teams}  # 구단별 홈 관중
         self.crowd_of: dict[Game, int] = {}  # 경기별 관중 (서스펜디드 경기는 처음 시작한 날 관중)
         self.crowd_days: list[list[int]] = []  # 경기일별 관중 목록
@@ -432,6 +435,7 @@ class Season:
                 self.called_log.setdefault(self.day_idx, []).append(g)
                 self.events["강우 콜드"] += 1
             self._record(g)
+            self._injure(g)
             games.append(g)
         self.day_idx += 1
         if self.day_idx == len(self.days) and self.leftovers:
@@ -439,6 +443,16 @@ class Season:
         if self.day_idx == self.regular_days // 2:
             self.energy_mid = {x: x.energy for x in self.player_team}
         self.day_played = games
+
+    def _injure(self, g: Game) -> None:
+        """경기에 나간 선수의 부상. 다친 선수는 다음 날 감독이 부상자 명단에 올린다 (`engine/roster.py`)."""
+        for inj in injury.roll(g, self.day_idx, self.injury_rng):
+            x = inj.player
+            if x.injury:  # 더블헤더 두 경기에서 모두 다쳤다: 처음 부상만 친다
+                continue
+            x.injury, x.hurt_until = inj.part, inj.back
+            self.injuries.append(inj)
+            self.events["부상"] += 1
 
     def _count_crowd(self, g: Game, makeup: bool) -> None:
         """경기 전에 관중을 센다 (그때까지의 순위로). 비로 멈춘 경기도 관중은 들어왔다."""
@@ -1040,17 +1054,19 @@ class Season:
         return "\n".join(rows)
 
     def format_moves(self) -> str:
-        kinds = {k: sum(1 for m in self.moves if m.kind == k) for k in ("휴식", "부진", "복귀", "수비")}
+        kinds = {k: sum(1 for m in self.moves if m.kind == k) for k in ("부상", "휴식", "부진", "복귀", "수비")}
         w = max(width(t.name) for t in self.teams) + 2
         out = [
-            f"  1군·2군 이동 {len(self.moves)}건: 휴식 말소 {kinds['휴식']}, 부진 말소 {kinds['부진']}, 휴식 후 복귀 {kinds['복귀']}, 수비 보강 {kinds['수비']}",
-            "  " + ljust("팀", w) + "휴식  부진  복귀  수비  1군에 올라온 2군 선수",
+            f"  1군·2군 이동 {len(self.moves)}건: 부상 말소 {kinds['부상']}, 휴식 말소 {kinds['휴식']}, 부진 말소 {kinds['부진']},"
+            f" 휴식·부상 후 복귀 {kinds['복귀']}, 수비 보강 {kinds['수비']}",
+            "  " + ljust("팀", w) + "부상  휴식  부진  복귀  수비  1군에 올라온 2군 선수",
         ]
         for t in self.teams:
             mine = [m for m in self.moves if m.team is t]
             c = {k: sum(1 for m in mine if m.kind == k) for k in kinds}
             called = sum(1 for x in t.org_batters + t.org_pitchers if x in self.farm_origin and self._played(x))
-            out.append(f"  {ljust(t.name, w)}{c['휴식']:>4}  {c['부진']:>4}  {c['복귀']:>4}  {c['수비']:>4}  {called:>6}명")
+            out.append(f"  {ljust(t.name, w)}{c['부상']:>4}  {c['휴식']:>4}  {c['부진']:>4}  {c['복귀']:>4}  {c['수비']:>4}"
+                       f"  {called:>6}명")
 
         up_b = sorted((b for b in self.batting if b in self.farm_origin and self.batting[b].pa),
                       key=lambda b: -self.batting[b].pa)[:5]
@@ -1070,6 +1086,33 @@ class Season:
         if slumps:
             out.append("  [부진으로 말소된 선수 — 시즌 초반 8건]")
             out += [f"    {m.day + 1:>3}일차 {ljust(m.team.short, 10)}{m.text()}" for m in slumps]
+        return "\n".join(out)
+
+    def format_injuries(self) -> str:
+        inj = self.injuries
+        if not inj:
+            return "  부상 없음"
+        last = len(self.days)
+
+        def lost(i: Injury) -> int:  # 정규시즌 안에서 빠진 경기일 수
+            return max(0, min(i.back, last) - i.day - 1)
+
+        def kind(i: Injury) -> str:
+            x = i.player
+            return "타자" if isinstance(x, Batter) else "선발" if x.is_starter else "불펜"
+
+        by = Counter(kind(i) for i in inj)
+        out = [f"  {len(inj)}건 (타자 {by['타자']}, 선발 {by['선발']}, 불펜 {by['불펜']}), 평균 예상 결장 "
+               f"{sum(i.days for i in inj) / len(inj):.0f}일, 시즌 아웃 {sum(i.days >= 120 for i in inj)}건"]
+        parts = Counter(i.part for i in inj)
+        out.append("  부위: " + ", ".join(f"{p} {n}" for p, n in parts.most_common()))
+        w = max(width(t.name) for t in self.teams) + 2
+        out.append("  " + ljust("팀", w) + "부상  빠진 경기일(선수 합)  가장 긴 부상")
+        for t in self.teams:
+            mine = [i for i in inj if i.team is t]
+            worst = max(mine, key=lambda i: i.days, default=None)
+            note = f"{worst.player.name} {worst.part} {worst.days}일" if worst else ""
+            out.append(f"  {ljust(t.name, w)}{len(mine):>4}  {sum(lost(i) for i in mine):>18}  {note}")
         return "\n".join(out)
 
     def format_farm(self) -> str:
@@ -1331,6 +1374,9 @@ class Season:
             "",
             "■ 1군·2군 이동",
             self.format_moves(),
+            "",
+            "■ 부상 (정규시즌)",
+            self.format_injuries(),
             "",
             "■ 2군 리그",
             self.format_farm(),

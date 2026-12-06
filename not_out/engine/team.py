@@ -188,9 +188,11 @@ class Team:
         self.location, self.traveled_today = None, False
         for b in self.org_batters:
             b.energy, b.fatigue, b.out_until, b.resting = 100.0, 0, 0, False
+            b.injury, b.hurt_until = "", 0
         for p in self.org_pitchers:
             p.role = roles[p]
             p.energy, p.tired, p.skip_days, p.spot, p.out_until, p.resting = 100.0, 0.0, 0, False, 0, False
+            p.injury, p.hurt_until = "", 0
         self.reorder_batters()
         self.lineup = list(self.starters)
         self.bench_today = list(self.bench)
