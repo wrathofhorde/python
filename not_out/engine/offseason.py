@@ -16,6 +16,7 @@ from .club import (FA_LEVELS, FUNDS_FLOOR, SALARY_CAP, ClubView, FaLook, FaMove,
                    finish_building, force_cuts, free_agent, open_market, pick_offer, start_expansion, update_fans)
 from .finance import TICKETS, Ledger, ledgers, signed
 from .fmt import ljust
+from .game import POSITION_NAMES
 from .salary import MIN_SALARY, money
 from .front_office import AUTO, Candidate, DraftTurn, FrontOffice
 from .newplayer import COLLEGE_AGE, amateur_line, rookie_batter, rookie_pitcher
@@ -77,6 +78,19 @@ NEED_BONUS = 3.0  # 자동 지명: 부족한 자리 선수의 평가에 더하�
 
 # 1군 타자 구성 (주전 9명 + 벤치)
 FIRST_TEAM_BATTERS = {"C": 2, "IF": 7, "OF": 5}
+
+# ---- 보직·포지션 변경 (드래프트 전, 감독 판단) ----
+# 타자: 자기 포지션에서 주전에 밀린 선수가 옮길 수 있는 자리의 주전보다 낫게 보이면 옮긴다
+POSITION_MOVES = {"C": ("1B",), "SS": ("2B", "3B"), "2B": ("3B", "1B"), "3B": ("1B",), "CF": ("LF", "RF"),
+                  "LF": ("RF",), "RF": ("LF",)}
+MOVE_MARGIN = 6  # 감독이 보는 기량(능력치 합계)이 그 자리 주전보다 이만큼 이상 높아야 옮긴다
+MOVE_DRIFT = 2  # 옮긴 뒤에도 두 자리 인원이 기본(ROSTER_SHAPE)에서 이만큼 안
+MAX_POSITION_MOVES = 2  # 구단마다 한 해에 옮기는 타자 수
+# 투수: 체력이 되는 불펜이 5선발보다 낫게 보이면 선발로, 로테이션 밖 선발이 불펜 4번째보다 낫게 보이면 불펜으로
+ROLE_STAMINA = 50  # 선발로 돌릴 불펜 투수의 체력 하한
+ROLE_AGE = 32  # 선발로 돌릴 불펜 투수의 나이 상한
+ROLE_MARGIN = 4  # 감독이 보는 기량(구위+제구)이 이만큼 이상 높아야 바꾼다
+ROLE_SETUP = 4  # 로테이션 밖 선발과 비교하는 불펜 순위
 ROTATION_SIZE, BULLPEN_SIZE = 5, 9
 
 
@@ -131,6 +145,7 @@ class OffseasonReport:
     fa_moves: list[FaMove] = field(default_factory=list)  # FA 시장 결과 (몸값 순)
     renewed: int = 0  # 1군이 아니어서 시장에 나가지 않고 원소속 구단과 다시 계약한 FA 자격 선수
     trades: list = field(default_factory=list)  # 트레이드 (`engine/trade.py`의 Trade, 성사된 순서)
+    moved: list[tuple[Team, str]] = field(default_factory=list)  # 보직·포지션 변경 (감독 판단, 드래프트 전)
 
     def traded_in(self, team: Team) -> set:
         """이번 오프시즌 트레이드로 이 구단에 온 선수."""
@@ -279,6 +294,57 @@ def rebuild_roster(team: Team) -> None:
     team.rotation, team.bullpen = sp[:ROTATION_SIZE], pen
     team.rotation_order = list(team.rotation)
     team.farm_pitchers = [p for p in pitchers if p not in team.rotation and p not in pen]
+
+
+def _count(team: Team, key: tuple[str, str]) -> int:
+    return sum(_vacancy_key(x) == key for x in team.org_batters + team.org_pitchers)
+
+
+def _room(team: Team, src: tuple[str, str], dst: tuple[str, str]) -> bool:
+    """한 명을 src에서 dst로 옮겨도 두 자리 인원이 기본 ± MOVE_DRIFT 안인지."""
+    return (_count(team, src) - 1 >= ROSTER_SHAPE[src] - MOVE_DRIFT
+            and _count(team, dst) + 1 <= ROSTER_SHAPE[dst] + MOVE_DRIFT)
+
+
+def change_positions(team: Team) -> list[str]:
+    """감독이 보직과 포지션을 바꾼다. 바꾼 내용을 문장으로 돌려준다. 난수는 쓰지 않는다."""
+    out: list[str] = []
+    for _ in range(MAX_POSITION_MOVES):
+        best_at = {pos: max((team.judged_value(b, pos) for b in team.org_batters if b.position == pos), default=0.0)
+                   for kind, pos in ROSTER_SHAPE if kind == "B"}
+        moves = []
+        for b in team.org_batters:
+            if b.position not in POSITION_MOVES or team.judged_value(b, b.position) >= best_at[b.position]:
+                continue  # 자기 자리의 주전감이면 그대로
+            for to in POSITION_MOVES[b.position]:
+                if b.throws == "L" and to in ("2B", "3B", "SS", "C"):
+                    continue
+                gain = team.judged_value(b, to) - best_at[to]
+                if gain >= MOVE_MARGIN and _room(team, ("B", b.position), ("B", to)):
+                    moves.append((gain, b.pid, b, to))
+        if not moves:
+            break
+        _, _, b, to = max(moves, key=lambda m: (m[0], -m[1]))
+        out.append(f"포지션 변경 {b.name} {POSITION_NAMES[b.position]}→{POSITION_NAMES[to]}")
+        b.position = to
+    sp = sorted((p for p in team.org_pitchers if p.is_starter), key=lambda p: (-team.judged_pitcher(p), p.pid))
+    rp = sorted((p for p in team.org_pitchers if not p.is_starter), key=lambda p: (-team.judged_pitcher(p), p.pid))
+    if len(sp) >= ROTATION_SIZE:
+        fifth = team.judged_pitcher(sp[ROTATION_SIZE - 1])
+        up = next((p for p in rp if p.stamina >= ROLE_STAMINA and p.age <= ROLE_AGE
+                   and team.judged_pitcher(p) >= fifth + ROLE_MARGIN), None)
+        if up is not None and _room(team, ("P", "RP"), ("P", "SP")):
+            out.append(f"보직 변경 {up.name} 불펜→선발")
+            up.role = "SP"
+            rp.remove(up)
+            sp = sorted(sp + [up], key=lambda p: (-team.judged_pitcher(p), p.pid))
+    if len(rp) >= ROLE_SETUP:
+        setup = team.judged_pitcher(rp[ROLE_SETUP - 1])
+        down = next((p for p in sp[ROTATION_SIZE:] if team.judged_pitcher(p) >= setup + ROLE_MARGIN), None)
+        if down is not None and _room(team, ("P", "SP"), ("P", "RP")):
+            out.append(f"보직 변경 {down.name} 선발→불펜")
+            down.role = "RP"
+    return out
 
 
 def _vacancy_key(x: Batter | Pitcher) -> tuple[str, str]:
@@ -678,6 +744,10 @@ def finish_offseason(state: OffseasonState) -> OffseasonReport:
     manager_pool, scout_pool = state.manager_pool, state.scout_pool
     report.manager_changes = manage_managers(order, manager_pool, rng, used, year, offices)
     report.scout_changes = manage_scouts(teams, order, scout_pool, rng, used, year, offices)
+    for team in order:
+        for text in change_positions(team):
+            report.news.append((team, text))
+            report.moved.append((team, text))
     run_draft(order, vacancies, rng, used, year, report, offices)
     for team in teams:
         trim_log(team, year)
