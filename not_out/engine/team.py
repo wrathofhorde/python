@@ -35,6 +35,9 @@ TRAVEL_DRAIN = 1.3  # 이동일에 출장한 타자의 시즌 체력 소모 배�
 # 타격이 충분히 좋으면 수비력을 따지지 않고 기용한다. 얼마나 깎고 어디서부터 봐주는지는 감독 성향에 달렸다
 KEY_POSITIONS = ("2B", "SS", "CF")
 KEY_FIELDING = 50  # 기준 수비력
+# 센터라인 밖 자리도 수비력을 본다: (기준 수비력, 센터라인에 견준 비중). 기준은 그 자리 선수의 보통 수비력
+# (`engine/newplayer.py`의 FIELDING_BASE), 비중은 그 자리로 가는 타구와 수비 부담으로 정했다
+SIDE_FIELDING = {"C": (52, 0.7), "3B": (51, 0.6), "RF": (50, 0.5), "LF": (47, 0.4), "1B": (47, 0.3)}
 
 # ---- 타순: 감독이 주전 9명을 고른 뒤 타격으로 줄을 세운다 (수비 위치는 선수를 따라간다) ----
 # 4번 장타(파워 2 + 컨택) → 3번 기량 → 1번 출루와 발(컨택 + 선구안 + 주력 × LEADOFF_SPEED) → 2번 기량 → 5번 장타 → 나머지 기량 순
@@ -368,18 +371,23 @@ class Team:
         return b.value / 3 >= self.style.bat_exempt
 
     def lineup_value(self, b: Batter, pos: str) -> float:
-        """pos 자리의 주전을 고를 때 감독이 보는 기량 (능력치 합계 단위)."""
-        if pos not in KEY_POSITIONS:
+        """pos 자리의 주전을 고를 때 감독이 보는 기량 (능력치 합계 단위).
+        센터라인은 수비력 기준 50·비중 1, 그 밖의 자리는 SIDE_FIELDING의 기준·비중으로 깎고 더한다. 지명타자는 타격만."""
+        if pos in KEY_POSITIONS:
+            base, weight = KEY_FIELDING, 1.0
+        elif pos in SIDE_FIELDING:
+            base, weight = SIDE_FIELDING[pos]
+        else:
             return b.value
         st = self.style
-        v = b.value + 3 * st.plus_weight * max(0, b.fielding - KEY_FIELDING)
+        v = b.value + 3 * weight * st.plus_weight * max(0, b.fielding - base)
         if not self.key_exempt(b):
-            v -= 3 * st.short_weight * max(0, KEY_FIELDING - b.fielding)
+            v -= 3 * weight * st.short_weight * max(0, base - b.fielding)
         return v
 
     def reorder_batters(self) -> None:
         """자리마다 그 포지션이 주 포지션인 선수 중 기량이 가장 좋은 선수를 주전으로 세운다.
-        2루수·유격수·중견수 자리는 수비력이 기준에 못 미치는 만큼 기량을 낮춰 본다 (lineup_value).
+        수비력이 기준에 못 미치는 만큼 기량을 낮춰 본다 (lineup_value: 센터라인은 크게, 그 밖의 자리는 비중만큼).
 
         맞는 선수가 없는 자리와 지명타자 자리는 같은 포지션 그룹의 남은 선수 중 가장 좋은 선수가 맡는다.
         """
