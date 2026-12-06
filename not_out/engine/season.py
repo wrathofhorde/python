@@ -256,7 +256,7 @@ class Season:
         self.leftovers: list[tuple[Team, Team]] = []  # 비로 취소돼 잔여 경기로 넘긴 경기
         self.rain_log: dict[int, list[tuple[Team, Team]]] = {}  # 경기일(0부터)별 취소된 경기
         self.makeups: dict[int, list[tuple[Team, Team]]] = {}  # 경기일별 더블헤더 1차전으로 붙인 경기
-        self.park_lines: dict[Team, list[int]] = {t: [0, 0, 0] for t in teams}  # 홈 구장별 [경기, 득점, 홈런]
+        self.park_lines: dict[Team, list[int]] = {t: [0, 0, 0, 0, 0] for t in teams}  # 홈 구장별 [경기, 득점, 홈런, 2루타, 3루타]
         self.called_log: dict[int, list[Game]] = {}  # 경기일별 비로 멈춘 경기 (강우 콜드·노게임)
         self.crowd_rng = random.Random(None if seed is None else f"crowd-{seed}")  # 관중 (경기 결과와 따로)
         self.gates: dict[Team, Gate] = {t: Gate() for t in teams}  # 구단별 홈 관중
@@ -635,10 +635,12 @@ class Season:
             self.depth_lines[k].add(line)
         for used in g.pitchers_used:
             self.start_lines[used[0]].add(g.pitching_lines[used[0]])
-        park = self.park_lines.setdefault(g.home, [0, 0, 0])
+        park = self.park_lines.setdefault(g.home, [0, 0, 0, 0, 0])
         park[0] += 1
         park[1] += a + h
         park[2] += sum(line.hr for line in g.pitching_lines.values())
+        park[3] += sum(line.d2 for line in g.batting_lines.values())
+        park[4] += sum(line.d3 for line in g.batting_lines.values())
         self.errors[g.away] += g.stats[0].errors
         self.errors[g.home] += g.stats[1].errors
         for pos, n in g.errors_by_pos.items():
@@ -1189,17 +1191,19 @@ class Season:
         return "\n".join(out)
 
     def format_parks(self) -> str:
-        """구장별 경기당 득점·홈런. 팩터는 담장 거리·높이로 정한 홈런 배율 (리그 평균 1.00)."""
+        """구장별 경기당 득점·홈런·2루타·3루타. 팩터는 담장 거리·높이·좌중간 깊이로 정한 홈런 배율 (리그 평균 1.00)."""
         w = max(width(t.park.name) for t in self.teams) + 2
-        rows = [ljust("구장", w) + "      팀      팩터  경기  경기당 득점  홈런"]
+        rows = [ljust("구장", w) + "      팀      팩터  경기  경기당 득점  홈런  2루타  3루타"]
         for t in sorted(self.teams, key=lambda t: -t.park.hr_factor):
-            g, r, hr = self.park_lines.get(t, [0, 0, 0])
+            g, r, hr, d2, d3 = (self.park_lines.get(t, []) + [0] * 5)[:5]
             gg = max(1, g)
             roof = "돔" if t.park.dome else "  "
             rows.append(f"{ljust(t.park.name, w)}{roof} {ljust(t.short, 8)} {t.park.hr_factor:>5.2f} {g:>5}"
-                        f"  {r / gg:>10.2f} {hr / gg:>5.2f}")
+                        f"  {r / gg:>10.2f} {hr / gg:>5.2f} {d2 / gg:>6.2f} {d3 / gg:>6.2f}")
         rows.append("  담장 (좌·중·우 m, 높이 m): " + ", ".join(
             f"{t.short} {t.park.left:g}·{t.park.center:g}·{t.park.right:g}/{t.park.wall:g}" for t in self.teams))
+        rows.append("  좌중간·우중간 (m) / 파울 지역 (배): " + ", ".join(
+            f"{t.short} {t.park.alley_distance:.0f}/{t.park.foul:g}" for t in self.teams))
         return "\n".join(rows)
 
     def crowd_total(self) -> tuple[int, int]:

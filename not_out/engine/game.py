@@ -9,7 +9,7 @@ import random
 from collections import Counter
 from dataclasses import dataclass, field, replace
 
-from .ballpark import Ballpark
+from .ballpark import FOUL_FLY_SHARE, Ballpark
 from .at_bat import Outcome, familiarity, pitch_style, pitches_thrown, platoon_edge, resolve_at_bat
 from .fmt import ljust, width
 from .play import OUTFIELD, Move, Play
@@ -46,6 +46,7 @@ OUT_OF_POSITION = 8  # 주 포지션이 아닌 자리를 볼 때 깎이는 수�
 # 타구가 가는 수비 위치 비중
 GROUND_CHANCES = {"SS": 1.3, "3B": 1.2, "2B": 1.1, "1B": 0.3, "C": 0.25, "LF": 0.05, "CF": 0.05, "RF": 0.05}
 FLY_CHANCES = {"LF": 1.0, "CF": 1.2, "RF": 1.0, "SS": 0.3, "2B": 0.3, "3B": 0.2, "1B": 0.1, "C": 0.15}
+FOUL_FLY_SPOTS = ("C", "1B", "3B", "LF", "RF")  # 파울 플라이를 잡는 자리 (중계 문장)
 
 # ---- 감독의 운영 ----
 # 운영 능력이 낮은 감독은 판단에 오차가 섞인다 (Team.sloppiness가 1일 때의 표준편차)
@@ -1645,6 +1646,8 @@ class Game:
 
         if outcome == Outcome.FLY_OUT:
             play.label = f"{POSITION_NAMES.get(play.pos, "야수")} 플라이 아웃"
+            if play.pos in FOUL_FLY_SPOTS and self.view_rng.random() < FOUL_FLY_SHARE * self.park.foul:
+                play.label = f"{POSITION_NAMES[play.pos]} 파울 플라이 아웃"  # 연출용 난수: 경기 결과는 그대로
             comment = play.label + "."
             self.outs += 1
             if self._hit_run and self.outs < 3 and self.bases[0] and rng.random() < HIT_RUN_DOUBLED:

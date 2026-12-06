@@ -158,7 +158,25 @@ def city_park(city: City) -> Ballpark:
     center = corner + rng.choice([20, 21, 22, 23, 24])
     wall = round(rng.uniform(2.4, 6.0), 1)
     kind = "돔" if city.dome else rng.choice(["야구장", "볼파크", "필드", "시민 구장"])
-    return Ballpark(f"{city.name} {kind}", city.dome, corner + tilt, center, corner - tilt, wall)
+    shape = random.Random(f"park-shape-{city.name}")  # 외야 모양·파울 지역은 따로 (예전 구장 값 그대로)
+    alley = round(shape.uniform(-3, 3))
+    foul = round(shape.uniform(0.8, 1.3), 1)
+    return Ballpark(f"{city.name} {kind}", city.dome, corner + tilt, center, corner - tilt, wall, alley=alley, foul=foul)
+
+
+def refresh_parks(teams: list[dict]) -> None:
+    """예전 저장 파일의 구장(좌중간 깊이·파울 지역이 없는 것)에 도시의 값을 채우고 리그 평균을 다시 잰다."""
+    parks = [t["park"] for t in teams if t.get("park")]
+    if not parks or all("foul" in p for p in parks):
+        return
+    for t in teams:
+        p = t.get("park")
+        if p and "foul" not in p and t.get("city") in CITY:
+            shape = city_park(CITY[t["city"]])
+            p["alley"], p["foul"] = shape.alley, shape.foul
+    norm = league_norm([Ballpark(**{**p, "norm": None}) for p in parks])
+    for p in parks:
+        p["norm"] = list(norm)
 
 
 def capacity_for(city: City, rng: random.Random) -> int:

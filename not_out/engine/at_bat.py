@@ -164,14 +164,23 @@ def outcome_weights(
         Outcome.HOME_RUN: BASE_RATES[Outcome.HOME_RUN] * _mod(power - stuff - style["hr"]),
     }
     if park is not None:  # 담장을 넘지 못한 타구는 뜬공 아웃·2루타가 된다 (나머지가 아웃으로 채워진다)
-        hr, d2, d3 = park.factors(b.side_against(p.throws))
+        hr, d2, d3, foul = park.factors(b.side_against(p.throws))
         w[Outcome.HOME_RUN] *= hr
         w[Outcome.DOUBLE] *= d2
         w[Outcome.TRIPLE] *= d3
+    else:
+        foul = 1.0
     rest = max(0.0, 1.0 - sum(w.values()))
     ground = GROUND_OUT_SHARE + style["gb"]
     w[Outcome.GROUND_OUT] = rest * ground
     w[Outcome.FLY_OUT] = rest * (1 - ground)
+    if foul != 1.0:  # 파울 지역이 넓으면 파울 플라이로 잡혀 타석이 끝난다: 아웃이 아닌 결과가 줄고 뜬공 아웃이 는다
+        moved = 0.0
+        for k in w:
+            if k not in (Outcome.GROUND_OUT, Outcome.FLY_OUT):
+                moved += w[k] * (1 - foul)
+                w[k] *= foul
+        w[Outcome.FLY_OUT] = max(0.0, w[Outcome.FLY_OUT] + moved)
     return w
 
 

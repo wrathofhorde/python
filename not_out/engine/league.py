@@ -20,7 +20,7 @@ from .season import FIRST_SEASON, Season
 from .stats import BattingLine, PitchingLine
 from .team import Manager, Scout, Team
 from .trade import trade_window
-from .world import Setup, build_league, format_setup
+from .world import Setup, build_league, format_setup, refresh_parks
 
 SAVE_VERSION = 2  # 2: 선수 번호(pid)
 
@@ -43,6 +43,7 @@ class League:
         self.managers = managers or []  # 구단에 속하지 않은 감독 풀
         # 새 게임에서 플레이어가 맡은 구단 {"team": 약칭, "difficulty": 난이도, "city": 도시}. 기본 리그는 None
         self.player = player
+        refresh_parks(teams)  # 예전 저장 파일의 구장에 외야 모양·파울 지역을 채운다
         if player:  # 난이도를 구단에 적기 전에 만든 저장이면 여기서 적는다 (난이도별 도움 규칙)
             for t in teams:
                 if t.get("short") == player.get("team"):
