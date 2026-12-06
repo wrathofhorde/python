@@ -190,7 +190,7 @@ class TradeDesk:
         else:
             same = [z for z in team.org_batters + team.org_pitchers
                     if _vacancy_key(z) == key and z is not out and z not in self.signed and z not in self.moved
-                    and z.pro_years > PROTECTED_YEARS]
+                    and z.pro_years > PROTECTED_YEARS and not z.foreign]
             if not same:
                 return payroll, None, f"{team.short}에 자리를 비울 선수가 없어요"
             drop = min(same, key=future_value)
@@ -209,6 +209,8 @@ class TradeDesk:
         if x not in a.org_batters + a.org_pitchers or y not in b.org_batters + b.org_pitchers:
             return "이미 다른 곳으로 간 선수예요"
         for z in (x, y):
+            if z.foreign:
+                return f"{z.name}은(는) 외국인 선수라 트레이드할 수 없어요"
             if z in self.signed:
                 return f"{z.name}은(는) 이번에 FA로 계약해서 트레이드할 수 없어요"
             if z in self.moved:
@@ -276,7 +278,8 @@ class TradeDesk:
         """컴퓨터 구단이 거래를 찾을 때 보는 선수: 지금 기량 상위 n명과 앞으로의 기량(지금 기량 + 어린 선수의 여지
         − 나이) 상위 n명. 베테랑과 유망주가 함께 들어간다."""
         from .offseason import future_value
-        xs = [z for z in team.org_batters + team.org_pitchers if z not in self.signed and z not in self.moved]
+        xs = [z for z in team.org_batters + team.org_pitchers
+              if z not in self.signed and z not in self.moved and not z.foreign]
         now = sorted(xs, key=lambda z: -z.overall)[:n]
         later = sorted(xs, key=lambda z: -future_value(z))[:n]
         return now + [z for z in later if z not in now]

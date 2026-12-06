@@ -1,7 +1,7 @@
 """오프시즌: 시즌이 끝난 뒤 선수단을 한 해 뒤로 넘긴다.
 
-순서는 1) 성장·노쇠  2) 나이·연차 +1, 계약 연수 −1  3) 은퇴·방출  4) 스토브리그(구단별 돈 결정)
-5) FA 시장  6) 감독·스카우트  7) 신인 드래프트  8) 1군·2군 재편.
+순서는 1) 성장·노쇠  2) 나이·연차 +1, 계약 연수 −1  3) 외국인 재계약, 은퇴·방출  4) 스토브리그(구단별 돈 결정)
+5) FA 시장  6) 트레이드  7) 감독·스카우트  8) 외국인 영입  9) 보직·포지션 변경  10) 신인 드래프트  11) 1군·2군 재편.
 팀 구성(포지션·역할별 인원)은 그대로 유지한다: 팀은 나간 선수와 같은 포지션·역할의 신인만 지명하고,
 FA는 같은 자리의 빈자리를 채우거나 같은 자리의 가장 약한 선수를 내보내고 들어온다.
 """
@@ -17,9 +17,10 @@ from .club import (FA_LEVELS, FUNDS_FLOOR, SALARY_CAP, ClubView, FaLook, FaMove,
 from .finance import TICKETS, Ledger, ledgers, signed
 from .fmt import ljust
 from .game import POSITION_NAMES
-from .salary import MIN_SALARY, money
+from .salary import FOREIGN_NEW_PAY, MIN_SALARY, money, salary
 from .front_office import AUTO, Candidate, DraftTurn, FrontOffice
-from .newplayer import COLLEGE_AGE, amateur_line, rookie_batter, rookie_pitcher
+from .newplayer import (COLLEGE_AGE, FOREIGN_POSITIONS, amateur_line, foreign_batter, foreign_name, foreign_pitcher,
+                        rookie_batter, rookie_pitcher)
 from .player import FA_YEARS, Batter, Pitcher, contract_years
 from .managers import ManagerChange, develop_factor, log_season, manage_managers
 from .scouting import ScoutChange, log_departure, log_pick, manage_scouts, trim_log
@@ -91,6 +92,13 @@ ROLE_STAMINA = 50  # 선발로 돌릴 불펜 투수의 체력 하한
 ROLE_AGE = 32  # 선발로 돌릴 불펜 투수의 나이 상한
 ROLE_MARGIN = 4  # 감독이 보는 기량(구위+제구)이 이만큼 이상 높아야 바꾼다
 ROLE_SETUP = 4  # 로테이션 밖 선발과 비교하는 불펜 순위
+
+# ---- 외국인 선수: 구단마다 선발 2명·타자 1명, 1년 계약 ----
+FOREIGN_SLOTS = {"P": 2, "B": 1}
+FOREIGN_KEEP = 3.0  # 감독이 보는 지금 기량(평균 능력치)이 리그 1군 평균보다 이만큼 높아야 재계약한다
+FOREIGN_MAX_AGE = 35  # 이 나이가 되면 재계약하지 않는다
+FOREIGN_POOL = 3  # 빈자리 하나에 시장에 나오는 후보 수
+FOREIGN_SCOUT_NOISE = 3.0  # 실력 50인 스카우트가 외국인 후보의 지금 기량을 볼 때의 오차 (해외 리그라 신인보다 조금 크다)
 ROTATION_SIZE, BULLPEN_SIZE = 5, 9
 
 
@@ -146,6 +154,8 @@ class OffseasonReport:
     renewed: int = 0  # 1군이 아니어서 시장에 나가지 않고 원소속 구단과 다시 계약한 FA 자격 선수
     trades: list = field(default_factory=list)  # 트레이드 (`engine/trade.py`의 Trade, 성사된 순서)
     moved: list[tuple[Team, str]] = field(default_factory=list)  # 보직·포지션 변경 (감독 판단, 드래프트 전)
+    foreign_out: list[tuple[Team, Batter | Pitcher]] = field(default_factory=list)  # 재계약하지 않은 외국인 선수
+    foreign_in: list[tuple[Team, Batter | Pitcher, float]] = field(default_factory=list)  # 새 외국인 선수, 스카우트가 본 기량
 
     def traded_in(self, team: Team) -> set:
         """이번 오프시즌 트레이드로 이 구단에 온 선수."""
@@ -171,6 +181,10 @@ class OffseasonReport:
         out.append("  [크게 하락] " + ", ".join(f"{c.player.name}({c.team.short} {c.player.age}세 {c.before:.0f}→{c.after:.0f})" for c in down))
         for t, x, pay in self.money_cuts:
             out.append(f"  [연봉 정리] {who(t, x)} 예상 연봉 {money(pay)}")
+        if self.foreign_in:
+            out.append(f"  [외국인 선수] 재계약하지 않음 {len(self.foreign_out)}명, 새로 영입 {len(self.foreign_in)}명")
+            for t, x, seen in self.foreign_in:
+                out.append(f"    {who(t, x)} 스카우트가 본 기량 {seen:.0f}")
         if self.fa_moves:
             moved = [m for m in self.fa_moves if m.moved]
             gone = [m for m in self.fa_moves if m.team is None]
@@ -347,6 +361,72 @@ def change_positions(team: Team) -> list[str]:
     return out
 
 
+def foreign_kind(x: Batter | Pitcher) -> str:
+    return "B" if isinstance(x, Batter) else "P"
+
+
+def keep_foreign(team: Team, x: Batter | Pitcher, level: float) -> bool:
+    """감독이 외국인 선수와 재계약할지 (난수 없이): 나이가 많지 않고, 감독이 보는 지금 기량이 리그 1군 평균보다
+    FOREIGN_KEEP 이상 높으면. 잔고가 0 아래(빚)면 새 선수 연봉 상한(4억)보다 비싼 재계약은 하지 않는다."""
+    seen = x.overall + team.misjudge(x) / (3 if isinstance(x, Batter) else 2)
+    if team.funds < 0 and salary(x, level) > FOREIGN_NEW_PAY:
+        return False
+    return x.age < FOREIGN_MAX_AGE and seen >= level + FOREIGN_KEEP
+
+
+def foreign_openings(team: Team) -> list[str]:
+    """채워야 할 외국인 자리 ("P" 선발 / "B" 타자)."""
+    have = [foreign_kind(x) for x in team.org_batters + team.org_pitchers if x.foreign]
+    return [k for k, n in FOREIGN_SLOTS.items() for _ in range(n - have.count(k))]
+
+
+def sign_foreigners(order: list[Team], openings: dict[Team, list[str]], rng: random.Random, used: set[str],
+                    level: float, report: OffseasonReport) -> None:
+    """외국인 시장: 빈자리마다 후보 FOREIGN_POOL명이 나오고, 지명 순서대로 한 명씩 데려온다.
+    선발은 스카우트가 본 기량이 가장 높은 후보, 타자는 그 포지션 주전보다 가장 많이 나아 보이는 후보.
+    새 선수는 2군에 넣고 1군은 재편 때 다시 뽑는다."""
+    need = [k for t in order for k in openings[t]]
+    if not need:
+        return
+    spots, weights = list(FOREIGN_POSITIONS), list(FOREIGN_POSITIONS.values())
+    pool: list[dict] = []
+    for k in need:  # 후보 이름은 임시로 붙이고, 데려온 선수에게만 리그에 없는 이름을 다시 붙인다
+        for _ in range(FOREIGN_POOL):
+            pool.append(foreign_pitcher(rng, set(), level) if k == "P"
+                        else foreign_batter(rng, rng.choices(spots, weights=weights, k=1)[0], set(), level))
+    views = {t: [rng.gauss(0, FOREIGN_SCOUT_NOISE * scout_error(t.scout, ("P" if "stuff" in d else "B", "")))
+                 for d in pool] for t in order}
+
+    def seen(t: Team, i: int) -> float:
+        d = pool[i]
+        true = (d["stuff"] + d["control"]) / 2 if "stuff" in d else (d["contact"] + d["power"] + d["eye"]) / 3
+        return true + views[t][i]
+
+    left = list(range(len(pool)))
+    while any(openings[t] for t in order):
+        for team in order:
+            if not openings[team]:
+                continue
+            kind = openings[team][0]
+            fits = [i for i in left if ("stuff" in pool[i]) == (kind == "P")]
+            if kind == "P":
+                i = max(fits, key=lambda i: seen(team, i))
+            else:
+                def gain(i: int) -> float:
+                    pos = pool[i]["position"]
+                    best = max((team.judged_value(b, pos) for b in team.org_batters if b.position == pos), default=0.0)
+                    return 3 * seen(team, i) - best
+                i = max(fits, key=gain)
+            left.remove(i)
+            openings[team].pop(0)
+            data = dict(pool[i], name=foreign_name(rng, used))
+            x: Batter | Pitcher = Pitcher(**data) if kind == "P" else Batter(**data)
+            (team.farm_pitchers if kind == "P" else team.farm_batters).append(x)
+            report.foreign_in.append((team, x, seen(team, i)))
+            what = f"{x.hand_label} 선발" if isinstance(x, Pitcher) else POSITION_NAMES.get(x.position, "지명타자")
+            report.news.append((team, f"외국인 영입 {x.name} ({what}, {x.age}세, 연봉 {money(salary(x, level))})"))
+
+
 def _vacancy_key(x: Batter | Pitcher) -> tuple[str, str]:
     return ("B", x.position) if isinstance(x, Batter) else ("P", "SP" if x.is_starter else "RP")
 
@@ -481,11 +561,14 @@ def _settle(team: Team, season: "Season", book: Ledger, report: OffseasonReport)
 
 
 def _stove_league(team: Team, season: "Season", book: Ledger, players: list[Batter | Pitcher], vacancies: int,
-                  office: FrontOffice, report: OffseasonReport,
-                  leaving: list[Batter | Pitcher]) -> tuple[ClubView, list[tuple[Batter | Pitcher, int]]]:
+                  office: FrontOffice, report: OffseasonReport, leaving: list[Batter | Pitcher],
+                  foreign: list[Batter | Pitcher]) -> tuple[ClubView, list[tuple[Batter | Pitcher, int]]]:
     """연봉 정리·입장권 가격·증축 결정. 돈 사정과, 내보낼 선수와 그 예상 연봉을 돌려준다.
-    leaving(FA 시장에 나갈 선수)은 남는다고 보고 연봉에 세되 정리 대상에서는 뺀다."""
-    view = club_view(team, season, book, players, vacancies, leaving=leaving)
+    leaving(FA 시장에 나갈 선수)은 남는다고 보고 연봉에 세되 정리 대상에서는 뺀다.
+    foreign(재계약한 외국인 선수)의 연봉과 새로 데려올 외국인의 연봉은 쓸 수 있는 돈에서 먼저 뺀다."""
+    level = season.talent_level
+    spend = sum(salary(x, level) for x in foreign) + FOREIGN_NEW_PAY * (sum(FOREIGN_SLOTS.values()) - len(foreign))
+    view = club_view(team, season, book, players, vacancies, leaving=leaving, foreign=spend)
     # 남아 있는 선수만 (은퇴·방출된 선수와 FA 시장에 나갈 선수는 뺀다)
     chosen = [x for x in office.trim_payroll(team, view) if x in view.pay and x not in view.leaving]
     out = force_cuts(view, list(dict.fromkeys(chosen)))
@@ -509,7 +592,7 @@ def _remove(team: Team, x: Batter | Pitcher) -> None:
 def _fa_look(team: Team, fa: FreeAgent, view: ClubView, open_keys: list[tuple[str, str]],
              signed: set) -> FaLook | None:
     """이 구단이 이 FA를 데려올 수 있으면 그 계산을, 없으면 None.
-    자리: 같은 자리의 빈자리가 있으면 채우고, 없으면 같은 자리에서 가장 약한 선수(입단 4년차부터, 이번 시장에서
+    자리: 같은 자리의 빈자리가 있으면 채우고, 없으면 같은 자리에서 가장 약한 국내 선수(입단 4년차부터, 이번 시장에서
     계약한 선수 빼고)를 내보낸다. 그 선수가 FA보다 낫거나 없으면 못 데려온다.
     돈: 연봉 총액 상한 안이고, 계약금 없음 조건의 보상금을 내도 잔고가 바닥(−100억) 위여야 한다.
     잔고가 이미 바닥 아래면 쓸 수 있는 돈 안에서만 데려온다 (안전장치와 같은 기준)."""
@@ -518,7 +601,7 @@ def _fa_look(team: Team, fa: FreeAgent, view: ClubView, open_keys: list[tuple[st
     drop = None
     if fa.key not in open_keys:
         same = [y for y in team.org_batters + team.org_pitchers
-                if _vacancy_key(y) == fa.key and y not in signed and y.pro_years > PROTECTED_YEARS]
+                if _vacancy_key(y) == fa.key and y not in signed and y.pro_years > PROTECTED_YEARS and not y.foreign]
         if not same:
             return None
         drop = min(same, key=future_value)
@@ -691,6 +774,16 @@ def start_offseason(teams: list[Team], season: "Season", rng: random.Random, yea
                 x.contract -= 1
             report.changes.append(Change(x, team, before, x.overall))
 
+        # 외국인 선수: 1년 계약이 끝나면 감독이 재계약할지 정한다. 국내 선수의 은퇴·방출·FA·연봉 정리와는 따로 간다
+        for x in [x for x in players if x.foreign]:
+            if keep_foreign(team, x, season.talent_level):
+                x.contract = 1
+            else:
+                _remove(team, x)
+                report.foreign_out.append((team, x))
+                report.news.append((team, f"외국인 {x.name} 재계약 안 함 ({x.age}세 기량 {x.overall:.0f})"))
+        foreign = [x for x in players if x.foreign and (team, x) not in report.foreign_out]
+        players = [x for x in players if not x.foreign]
         gone: list[Batter | Pitcher] = []
         # 1군에서 가장 약한 타자·투수: 2군에 있던 노장이 이보다 못하면 은퇴한다
         floor = {Batter: min(b.overall for b in team.batters), Pitcher: min(p.overall for p in team.all_pitchers)}
@@ -716,7 +809,7 @@ def start_offseason(teams: list[Team], season: "Season", rng: random.Random, yea
         level = season.talent_level
         fa_pool += [free_agent(x, team, level) for x in leaving]
         view, money_out = _stove_league(team, season, books[team], [x for x in players if x not in gone],
-                                        len(gone), offices.get(team.short, AUTO), report, leaving)
+                                        len(gone), offices.get(team.short, AUTO), report, leaving, foreign)
         views[team] = view
         for x, pay in money_out:
             gone.append(x)
@@ -738,12 +831,13 @@ def start_offseason(teams: list[Team], season: "Season", rng: random.Random, yea
 
 
 def finish_offseason(state: OffseasonState) -> OffseasonReport:
-    """감독·스카우트 평가와 교체, 신인 드래프트(그해 순위가 낮은 팀부터), 1군·2군 재편."""
+    """감독·스카우트 평가와 교체, 외국인 영입, 보직·포지션 변경, 신인 드래프트(그해 순위가 낮은 팀부터), 1군·2군 재편."""
     teams, rng, year, offices, report = state.teams, state.rng, state.year, state.offices, state.report
     order, vacancies, used, was_first = state.order, state.vacancies, state.used, state.was_first
     manager_pool, scout_pool = state.manager_pool, state.scout_pool
     report.manager_changes = manage_managers(order, manager_pool, rng, used, year, offices)
     report.scout_changes = manage_scouts(teams, order, scout_pool, rng, used, year, offices)
+    sign_foreigners(order, {t: foreign_openings(t) for t in order}, rng, used, state.season.talent_level, report)
     for team in order:
         for text in change_positions(team):
             report.news.append((team, text))
@@ -756,6 +850,7 @@ def finish_offseason(state: OffseasonState) -> OffseasonReport:
         rebuild_roster(team)
         now_first = set(team.batters) | set(team.all_pitchers)
         # FA·트레이드로 온 선수는 2군에서 올라온 게 아니다
-        joined = {m.player for m in report.fa_moves if m.team is team} | report.traded_in(team)
+        joined = ({m.player for m in report.fa_moves if m.team is team} | report.traded_in(team)
+                  | {x for t, x, _ in report.foreign_in if t is team})
         report.promoted += [(team, x) for x in now_first if x not in was_first[team] and x not in joined]
     return report

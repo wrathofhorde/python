@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 from engine.player import batter_style, leg_grade  # noqa: E402
 from engine.newplayer import (  # noqa: E402
     FARM_BATTER_TEMPLATES, FARM_PITCHERS, GIVEN, GIVEN_FARM, SURNAMES, SWITCH_HITTERS,
-    arm_for, batter_extras, clamp, initial_career, pitcher_extras,
+    FOREIGN_POSITIONS, arm_for, batter_extras, clamp, foreign_batter, foreign_pitcher, initial_career, pitcher_extras,
 )
 
 # (연고지 팀명, 약칭, 내부용 팀 컬러, 감독 성향: 공격형 / 균형형 / 수비형 — engine/team.py의 MANAGER_STYLES)
@@ -62,7 +62,8 @@ EXTRA_STARTERS = 1  # 5선발
 EXTRA_RELIEVERS = 2
 # 벤치 타자 5명: (포지션, (컨택, 파워, 선구안, 주력))
 # ---- 2군 37명: 투수 18 (선발 7 + 불펜 11), 포수 4, 내야수 9, 외야수 6 ----
-ORG_SIZE = 65  # KBO 구단 소속 선수 정원
+ORG_SIZE = 65  # KBO 구단 소속 선수 정원 (외국인 선수 3명은 따로)
+FOREIGN_PITCHERS = 2  # 외국인 선발 (타자는 1명)
 FARM_BATTERS = {"C": 4, "IF": 9, "OF": 6}
 BENCH_SLOTS = [
     ("C", (44, 40, 43, 30)),
@@ -253,6 +254,26 @@ def make_pool(seed: int) -> list[dict]:
     for team in teams:
         for p in team["rotation"] + team["bullpen"] + team["farm"]["pitchers"]:
             p["arm"] = arm_for(rng12, p["throws"], p["repertoire"])
+
+    # 외국인 선수도 별도 난수로 (기존 선수 유지): 구단마다 선발 2명은 로테이션의 가장 약한 두 명 자리에,
+    # 타자 1명은 외국인 시장과 같은 비율로 뽑은 포지션의 주전 자리에 들어가고, 밀린 선수는 2군으로 간다 (구단 소속 68명)
+    rng13 = random.Random(seed + 12)
+    first = [x for t in teams for x in t["lineup"] + t["bench"] + t["rotation"] + t["bullpen"]]
+    level = sum((x["contact"] + x["power"] + x["eye"]) / 3 if "contact" in x else (x["stuff"] + x["control"]) / 2
+                for x in first) / len(first)
+    names = {x["name"] for t in teams for x in t["lineup"] + t["bench"] + t["rotation"] + t["bullpen"]
+             + t["farm"]["batters"] + t["farm"]["pitchers"]}
+    for team in teams:
+        weak = sorted(team["rotation"], key=lambda p: p["stuff"] + p["control"])[:FOREIGN_PITCHERS]
+        for old in weak:
+            i = team["rotation"].index(old)
+            team["rotation"][i] = foreign_pitcher(rng13, names, level)
+            team["farm"]["pitchers"].append(old)
+        pos = rng13.choices(list(FOREIGN_POSITIONS), weights=list(FOREIGN_POSITIONS.values()), k=1)[0]
+        old = next(b for b in team["lineup"] if b["position"] == pos)
+        i = team["lineup"].index(old)
+        team["lineup"][i] = foreign_batter(rng13, pos, names, level)
+        team["farm"]["batters"].append(old)
     return teams
 
 

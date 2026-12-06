@@ -62,42 +62,45 @@
     "arm": "스리쿼터"
    },
    {
-    "name": "조성민",
-    "stuff": 42,
-    "control": 48,
-    "stamina": 54,
+    "name": "오르티스",
+    "stuff": 60,
+    "control": 63,
+    "stamina": 75,
     "role": "SP",
     "age": 26,
-    "durability": 64,
-    "throws": "R",
-    "repertoire": [
-     "직구",
-     "슬라이더",
-     "커브",
-     "투심"
-    ],
-    "potential": 50,
-    "pro_years": 7,
-    "arm": "오버핸드"
-   },
-   {
-    "name": "문태경",
-    "stuff": 50,
-    "control": 50,
-    "stamina": 47,
-    "role": "SP",
-    "age": 30,
-    "durability": 41,
-    "throws": "R",
+    "durability": 33,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "L",
+    "arm": "오버핸드",
     "repertoire": [
      "직구",
      "체인지업",
-     "커브",
-     "포크볼"
+     "커브"
     ],
-    "potential": 50,
-    "pro_years": 11,
-    "arm": "스리쿼터"
+    "potential": 62
+   },
+   {
+    "name": "레예스",
+    "stuff": 59,
+    "control": 64,
+    "stamina": 63,
+    "role": "SP",
+    "age": 29,
+    "durability": 54,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "R",
+    "arm": "사이드암",
+    "repertoire": [
+     "직구",
+     "커브",
+     "투심",
+     "싱커"
+    ],
+    "potential": 62
    }
   ],
   "lineup": [
@@ -170,21 +173,23 @@
     "legs": "느림"
    },
    {
-    "name": "손태양",
+    "name": "윌리엄스",
     "position": "3B",
-    "contact": 58,
-    "power": 70,
-    "eye": 64,
-    "speed": 43,
-    "age": 25,
-    "durability": 79,
+    "contact": 52,
+    "power": 44,
+    "eye": 49,
+    "speed": 58,
+    "style": "컨택형",
+    "legs": "보통",
+    "age": 29,
+    "durability": 44,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
     "bats": "R",
-    "fielding": 46,
-    "potential": 64,
-    "pro_years": 5,
-    "style": "파워형",
-    "legs": "보통"
+    "fielding": 38,
+    "potential": 48
    },
    {
     "name": "류현준",
@@ -828,6 +833,23 @@
      "pro_years": 0,
      "style": "균형형",
      "legs": "보통"
+    },
+    {
+     "name": "손태양",
+     "position": "3B",
+     "contact": 58,
+     "power": 70,
+     "eye": 64,
+     "speed": 43,
+     "age": 25,
+     "durability": 79,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 46,
+     "potential": 64,
+     "pro_years": 5,
+     "style": "파워형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -1162,6 +1184,44 @@
      "potential": 41,
      "pro_years": 5,
      "arm": "언더핸드"
+    },
+    {
+     "name": "조성민",
+     "stuff": 42,
+     "control": 48,
+     "stamina": 54,
+     "role": "SP",
+     "age": 26,
+     "durability": 64,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "투심"
+     ],
+     "potential": 50,
+     "pro_years": 7,
+     "arm": "오버핸드"
+    },
+    {
+     "name": "문태경",
+     "stuff": 50,
+     "control": 50,
+     "stamina": 47,
+     "role": "SP",
+     "age": 30,
+     "durability": 41,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브",
+      "포크볼"
+     ],
+     "potential": 50,
+     "pro_years": 11,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -1232,42 +1292,47 @@
     "arm": "오버핸드"
    },
    {
-    "name": "민도윤",
+    "name": "밀러",
     "stuff": 53,
-    "control": 40,
-    "stamina": 54,
+    "control": 57,
+    "stamina": 55,
     "role": "SP",
-    "age": 29,
+    "age": 28,
     "durability": 44,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
+    "arm": "오버핸드",
     "repertoire": [
      "직구",
      "슬라이더",
-     "커브",
-     "커터"
+     "포크볼",
+     "스플리터"
     ],
-    "potential": 46,
-    "pro_years": 9,
-    "arm": "스리쿼터"
+    "potential": 55
    },
    {
-    "name": "임민준",
-    "stuff": 44,
+    "name": "켈리",
+    "stuff": 52,
     "control": 48,
     "stamina": 70,
     "role": "SP",
-    "age": 33,
-    "durability": 47,
+    "age": 28,
+    "durability": 43,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "L",
+    "arm": "스리쿼터",
     "repertoire": [
      "직구",
      "슬라이더",
      "커브",
-     "투심"
+     "포크볼",
+     "스플리터"
     ],
-    "potential": 46,
-    "pro_years": 13,
-    "arm": "오버핸드"
+    "potential": 50
    },
    {
     "name": "우재현",
@@ -1308,21 +1373,23 @@
     "legs": "빠름"
    },
    {
-    "name": "하재민",
+    "name": "리베라",
     "position": "2B",
-    "contact": 49,
-    "power": 37,
-    "eye": 49,
-    "speed": 70,
-    "age": 35,
-    "durability": 46,
+    "contact": 62,
+    "power": 62,
+    "eye": 57,
+    "speed": 53,
+    "style": "균형형",
+    "legs": "보통",
+    "age": 32,
+    "durability": 88,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
     "bats": "R",
-    "fielding": 64,
-    "potential": 45,
-    "pro_years": 16,
-    "style": "컨택형",
-    "legs": "빠름"
+    "fielding": 47,
+    "potential": 60
    },
    {
     "name": "송민준",
@@ -2020,6 +2087,23 @@
      "pro_years": 0,
      "style": "균형형",
      "legs": "보통"
+    },
+    {
+     "name": "하재민",
+     "position": "2B",
+     "contact": 49,
+     "power": 37,
+     "eye": 49,
+     "speed": 70,
+     "age": 35,
+     "durability": 46,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 64,
+     "potential": 45,
+     "pro_years": 16,
+     "style": "컨택형",
+     "legs": "빠름"
     }
    ],
    "pitchers": [
@@ -2355,6 +2439,44 @@
      "potential": 58,
      "pro_years": 3,
      "arm": "스리쿼터"
+    },
+    {
+     "name": "임민준",
+     "stuff": 44,
+     "control": 48,
+     "stamina": 70,
+     "role": "SP",
+     "age": 33,
+     "durability": 47,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "투심"
+     ],
+     "potential": 46,
+     "pro_years": 13,
+     "arm": "오버핸드"
+    },
+    {
+     "name": "민도윤",
+     "stuff": 53,
+     "control": 40,
+     "stamina": 54,
+     "role": "SP",
+     "age": 29,
+     "durability": 44,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "커터"
+     ],
+     "potential": 46,
+     "pro_years": 9,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -2443,42 +2565,44 @@
     "arm": "스리쿼터"
    },
    {
-    "name": "허시후",
-    "stuff": 39,
-    "control": 41,
-    "stamina": 62,
+    "name": "앤더슨",
+    "stuff": 61,
+    "control": 57,
+    "stamina": 65,
     "role": "SP",
-    "age": 23,
-    "durability": 74,
+    "age": 34,
+    "durability": 56,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
-    "repertoire": [
-     "직구",
-     "체인지업",
-     "커브"
-    ],
-    "potential": 48,
-    "pro_years": 3,
-    "arm": "스리쿼터"
-   },
-   {
-    "name": "천민준",
-    "stuff": 35,
-    "control": 42,
-    "stamina": 71,
-    "role": "SP",
-    "age": 23,
-    "durability": 61,
-    "throws": "R",
+    "arm": "스리쿼터",
     "repertoire": [
      "직구",
      "슬라이더",
-     "체인지업",
-     "커브",
-     "포크볼"
+     "커터"
     ],
-    "potential": 49,
-    "pro_years": 3,
-    "arm": "스리쿼터"
+    "potential": 59
+   },
+   {
+    "name": "포스터",
+    "stuff": 46,
+    "control": 58,
+    "stamina": 60,
+    "role": "SP",
+    "age": 31,
+    "durability": 50,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "R",
+    "arm": "스리쿼터",
+    "repertoire": [
+     "직구",
+     "포크볼",
+     "투심"
+    ],
+    "potential": 52
    }
   ],
   "lineup": [
@@ -2500,21 +2624,23 @@
     "legs": "빠름"
    },
    {
-    "name": "지현우",
+    "name": "카스티요",
     "position": "2B",
-    "contact": 69,
-    "power": 40,
-    "eye": 53,
-    "speed": 65,
-    "age": 25,
-    "durability": 41,
+    "contact": 64,
+    "power": 70,
+    "eye": 62,
+    "speed": 53,
+    "style": "파워형",
+    "legs": "보통",
+    "age": 30,
+    "durability": 51,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
-    "bats": "S",
-    "fielding": 62,
-    "potential": 64,
-    "pro_years": 6,
-    "style": "컨택형",
-    "legs": "빠름"
+    "bats": "R",
+    "fielding": 47,
+    "potential": 65
    },
    {
     "name": "백시윤",
@@ -3212,6 +3338,23 @@
      "pro_years": 5,
      "style": "균형형",
      "legs": "보통"
+    },
+    {
+     "name": "지현우",
+     "position": "2B",
+     "contact": 69,
+     "power": 40,
+     "eye": 53,
+     "speed": 65,
+     "age": 25,
+     "durability": 41,
+     "throws": "R",
+     "bats": "S",
+     "fielding": 62,
+     "potential": 64,
+     "pro_years": 6,
+     "style": "컨택형",
+     "legs": "빠름"
     }
    ],
    "pitchers": [
@@ -3543,6 +3686,44 @@
      "potential": 42,
      "pro_years": 5,
      "arm": "스리쿼터"
+    },
+    {
+     "name": "천민준",
+     "stuff": 35,
+     "control": 42,
+     "stamina": 71,
+     "role": "SP",
+     "age": 23,
+     "durability": 61,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브",
+      "포크볼"
+     ],
+     "potential": 49,
+     "pro_years": 3,
+     "arm": "스리쿼터"
+    },
+    {
+     "name": "허시후",
+     "stuff": 39,
+     "control": 41,
+     "stamina": 62,
+     "role": "SP",
+     "age": 23,
+     "durability": 74,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ],
+     "potential": 48,
+     "pro_years": 3,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -3632,42 +3813,47 @@
     "arm": "오버핸드"
    },
    {
-    "name": "문유준",
-    "stuff": 47,
-    "control": 54,
-    "stamina": 49,
+    "name": "에르난데스",
+    "stuff": 48,
+    "control": 42,
+    "stamina": 64,
     "role": "SP",
-    "age": 32,
-    "durability": 31,
-    "throws": "L",
-    "repertoire": [
-     "직구",
-     "체인지업",
-     "커브",
-     "투심"
-    ],
-    "potential": 50,
-    "pro_years": 12,
-    "arm": "스리쿼터"
-   },
-   {
-    "name": "공승현",
-    "stuff": 44,
-    "control": 51,
-    "stamina": 59,
-    "role": "SP",
-    "age": 22,
-    "durability": 24,
+    "age": 29,
+    "durability": 37,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
+    "arm": "스리쿼터",
     "repertoire": [
      "직구",
      "슬라이더",
      "체인지업",
-     "포크볼"
+     "커브",
+     "커터"
     ],
-    "potential": 57,
-    "pro_years": 0,
-    "arm": "스리쿼터"
+    "potential": 45
+   },
+   {
+    "name": "마르티네스",
+    "stuff": 46,
+    "control": 43,
+    "stamina": 56,
+    "role": "SP",
+    "age": 33,
+    "durability": 88,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "L",
+    "arm": "오버핸드",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "투심",
+     "스플리터"
+    ],
+    "potential": 44
    }
   ],
   "lineup": [
@@ -3757,21 +3943,23 @@
     "legs": "느림"
    },
    {
-    "name": "신지원",
+    "name": "가르시아",
     "position": "LF",
-    "contact": 58,
-    "power": 56,
-    "eye": 43,
-    "speed": 51,
-    "age": 38,
-    "durability": 60,
+    "contact": 60,
+    "power": 66,
+    "eye": 59,
+    "speed": 47,
+    "style": "파워형",
+    "legs": "보통",
+    "age": 30,
+    "durability": 58,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
     "bats": "R",
-    "fielding": 49,
-    "potential": 52,
-    "pro_years": 15,
-    "style": "균형형",
-    "legs": "보통"
+    "fielding": 32,
+    "potential": 62
    },
    {
     "name": "안주원",
@@ -4401,6 +4589,23 @@
      "pro_years": 0,
      "style": "균형형",
      "legs": "보통"
+    },
+    {
+     "name": "신지원",
+     "position": "LF",
+     "contact": 58,
+     "power": 56,
+     "eye": 43,
+     "speed": 51,
+     "age": 38,
+     "durability": 60,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 49,
+     "potential": 52,
+     "pro_years": 15,
+     "style": "균형형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -4730,6 +4935,44 @@
      "potential": 54,
      "pro_years": 3,
      "arm": "오버핸드"
+    },
+    {
+     "name": "공승현",
+     "stuff": 44,
+     "control": 51,
+     "stamina": 59,
+     "role": "SP",
+     "age": 22,
+     "durability": 24,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "포크볼"
+     ],
+     "potential": 57,
+     "pro_years": 0,
+     "arm": "스리쿼터"
+    },
+    {
+     "name": "문유준",
+     "stuff": 47,
+     "control": 54,
+     "stamina": 49,
+     "role": "SP",
+     "age": 32,
+     "durability": 31,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브",
+      "투심"
+     ],
+     "potential": 50,
+     "pro_years": 12,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -4798,24 +5041,25 @@
     "arm": "스리쿼터"
    },
    {
-    "name": "장태윤",
-    "stuff": 41,
+    "name": "루이스",
+    "stuff": 51,
     "control": 44,
-    "stamina": 49,
+    "stamina": 62,
     "role": "SP",
     "age": 31,
-    "durability": 53,
-    "throws": "L",
+    "durability": 75,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "R",
+    "arm": "스리쿼터",
     "repertoire": [
      "직구",
+     "슬라이더",
      "체인지업",
-     "커브",
-     "포크볼",
      "투심"
     ],
-    "potential": 42,
-    "pro_years": 11,
-    "arm": "스리쿼터"
+    "potential": 48
    },
    {
     "name": "하시원",
@@ -4837,24 +5081,25 @@
     "arm": "스리쿼터"
    },
    {
-    "name": "백지훈",
-    "stuff": 36,
-    "control": 39,
-    "stamina": 44,
+    "name": "하워드",
+    "stuff": 53,
+    "control": 48,
+    "stamina": 60,
     "role": "SP",
-    "age": 37,
+    "age": 29,
     "durability": 43,
-    "throws": "L",
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "R",
+    "arm": "사이드암",
     "repertoire": [
      "직구",
      "슬라이더",
-     "커브",
      "커터",
-     "투심"
+     "싱커"
     ],
-    "potential": 38,
-    "pro_years": 14,
-    "arm": "오버핸드"
+    "potential": 50
    }
   ],
   "lineup": [
@@ -4910,21 +5155,23 @@
     "legs": "보통"
    },
    {
-    "name": "윤연우",
+    "name": "히메네스",
     "position": "1B",
-    "contact": 51,
-    "power": 66,
-    "eye": 61,
-    "speed": 31,
-    "age": 19,
-    "durability": 52,
-    "throws": "L",
-    "bats": "L",
-    "fielding": 49,
-    "potential": 69,
-    "pro_years": 0,
-    "style": "파워형",
-    "legs": "느림"
+    "contact": 57,
+    "power": 53,
+    "eye": 55,
+    "speed": 34,
+    "style": "균형형",
+    "legs": "느림",
+    "age": 31,
+    "durability": 65,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 54,
+    "potential": 55
    },
    {
     "name": "고도현",
@@ -5587,6 +5834,23 @@
      "pro_years": 10,
      "style": "파워형",
      "legs": "빠름"
+    },
+    {
+     "name": "윤연우",
+     "position": "1B",
+     "contact": 51,
+     "power": 66,
+     "eye": 61,
+     "speed": 31,
+     "age": 19,
+     "durability": 52,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 49,
+     "potential": 69,
+     "pro_years": 0,
+     "style": "파워형",
+     "legs": "느림"
     }
    ],
    "pitchers": [
@@ -5918,6 +6182,46 @@
      "potential": 49,
      "pro_years": 4,
      "arm": "오버핸드"
+    },
+    {
+     "name": "백지훈",
+     "stuff": 36,
+     "control": 39,
+     "stamina": 44,
+     "role": "SP",
+     "age": 37,
+     "durability": 43,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "커터",
+      "투심"
+     ],
+     "potential": 38,
+     "pro_years": 14,
+     "arm": "오버핸드"
+    },
+    {
+     "name": "장태윤",
+     "stuff": 41,
+     "control": 44,
+     "stamina": 49,
+     "role": "SP",
+     "age": 31,
+     "durability": 53,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브",
+      "포크볼",
+      "투심"
+     ],
+     "potential": 42,
+     "pro_years": 11,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -5988,23 +6292,24 @@
     "arm": "스리쿼터"
    },
    {
-    "name": "우태민",
-    "stuff": 51,
-    "control": 47,
-    "stamina": 57,
+    "name": "윌슨",
+    "stuff": 48,
+    "control": 41,
+    "stamina": 66,
     "role": "SP",
-    "age": 27,
-    "durability": 63,
-    "throws": "R",
+    "age": 30,
+    "durability": 72,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "L",
+    "arm": "스리쿼터",
     "repertoire": [
      "직구",
      "슬라이더",
-     "체인지업",
-     "커브"
+     "스플리터"
     ],
-    "potential": 49,
-    "pro_years": 4,
-    "arm": "스리쿼터"
+    "potential": 44
    },
    {
     "name": "문지후",
@@ -6026,23 +6331,25 @@
     "arm": "스리쿼터"
    },
    {
-    "name": "장민준",
-    "stuff": 45,
-    "control": 42,
-    "stamina": 64,
+    "name": "토머스",
+    "stuff": 54,
+    "control": 54,
+    "stamina": 60,
     "role": "SP",
-    "age": 25,
-    "durability": 47,
-    "throws": "R",
+    "age": 28,
+    "durability": 45,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "L",
+    "arm": "사이드암",
     "repertoire": [
      "직구",
-     "슬라이더",
+     "체인지업",
      "커브",
-     "포크볼"
+     "투심"
     ],
-    "potential": 47,
-    "pro_years": 6,
-    "arm": "오버핸드"
+    "potential": 54
    }
   ],
   "lineup": [
@@ -6115,21 +6422,23 @@
     "legs": "느림"
    },
    {
-    "name": "김승우",
+    "name": "곤살레스",
     "position": "3B",
-    "contact": 53,
-    "power": 67,
-    "eye": 45,
-    "speed": 45,
-    "age": 32,
-    "durability": 65,
+    "contact": 62,
+    "power": 64,
+    "eye": 68,
+    "speed": 50,
+    "style": "균형형",
+    "legs": "보통",
+    "age": 29,
+    "durability": 47,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
     "bats": "R",
-    "fielding": 42,
-    "potential": 55,
-    "pro_years": 9,
-    "style": "파워형",
-    "legs": "보통"
+    "fielding": 44,
+    "potential": 65
    },
    {
     "name": "진준서",
@@ -6774,6 +7083,23 @@
      "pro_years": 10,
      "style": "균형형",
      "legs": "보통"
+    },
+    {
+     "name": "김승우",
+     "position": "3B",
+     "contact": 53,
+     "power": 67,
+     "eye": 45,
+     "speed": 45,
+     "age": 32,
+     "durability": 65,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 42,
+     "potential": 55,
+     "pro_years": 9,
+     "style": "파워형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -7112,6 +7438,44 @@
      "potential": 44,
      "pro_years": 5,
      "arm": "스리쿼터"
+    },
+    {
+     "name": "장민준",
+     "stuff": 45,
+     "control": 42,
+     "stamina": 64,
+     "role": "SP",
+     "age": 25,
+     "durability": 47,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "포크볼"
+     ],
+     "potential": 47,
+     "pro_years": 6,
+     "arm": "오버핸드"
+    },
+    {
+     "name": "우태민",
+     "stuff": 51,
+     "control": 47,
+     "stamina": 57,
+     "role": "SP",
+     "age": 27,
+     "durability": 63,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "커브"
+     ],
+     "potential": 49,
+     "pro_years": 4,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -7181,42 +7545,46 @@
     "arm": "스리쿼터"
    },
    {
-    "name": "문은우",
-    "stuff": 55,
-    "control": 46,
-    "stamina": 62,
+    "name": "쿠퍼",
+    "stuff": 52,
+    "control": 54,
+    "stamina": 65,
     "role": "SP",
-    "age": 26,
-    "durability": 49,
+    "age": 33,
+    "durability": 60,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
+    "arm": "스리쿼터",
     "repertoire": [
      "직구",
-     "슬라이더",
      "커브",
-     "포크볼"
+     "포크볼",
+     "투심"
     ],
-    "potential": 53,
-    "pro_years": 7,
-    "arm": "스리쿼터"
+    "potential": 53
    },
    {
-    "name": "주태민",
-    "stuff": 55,
-    "control": 49,
-    "stamina": 52,
+    "name": "브라운",
+    "stuff": 57,
+    "control": 51,
+    "stamina": 79,
     "role": "SP",
-    "age": 29,
-    "durability": 57,
-    "throws": "R",
+    "age": 28,
+    "durability": 54,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "L",
+    "arm": "스리쿼터",
     "repertoire": [
      "직구",
      "슬라이더",
      "커브",
-     "포크볼"
+     "투심"
     ],
-    "potential": 52,
-    "pro_years": 9,
-    "arm": "오버핸드"
+    "potential": 54
    },
    {
     "name": "방준우",
@@ -7291,21 +7659,23 @@
     "legs": "보통"
    },
    {
-    "name": "임재윤",
+    "name": "마틴",
     "position": "1B",
-    "contact": 60,
-    "power": 72,
-    "eye": 53,
+    "contact": 53,
+    "power": 57,
+    "eye": 58,
     "speed": 39,
-    "age": 30,
-    "durability": 69,
+    "style": "균형형",
+    "legs": "느림",
+    "age": 29,
+    "durability": 37,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
-    "bats": "L",
-    "fielding": 49,
-    "potential": 62,
-    "pro_years": 7,
-    "style": "파워형",
-    "legs": "느림"
+    "bats": "R",
+    "fielding": 46,
+    "potential": 56
    },
    {
     "name": "천시우",
@@ -7970,6 +8340,23 @@
      "pro_years": 0,
      "style": "균형형",
      "legs": "보통"
+    },
+    {
+     "name": "임재윤",
+     "position": "1B",
+     "contact": 60,
+     "power": 72,
+     "eye": 53,
+     "speed": 39,
+     "age": 30,
+     "durability": 69,
+     "throws": "R",
+     "bats": "L",
+     "fielding": 49,
+     "potential": 62,
+     "pro_years": 7,
+     "style": "파워형",
+     "legs": "느림"
     }
    ],
    "pitchers": [
@@ -8298,6 +8685,44 @@
      "potential": 38,
      "pro_years": 8,
      "arm": "스리쿼터"
+    },
+    {
+     "name": "문은우",
+     "stuff": 55,
+     "control": 46,
+     "stamina": 62,
+     "role": "SP",
+     "age": 26,
+     "durability": 49,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "포크볼"
+     ],
+     "potential": 53,
+     "pro_years": 7,
+     "arm": "스리쿼터"
+    },
+    {
+     "name": "주태민",
+     "stuff": 55,
+     "control": 49,
+     "stamina": 52,
+     "role": "SP",
+     "age": 29,
+     "durability": 57,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "커브",
+      "포크볼"
+     ],
+     "potential": 52,
+     "pro_years": 9,
+     "arm": "오버핸드"
     }
    ]
   },
@@ -8367,23 +8792,25 @@
     "arm": "스리쿼터"
    },
    {
-    "name": "남건우",
-    "stuff": 51,
-    "control": 52,
-    "stamina": 56,
+    "name": "벨",
+    "stuff": 56,
+    "control": 58,
+    "stamina": 59,
     "role": "SP",
-    "age": 24,
-    "durability": 49,
+    "age": 29,
+    "durability": 41,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
+    "arm": "스리쿼터",
     "repertoire": [
      "직구",
-     "커브",
-     "포크볼",
-     "스플리터"
+     "체인지업",
+     "커터",
+     "투심"
     ],
-    "potential": 55,
-    "pro_years": 4,
-    "arm": "오버핸드"
+    "potential": 57
    },
    {
     "name": "원준영",
@@ -8405,22 +8832,24 @@
     "arm": "스리쿼터"
    },
    {
-    "name": "서주원",
-    "stuff": 56,
+    "name": "고메스",
+    "stuff": 53,
     "control": 48,
-    "stamina": 70,
+    "stamina": 61,
     "role": "SP",
-    "age": 21,
-    "durability": 47,
+    "age": 29,
+    "durability": 70,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "L",
+    "arm": "오버핸드",
     "repertoire": [
      "직구",
      "커브",
-     "스플리터"
+     "투심"
     ],
-    "potential": 60,
-    "pro_years": 0,
-    "arm": "오버핸드"
+    "potential": 50
    }
   ],
   "lineup": [
@@ -8510,21 +8939,23 @@
     "legs": "보통"
    },
    {
-    "name": "안지후",
+    "name": "모랄레스",
     "position": "LF",
-    "contact": 59,
-    "power": 48,
-    "eye": 56,
-    "speed": 54,
-    "age": 24,
-    "durability": 65,
-    "throws": "L",
-    "bats": "L",
-    "fielding": 47,
-    "potential": 55,
-    "pro_years": 5,
-    "style": "컨택형",
-    "legs": "보통"
+    "contact": 64,
+    "power": 70,
+    "eye": 60,
+    "speed": 63,
+    "style": "파워형",
+    "legs": "빠름",
+    "age": 28,
+    "durability": 49,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "R",
+    "bats": "R",
+    "fielding": 55,
+    "potential": 65
    },
    {
     "name": "심준혁",
@@ -9154,6 +9585,23 @@
      "pro_years": 11,
      "style": "균형형",
      "legs": "보통"
+    },
+    {
+     "name": "안지후",
+     "position": "LF",
+     "contact": 59,
+     "power": 48,
+     "eye": 56,
+     "speed": 54,
+     "age": 24,
+     "durability": 65,
+     "throws": "L",
+     "bats": "L",
+     "fielding": 47,
+     "potential": 55,
+     "pro_years": 5,
+     "style": "컨택형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -9490,6 +9938,43 @@
      "potential": 44,
      "pro_years": 11,
      "arm": "오버핸드"
+    },
+    {
+     "name": "남건우",
+     "stuff": 51,
+     "control": 52,
+     "stamina": 56,
+     "role": "SP",
+     "age": 24,
+     "durability": 49,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "커브",
+      "포크볼",
+      "스플리터"
+     ],
+     "potential": 55,
+     "pro_years": 4,
+     "arm": "오버핸드"
+    },
+    {
+     "name": "서주원",
+     "stuff": 56,
+     "control": 48,
+     "stamina": 70,
+     "role": "SP",
+     "age": 21,
+     "durability": 47,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "스플리터"
+     ],
+     "potential": 60,
+     "pro_years": 0,
+     "arm": "오버핸드"
     }
    ]
   },
@@ -9579,42 +10064,46 @@
     "arm": "스리쿼터"
    },
    {
-    "name": "홍승현",
+    "name": "무어",
     "stuff": 48,
-    "control": 56,
-    "stamina": 60,
+    "control": 55,
+    "stamina": 72,
     "role": "SP",
-    "age": 33,
+    "age": 26,
     "durability": 43,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "L",
+    "arm": "스리쿼터",
     "repertoire": [
      "직구",
      "슬라이더",
-     "포크볼",
-     "싱커"
-    ],
-    "potential": 52,
-    "pro_years": 10,
-    "arm": "스리쿼터"
-   },
-   {
-    "name": "윤수호",
-    "stuff": 44,
-    "control": 46,
-    "stamina": 52,
-    "role": "SP",
-    "age": 32,
-    "durability": 59,
-    "throws": "L",
-    "repertoire": [
-     "직구",
      "커브",
-     "포크볼",
      "스플리터"
     ],
-    "potential": 45,
+    "potential": 52
+   },
+   {
+    "name": "라미레스",
+    "stuff": 63,
+    "control": 53,
+    "stamina": 63,
+    "role": "SP",
+    "age": 32,
+    "durability": 68,
     "pro_years": 9,
-    "arm": "스리쿼터"
+    "contract": 1,
+    "foreign": true,
+    "throws": "R",
+    "arm": "오버핸드",
+    "repertoire": [
+     "직구",
+     "슬라이더",
+     "커브",
+     "포크볼"
+    ],
+    "potential": 58
    }
   ],
   "lineup": [
@@ -9704,21 +10193,23 @@
     "legs": "느림"
    },
    {
-    "name": "전유찬",
+    "name": "해리스",
     "position": "LF",
-    "contact": 54,
-    "power": 47,
-    "eye": 48,
-    "speed": 48,
-    "age": 27,
+    "contact": 72,
+    "power": 70,
+    "eye": 60,
+    "speed": 52,
+    "style": "균형형",
+    "legs": "보통",
+    "age": 30,
     "durability": 45,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
     "bats": "R",
-    "fielding": 47,
-    "potential": 50,
-    "pro_years": 7,
-    "style": "컨택형",
-    "legs": "보통"
+    "fielding": 40,
+    "potential": 67
    },
    {
     "name": "노유준",
@@ -10341,6 +10832,23 @@
      "pro_years": 12,
      "style": "파워형",
      "legs": "보통"
+    },
+    {
+     "name": "전유찬",
+     "position": "LF",
+     "contact": 54,
+     "power": 47,
+     "eye": 48,
+     "speed": 48,
+     "age": 27,
+     "durability": 45,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 47,
+     "potential": 50,
+     "pro_years": 7,
+     "style": "컨택형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -10674,6 +11182,44 @@
      "potential": 48,
      "pro_years": 6,
      "arm": "스리쿼터"
+    },
+    {
+     "name": "윤수호",
+     "stuff": 44,
+     "control": 46,
+     "stamina": 52,
+     "role": "SP",
+     "age": 32,
+     "durability": 59,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "커브",
+      "포크볼",
+      "스플리터"
+     ],
+     "potential": 45,
+     "pro_years": 9,
+     "arm": "스리쿼터"
+    },
+    {
+     "name": "홍승현",
+     "stuff": 48,
+     "control": 56,
+     "stamina": 60,
+     "role": "SP",
+     "age": 33,
+     "durability": 43,
+     "throws": "L",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "포크볼",
+      "싱커"
+     ],
+     "potential": 52,
+     "pro_years": 10,
+     "arm": "스리쿼터"
     }
    ]
   },
@@ -10762,41 +11308,45 @@
     "arm": "사이드암"
    },
    {
-    "name": "진태양",
-    "stuff": 35,
-    "control": 36,
-    "stamina": 67,
+    "name": "로페스",
+    "stuff": 54,
+    "control": 57,
+    "stamina": 73,
     "role": "SP",
-    "age": 33,
-    "durability": 44,
+    "age": 28,
+    "durability": 54,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
+    "arm": "스리쿼터",
     "repertoire": [
      "직구",
      "슬라이더",
      "체인지업",
-     "포크볼"
-    ],
-    "potential": 36,
-    "pro_years": 14,
-    "arm": "스리쿼터"
-   },
-   {
-    "name": "김서준",
-    "stuff": 48,
-    "control": 45,
-    "stamina": 50,
-    "role": "SP",
-    "age": 34,
-    "durability": 55,
-    "throws": "R",
-    "repertoire": [
-     "직구",
-     "체인지업",
      "커브"
     ],
-    "potential": 46,
-    "pro_years": 11,
-    "arm": "스리쿼터"
+    "potential": 56
+   },
+   {
+    "name": "클라크",
+    "stuff": 59,
+    "control": 58,
+    "stamina": 60,
+    "role": "SP",
+    "age": 29,
+    "durability": 59,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
+    "throws": "L",
+    "arm": "스리쿼터",
+    "repertoire": [
+     "직구",
+     "포크볼",
+     "싱커"
+    ],
+    "potential": 58
    }
   ],
   "lineup": [
@@ -10886,21 +11436,23 @@
     "legs": "느림"
    },
    {
-    "name": "방은우",
+    "name": "크루스",
     "position": "LF",
-    "contact": 51,
-    "power": 54,
-    "eye": 42,
-    "speed": 50,
+    "contact": 63,
+    "power": 61,
+    "eye": 54,
+    "speed": 42,
+    "style": "균형형",
+    "legs": "보통",
     "age": 28,
-    "durability": 68,
+    "durability": 38,
+    "pro_years": 9,
+    "contract": 1,
+    "foreign": true,
     "throws": "R",
     "bats": "R",
-    "fielding": 34,
-    "potential": 49,
-    "pro_years": 9,
-    "style": "균형형",
-    "legs": "보통"
+    "fielding": 46,
+    "potential": 59
    },
    {
     "name": "김예준",
@@ -11527,6 +12079,23 @@
      "pro_years": 8,
      "style": "균형형",
      "legs": "빠름"
+    },
+    {
+     "name": "방은우",
+     "position": "LF",
+     "contact": 51,
+     "power": 54,
+     "eye": 42,
+     "speed": 50,
+     "age": 28,
+     "durability": 68,
+     "throws": "R",
+     "bats": "R",
+     "fielding": 34,
+     "potential": 49,
+     "pro_years": 9,
+     "style": "균형형",
+     "legs": "보통"
     }
    ],
    "pitchers": [
@@ -11860,6 +12429,43 @@
      "potential": 46,
      "pro_years": 0,
      "arm": "오버핸드"
+    },
+    {
+     "name": "진태양",
+     "stuff": 35,
+     "control": 36,
+     "stamina": 67,
+     "role": "SP",
+     "age": 33,
+     "durability": 44,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "슬라이더",
+      "체인지업",
+      "포크볼"
+     ],
+     "potential": 36,
+     "pro_years": 14,
+     "arm": "스리쿼터"
+    },
+    {
+     "name": "김서준",
+     "stuff": 48,
+     "control": 45,
+     "stamina": 50,
+     "role": "SP",
+     "age": 34,
+     "durability": 55,
+     "throws": "R",
+     "repertoire": [
+      "직구",
+      "체인지업",
+      "커브"
+     ],
+     "potential": 46,
+     "pro_years": 11,
+     "arm": "스리쿼터"
     }
    ]
   },

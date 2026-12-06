@@ -210,3 +210,66 @@ def amateur_line(r: random.Random, d: dict) -> str:
     avg = max(0.180, 0.270 + (d["contact"] - 40) * 0.0045 + r.gauss(0, 0.02))
     hr = max(0, round((d["power"] - 38) * 0.22 + r.gauss(0, 1.2)))
     return f"{school} 타율 {f'{avg:.3f}'.lstrip('0')}, {hr}홈런"
+
+
+# ---- 외국인 선수 ----
+# 구단마다 선발 2명·타자 1명. 해외 리그에서 뛰던 전성기 선수라 지금 기량이 리그 1군 평균보다 높고 더 오르지 않는다.
+# 이름은 성만 쓴다 (리그에 같은 성이 있으면 다른 성)
+FOREIGN_NAMES = [
+    "스미스", "존슨", "윌리엄스", "브라운", "밀러", "데이비스", "가르시아", "로드리게스", "마르티네스", "에르난데스",
+    "로페스", "곤살레스", "윌슨", "앤더슨", "테일러", "토머스", "무어", "마틴", "잭슨", "화이트",
+    "해리스", "클라크", "루이스", "워커", "페레스", "산체스", "라미레스", "토레스", "리베라", "플로레스",
+    "히메네스", "모랄레스", "카스티요", "멘도사", "바르가스", "오르티스", "레예스", "크루스", "디아스", "고메스",
+    "켈리", "베일리", "쿠퍼", "하워드", "브룩스", "그레이", "왓슨", "헤이스", "포스터", "벨",
+]
+FOREIGN_EDGE = {"B": 9.0, "P": 3.0}  # 지금 기량(평균 능력치)이 리그 1군 평균보다 이만큼 높다 (평균, 타자·투수)
+FOREIGN_SPREAD = 4.0  # 그 표준편차
+FOREIGN_AGE = (29.5, 2.2)  # 나이 (평균, 표준편차), 26~34세
+# 외국인 타자의 포지션 비율: 타격이 중요한 자리가 많다 (포수는 없다)
+FOREIGN_POSITIONS = {"1B": 4, "LF": 3, "RF": 3, "3B": 2, "DH": 2, "CF": 1, "2B": 1, "SS": 1}
+FOREIGN_PRO_YEARS = 9  # 해외에서 뛴 연차로 친다 (연봉은 시장 가치를 그대로 받는다)
+
+
+FOREIGN_GIVEN = ["존", "마이크", "라이언", "에릭", "케빈", "호세", "카를로스", "루이스", "미겔", "닉"]  # 성이 모두 쓰였을 때 앞에 붙인다
+
+
+def foreign_name(r: random.Random, used: set[str]) -> str:
+    left = [n for n in FOREIGN_NAMES if n not in used]
+    if not left:
+        left = [f"{g} {n}" for g in FOREIGN_GIVEN for n in FOREIGN_NAMES if f"{g} {n}" not in used]
+    n = r.choice(left)
+    used.add(n)
+    return n
+
+
+def _foreign_body(r: random.Random) -> dict:
+    age = max(26, min(34, round(r.gauss(*FOREIGN_AGE))))
+    return {"age": age, "durability": max(20, min(90, round(r.gauss(50, 13)))), "pro_years": FOREIGN_PRO_YEARS,
+            "contract": 1, "foreign": True}
+
+
+def foreign_batter(r: random.Random, position: str, used: set[str], level: float) -> dict:
+    """외국인 타자: 리그 1군 평균(level, 평균 능력치)보다 FOREIGN_EDGE쯤 높은 기량, 주로 파워형."""
+    style = r.choices(list(STYLE_RATE), weights=(0.55, 0.2, 0.25), k=1)[0]
+    legs = r.choices(list(LEGS_SHIFT), weights=LEGS_RATE[style], k=1)[0]
+    target = level + r.gauss(FOREIGN_EDGE["B"], FOREIGN_SPREAD)
+    dc, dp = STYLE_SHIFT[style]
+    c, p, e = (clamp(target + 1.5 * d + r.gauss(0, 4)) for d in (dc, dp, -1))
+    base_speed = _TEMPLATE[position][3] + 4
+    d = {"name": foreign_name(r, used), "position": position, "contact": c, "power": p, "eye": e,
+         "speed": clamp(base_speed + LEGS_SHIFT[legs] + r.gauss(0, 5)), "style": style, "legs": legs,
+         **_foreign_body(r)}
+    d.update(batter_extras(r, position, farm=False))
+    d["potential"] = round((c + p + e) / 3)
+    return d
+
+
+def foreign_pitcher(r: random.Random, used: set[str], level: float) -> dict:
+    """외국인 선발 투수: 리그 1군 평균보다 FOREIGN_EDGE쯤 높은 기량, 체력이 좋다."""
+    target = level + r.gauss(FOREIGN_EDGE["P"], FOREIGN_SPREAD)
+    s, c = clamp(target + 1 + r.gauss(0, 4)), clamp(target - 1 + r.gauss(0, 4))
+    d = {"name": foreign_name(r, used), "stuff": s, "control": c, "stamina": clamp(64 + r.gauss(0, 7)),
+         "role": "SP", **_foreign_body(r)}
+    d.update(rookie_pitcher_extras(r, "SP"))
+    d["potential"] = round((s + c) / 2)
+    return d

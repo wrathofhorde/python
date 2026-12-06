@@ -36,6 +36,10 @@ PERFORMANCE_WEIGHT = 0.5  # 시장 가치에서 성적 가치의 비중
 CUT_LIMIT = 0.7  # 지난해 연봉의 이 비율 아래로는 깎지 않는다
 PRE_FA_SHARE = 0.6  # FA 전에는 (시장 가치 − 최저)의 이 비율 × 연차/FA_YEARS만 얹는다
 UNIT = 100  # 반올림 단위 (만원)
+# 외국인 선수: 1년 계약이라 해마다 시장 가치(성적 포함)를 받되 상한이 있다. 삭감 한도·FA 전 비율은 없다.
+# 구단 연봉 총액 상한(`engine/club.py`)에는 넣지 않는다 (KBO처럼 따로)
+FOREIGN_NEW_PAY = 40000  # 처음 계약하는 외국인 선수의 연봉 상한 4억
+FOREIGN_MAX_PAY = 100000  # 재계약한 외국인 선수의 연봉 상한 10억
 
 
 def league_level(teams: list[Team]) -> float:
@@ -74,6 +78,9 @@ def market_value(x: Batter | Pitcher, level: float = DEFAULT_LEVEL) -> float:
 def salary(x: Batter | Pitcher, level: float = DEFAULT_LEVEL) -> int:
     """이번 시즌 연봉 (만원)."""
     m = market_value(x, level)
+    if x.foreign:
+        cap = FOREIGN_MAX_PAY if x.last_salary else FOREIGN_NEW_PAY
+        return round(min(cap, m) / UNIT) * UNIT
     share = 1.0 if x.pro_years >= FA_YEARS else PRE_FA_SHARE * x.pro_years / FA_YEARS
     pay = max(MIN_SALARY + share * (m - MIN_SALARY), CUT_LIMIT * x.last_salary)
     return round(pay / UNIT) * UNIT
@@ -88,6 +95,11 @@ class Payroll:
     @property
     def total(self) -> int:
         return sum(self.pay.values())
+
+    @property
+    def foreign(self) -> int:
+        """외국인 선수 연봉 합 (총액 상한에 넣지 않는다)."""
+        return sum(v for x, v in self.pay.items() if x.foreign)
 
     @property
     def first_total(self) -> int:

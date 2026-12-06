@@ -26,7 +26,7 @@ from .team import Team
 if TYPE_CHECKING:
     from .season import Season
 
-BROADCAST = 500000  # 중계권료 50억 (구단마다 같은 금액)
+BROADCAST = 560000  # 중계권료 56억 (구단마다 같은 금액. 외국인 선수 연봉이 생기면서 50억에서 올림)
 TICKET = 0.8  # 관중 1명당 구단 몫 객단가 8,000원 (표값에서 판매 수수료·구장 사용료 등을 뺀 몫)
 HOME_SHARE = 0.72  # 입장 수입 중 홈 팀 몫. 나머지는 원정 팀
 OPERATING = 600000  # 운영비 60억

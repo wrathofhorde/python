@@ -1229,16 +1229,16 @@ class Season:
     def format_payrolls(self) -> str:
         """구단별 연봉 총액 (많은 순)과 최고 연봉 선수."""
         w = max(width(t.name) for t in self.teams) + 2
-        rows = [ljust("구단", w) + "   총액  1군 몫  선수  최고 연봉"]
+        rows = [ljust("구단", w) + "   총액  1군 몫  외국인  선수  최고 연봉"]
         for t in sorted(self.teams, key=lambda t: -self.payrolls[t].total):
             pr = self.payrolls[t]
             (x, v), = pr.top()
-            rows.append(f"{ljust(t.name, w)}{money(pr.total):>7}{money(pr.first_total):>8}{len(pr.pay):>6}"
+            rows.append(f"{ljust(t.name, w)}{money(pr.total):>7}{money(pr.first_total):>8}{money(pr.foreign):>8}{len(pr.pay):>6}"
                         f"  {x.name} {money(v)}")
         totals = [pr.total for pr in self.payrolls.values()]
         pays = sorted(v for pr in self.payrolls.values() for x, v in pr.pay.items() if x in pr.first)
         rows.append(f"  구단 평균 {money(round(sum(totals) / len(totals)))}, 1군 평균 연봉 {money(round(sum(pays) / len(pays)))},"
-                    f" 1군 중간값 {money(pays[len(pays) // 2])}")
+                    f" 1군 중간값 {money(pays[len(pays) // 2])} (외국인 연봉은 총액 상한에 넣지 않는다)")
         return "\n".join(rows)
 
     def format_report(self) -> str:

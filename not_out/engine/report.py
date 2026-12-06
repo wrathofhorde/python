@@ -112,10 +112,10 @@ class TeamReport:
     def trade_targets(self, key: str, teams: list[Team], skip: set | None = None,
                       n: int = TARGETS_SHOWN) -> list[tuple[Team, Batter | Pitcher]]:
         """다른 구단에서 이 자리를 메울 만한 선수: 지금 주전보다 기량이 높은 선수를 기량 순서로 n명.
-        그런 선수가 없으면 그 자리 기량 상위 n명. 지명타자 자리는 모든 타자를 본다. skip: 뺄 선수 (FA로 나갈 선수 등)."""
+        그런 선수가 없으면 그 자리 기량 상위 n명. 지명타자 자리는 모든 타자를 본다. 외국인 선수는 트레이드하지 않아서 뺀다. skip: 뺄 선수 (FA로 나갈 선수 등)."""
         skip = skip or set()
         pool = [(t, x) for t in teams if t is not self.team for x in t.org_batters + t.org_pitchers
-                if x not in skip and (isinstance(x, Batter) if key == "DH" else self.key_of(x) == key)]
+                if x not in skip and not x.foreign and (isinstance(x, Batter) if key == "DH" else self.key_of(x) == key)]
         pool.sort(key=lambda tx: -tx[1].overall)
         better = [tx for tx in pool if tx[1].overall > self.bar(key)]
         return (better or pool)[:n]

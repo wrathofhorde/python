@@ -92,6 +92,7 @@ class ClubView:
     released: list[Batter | Pitcher] = field(default_factory=list)
     # 계약이 끝나 FA 시장에 나갈 선수. 연봉 정리 때는 남는다고 보고 세지만(정리 대상은 아니다), 시장이 열리면 뺀다
     leaving: list[Batter | Pitcher] = field(default_factory=list)
+    foreign: int = 0  # 다음 시즌 외국인 선수 연봉 (예상, pay에는 없다. 총액 상한에 넣지 않고 쓸 수 있는 돈에서 먼저 뺀다)
     allowed: int = 0  # FA 시장에서 감당할 적자: 연봉 정리 뒤 FA가 모두 남는다고 본 예상 적자 (없으면 0)
 
     @property
@@ -102,8 +103,8 @@ class ClubView:
 
     @property
     def budget(self) -> int:
-        """다음 시즌 연봉에 쓸 수 있는 돈: 중계권 + 지난 시즌 정규시즌 입장 수입 − 운영비."""
-        return BROADCAST + self.book.gate_home + self.book.gate_away - OPERATING
+        """다음 시즌 국내 선수 연봉에 쓸 수 있는 돈: 중계권 + 지난 시즌 정규시즌 입장 수입 − 운영비 − 외국인 선수 연봉."""
+        return BROADCAST + self.book.gate_home + self.book.gate_away - OPERATING - self.foreign
 
     @property
     def repay(self) -> int:
@@ -238,15 +239,16 @@ def boost_note(team: Team, season: Season) -> str:
 
 def club_view(team: Team, season: Season, book: Ledger, players: list[Batter | Pitcher], rookies: int,
               pay: dict[Batter | Pitcher, int] | None = None, funds: int | None = None,
-              leaving: list[Batter | Pitcher] | None = None) -> ClubView:
+              leaving: list[Batter | Pitcher] | None = None, foreign: int = 0) -> ClubView:
     """스토브리그에서 볼 돈 사정. pay가 없으면 다음 시즌 예상 연봉을 계산한다 (성장·노쇠를 반영한 뒤에 부른다).
-    leaving: 계약이 끝나 FA 시장에 나갈 선수 (players에 들어 있어야 한다)."""
+    leaving: 계약이 끝나 FA 시장에 나갈 선수 (players에 들어 있어야 한다). players에 외국인 선수는 넣지 않고,
+    그 연봉(예상)은 foreign으로 준다."""
     gate = season.gates[team]
     occ = gate.avg / season.capacity[team] if gate.games else 0.0
     level = season.talent_level
     pay = pay if pay is not None else {x: salary(x, level) for x in players}
     view = ClubView(team, book, team.funds if funds is None else funds, occ, pay, rookies, level,
-                    leaving=list(leaving or []))
+                    leaving=list(leaving or []), foreign=foreign)
     if view.payroll > SALARY_CAP:
         view.must_cut, view.cut_reason = view.payroll - SALARY_CAP, f"연봉 총액 상한 {money(SALARY_CAP)} 초과"
     if view.funds < FUNDS_FLOOR and view.payroll - view.limit > view.must_cut:
@@ -261,9 +263,10 @@ def preview_view(team: Team, season: Season) -> ClubView:
     from .finance import ledgers
     book = ledgers(season)[team]
     pr = season.payrolls[team]
-    pay = dict(pr.pay)
+    pay = {x: v for x, v in pr.pay.items() if not x.foreign}
     leaving = [x for x in fa_preview([team], season) if x.player in pr.first]  # 계약이 끝나 FA 시장에 나갈 1군 선수
-    return club_view(team, season, book, list(pay), 0, pay, team.funds + book.profit, [f.player for f in leaving])
+    return club_view(team, season, book, list(pay), 0, pay, team.funds + book.profit, [f.player for f in leaving],
+                     pr.foreign)
 
 
 def force_cuts(view: ClubView, chosen: list[Batter | Pitcher]) -> list[Batter | Pitcher]:
@@ -356,7 +359,7 @@ def free_agent(x: Batter | Pitcher, origin: Team, level: float, released: bool =
 
 def fa_due(x: Batter | Pitcher) -> bool:
     """오프시즌 전에 보면 이번 오프시즌에 계약이 끝나 FA가 되는 선수인지 (연차·계약 연수를 넘기기 전 값으로 본다)."""
-    return x.pro_years + 1 >= FA_YEARS and x.contract <= 1
+    return not x.foreign and x.pro_years + 1 >= FA_YEARS and x.contract <= 1
 
 
 def fa_preview(teams: list[Team], season: Season) -> list[FreeAgent]:

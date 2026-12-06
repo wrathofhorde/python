@@ -238,7 +238,7 @@ PROSPECT_ROOM = (6, 12)  # 잠재력은 바꾼 선수의 지금 기량보다 이
 
 
 def _prospect_roster(rosters: list[dict], rng: random.Random) -> dict:
-    """rosters[0](플레이어 구단)의 FA 자격 선수를 연봉이 높은 순서로 젊은 유망주로 바꿔,
+    """rosters[0](플레이어 구단)의 FA 자격 국내 선수를 연봉이 높은 순서로 젊은 유망주로 바꿔,
     첫 시즌 연봉 총액이 PROSPECT_PAYROLL 아래가 될 때까지. 자리(포지션·역할·1군/2군)는 그대로다."""
     from .newplayer import MAX_POTENTIAL, make_name
     from .player import FA_YEARS, Batter
@@ -248,7 +248,7 @@ def _prospect_roster(rosters: list[dict], rng: random.Random) -> dict:
     level = league_level(teams)
     team = teams[0]
     used = {x.name for t in teams for x in t.org_batters + t.org_pitchers}
-    xs = team.org_batters + team.org_pitchers
+    xs = [x for x in team.org_batters + team.org_pitchers if not x.foreign]  # 외국인 연봉은 총액에 넣지 않는다
     total = sum(salary(x, level) for x in xs)
     for x in sorted([x for x in xs if x.pro_years >= FA_YEARS], key=lambda x: -salary(x, level)):
         if total <= PROSPECT_PAYROLL:
