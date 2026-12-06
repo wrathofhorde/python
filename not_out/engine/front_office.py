@@ -17,7 +17,7 @@
 결정을 바꿔도 다른 구단의 결과나 난수 순서가 흔들리지 않게 하려는 것이다.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from .team import Manager, Scout, Team
@@ -60,6 +60,7 @@ class DraftTurn:
     round: int
     number: int  # 전체 지명 순번 (이번 차례가 몇 번째인지)
     open_keys: list[tuple[str, str]]  # 아직 채우지 못한 빈자리 (나간 선수의 포지션·역할)
+    needs: list[tuple[str, str]] = field(default_factory=list)  # 부족한 자리 (빈자리 대신 지명할 수 있다)
 
 
 class FrontOffice:
@@ -82,8 +83,10 @@ class FrontOffice:
         return max(pool, key=lambda s: s.reputation)
 
     def choose_pick(self, turn: DraftTurn, candidates: list[Candidate]) -> Candidate:
-        """이번 차례에 지명할 선수. candidates는 빈자리에 맞는 선수뿐이다. 자동은 우리 스카우트의 평가 1위."""
-        return max(candidates, key=lambda c: c.grade)
+        """이번 차례에 지명할 선수. candidates는 빈자리나 부족한 자리(turn.needs)에 맞는 선수뿐이다.
+        자동은 우리 스카우트의 평가에 부족한 자리면 NEED_BONUS를 더해 1위."""
+        from .offseason import NEED_BONUS
+        return max(candidates, key=lambda c: c.grade + (NEED_BONUS if c.prospect.key in turn.needs else 0))
 
     def trim_payroll(self, team: Team, view: "ClubView") -> list:
         """내보낼 선수 (보통 view.candidates()의 고액 선수, 남아 있는 선수면 누구든). 자동은 예상 적자일 때

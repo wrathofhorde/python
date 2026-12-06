@@ -65,6 +65,15 @@ SCOUT_OVERALL_NOISE = 2.5  # 실력 50인 스카우트가 지금 기량을 볼 �
 SCOUT_SKILL_EFFECT = 0.02  # 실력 1당 오차가 줄어드는 정도. 실력 80이면 오차 0.55배, 20이면 1.8배
 FOCUS_ON, FOCUS_OFF = 0.7, 1.15  # 전문 분야는 오차 0.7배, 그 밖은 1.15배
 GRADE_POTENTIAL_WEIGHT = 0.7  # 평가 = 잠재력 × 0.7 + 지금 기량 × 0.3
+# 부족한 자리를 고려한 지명: 구단 선수단의 자리별 인원(ROSTER_SHAPE)에서 DRAFT_DRIFT명까지는 벗어나도 된다
+ROSTER_SHAPE = {("B", "C"): 6, ("B", "1B"): 3, ("B", "2B"): 5, ("B", "3B"): 4, ("B", "SS"): 3, ("B", "LF"): 4,
+                ("B", "CF"): 4, ("B", "RF"): 3, ("B", "DH"): 1, ("P", "SP"): 12, ("P", "RP"): 20}
+DRAFT_DRIFT = 1
+NEED_STARTERS = {("B", k): 1 for k in ("C", "1B", "2B", "3B", "SS", "LF", "CF", "RF")} | {("P", "SP"): 5,
+                                                                                         ("P", "RP"): 4}
+NEED_SHARE = 0.3  # 자리별 앞날 전력(주전감의 기량, 25세 이하는 잠재력)이 리그 아래쪽 이 비율이면 부족한 자리
+NEED_AGE = 25
+NEED_BONUS = 3.0  # 자동 지명: 부족한 자리 선수의 평가에 더하는 값 (한 드래프트에 자리마다 한 번)
 
 # 1군 타자 구성 (주전 9명 + 벤치)
 FIRST_TEAM_BATTERS = {"C": 2, "IF": 7, "OF": 5}
@@ -306,13 +315,57 @@ def scout_view(scout: Scout, p: Prospect, rng: random.Random) -> tuple[float, fl
     return seen_potential, GRADE_POTENTIAL_WEIGHT * seen_potential + (1 - GRADE_POTENTIAL_WEIGHT) * seen_overall
 
 
+def _future(x: Batter | Pitcher) -> float:
+    return max(x.overall, x.potential) if x.age <= NEED_AGE else x.overall
+
+
+def draft_needs(teams: list[Team], vacancies: dict[Team, list[tuple[str, str]]]) -> dict[Team, list[tuple[str, str]]]:
+    """구단마다 부족한 자리: 앞날 전력이 리그 아래쪽(NEED_SHARE)인 자리, 빈자리를 채워도 인원이 모자란 자리."""
+    score: dict[tuple[str, str], dict[Team, float]] = {}
+    for key, n in NEED_STARTERS.items():
+        for t in teams:
+            vals = sorted((_future(x) for x in t.org_batters + t.org_pitchers if _vacancy_key(x) == key), reverse=True)
+            vals = (vals + [0.0] * n)[:n]
+            score.setdefault(key, {})[t] = sum(vals) / n
+    low = max(1, round(len(teams) * NEED_SHARE))
+    out: dict[Team, list[tuple[str, str]]] = {t: [] for t in teams}
+    for key, by_team in score.items():
+        for t in sorted(teams, key=lambda t: by_team[t])[:low]:
+            out[t].append(key)
+    for t in teams:
+        for key, want in ROSTER_SHAPE.items():
+            if _projected(t, vacancies[t], key) < want and key not in out[t]:
+                out[t].append(key)
+    return out
+
+
+def _projected(team: Team, open_keys: list[tuple[str, str]], key: tuple[str, str]) -> int:
+    """빈자리를 다 채웠을 때 그 자리 인원."""
+    return sum(_vacancy_key(x) == key for x in team.org_batters + team.org_pitchers) + open_keys.count(key)
+
+
+def _swap_for(team: Team, open_keys: list[tuple[str, str]], key: tuple[str, str]) -> tuple[str, str] | None:
+    """부족한 자리 key를 빈자리 대신 지명할 때 내줄 빈자리 (인원이 가장 남는 자리). 못 바꾸면 None."""
+    if key in open_keys:
+        return key
+    if key not in ROSTER_SHAPE or _projected(team, open_keys, key) + 1 > ROSTER_SHAPE[key] + DRAFT_DRIFT:
+        return None
+    spare = [(v, _projected(team, open_keys, v) - ROSTER_SHAPE.get(v, 0)) for v in dict.fromkeys(open_keys)]
+    spare = [(v, extra) for v, extra in spare if v in ROSTER_SHAPE and extra - 1 >= -DRAFT_DRIFT]
+    if not spare:
+        return None
+    return max(spare, key=lambda ve: ve[1])[0]
+
+
 def run_draft(order: list[Team], vacancies: dict[Team, list[tuple[str, str]]], rng: random.Random,
               used: set[str], year: int, report: OffseasonReport,
               offices: dict[str, FrontOffice] | None = None) -> None:
     """order 순서로 라운드마다 한 명씩, 팀의 빈자리가 다 찰 때까지 지명한다.
     offices: 구단 약칭별 결정 주체. 없는 구단은 스카우트의 평가 1위를 지명한다."""
     offices = offices or {}
-    pool = make_pool([k for v in vacancies.values() for k in v], rng, used)
+    needs = draft_needs(order, vacancies)
+    # 부족한 자리로 지명해도 다른 구단의 빈자리 몫이 모자라지 않게, 부족한 자리 수만큼 대상 선수를 더 만든다
+    pool = make_pool([k for v in vacancies.values() for k in v] + [k for v in needs.values() for k in v], rng, used)
     report.pool_size, report.order = len(pool), list(order)
     views = {t: {id(p): scout_view(t.scout, p, rng) for p in pool} for t in order}
     number, rnd = 0, 0
@@ -323,14 +376,17 @@ def run_draft(order: list[Team], vacancies: dict[Team, list[tuple[str, str]]], r
             if not open_keys:
                 continue
             view = views[team]
-            fits = [Candidate(p, *view[id(p)]) for p in pool if p.key in open_keys]
-            turn = DraftTurn(team, year, rnd, number + 1, list(open_keys))
+            wants = [k for k in needs[team] if _swap_for(team, open_keys, k) is not None]
+            fits = [Candidate(p, *view[id(p)]) for p in pool if p.key in open_keys or p.key in wants]
+            turn = DraftTurn(team, year, rnd, number + 1, list(open_keys), list(wants))
             chosen = offices.get(team.short, AUTO).choose_pick(turn, fits)
             pick = chosen.prospect
             if not any(c.prospect is pick for c in fits):
                 raise ValueError(f"{team.short}: 빈자리에 맞지 않거나 이미 지명된 선수 ({pick.data['name']})")
+            if pick.key in needs[team]:
+                needs[team].remove(pick.key)
+            open_keys.remove(_swap_for(team, open_keys, pick.key))
             pool.remove(pick)
-            open_keys.remove(pick.key)
             number += 1
             data = dict(pick.data, draft_year=year, draft_pick=number)
             if pick.key[0] == "B":

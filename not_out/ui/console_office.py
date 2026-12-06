@@ -284,14 +284,18 @@ class ConsoleOffice(FrontOffice):
             self.draft_year, self.delegate_draft = turn.year, False
             sc = turn.team.scout
             self.say(f"\n■ {turn.year}년째 시즌 뒤 신인 드래프트 — {turn.team.name} (스카우트 {sc.name}, 전문 {sc.focus})")
-            self.say("  번호로 지명, Enter = 스카우트 추천(평가 1위), a = 남은 지명을 모두 스카우트에게 맡기기")
+            self.say("  번호로 지명, Enter = 스카우트 추천(평가 1위, 부족한 자리는 조금 높게), a = 남은 지명을 모두 스카우트에게 맡기기")
         if self.delegate_draft:
             return best
         ranked = sorted(candidates, key=lambda c: -c.grade)[:SHOW_CANDIDATES]
         need = ", ".join(f"{_key_name(k)} {n}" if n > 1 else _key_name(k) for k, n in Counter(turn.open_keys).items())
-        self.say(f"\n  {turn.round}라운드 전체 {turn.number}순위 — 빈자리: {need}")
+        if best not in ranked:
+            ranked[-1] = best
+        wants = f" · 부족한 자리(빈자리 대신): {', '.join(_key_name(k) for k in turn.needs)}" if turn.needs else ""
+        self.say(f"\n  {turn.round}라운드 전체 {turn.number}순위 — 빈자리: {need}{wants}")
         for i, c in enumerate(ranked, 1):
-            self.say(f"    {i:>2}) {_describe(c)}")
+            mark = " [추천]" if c is best else " [부족]" if c.prospect.key in turn.needs else ""
+            self.say(f"    {i:>2}) {_describe(c)}{mark}")
         got = self._choose("  누구를 지명할까요? ", len(ranked), "a")
         if got == "a":
             self.delegate_draft = True

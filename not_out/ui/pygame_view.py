@@ -2823,13 +2823,17 @@ class GameView:
             need = Counter(turn.open_keys)
             rows += self._text_rows(f"빈자리 {len(turn.open_keys)}곳: " + ", ".join(
                 self._key_label(k) + (f" {n}" if n > 1 else "") for k, n in need.items()), width)
+            if turn.needs:
+                rows += self._text_rows("부족한 자리: " + ", ".join(self._key_label(k) for k in turn.needs), width, ACCENT)
             rows += self._text_rows(f"스카우트 {sc.name} (전문 {sc.focus}) · 순위가 낮은 팀부터 라운드마다 한 명씩, "
-                                    "빈자리와 같은 포지션만 지명해요", width, DIM, tiny)
+                                    "빈자리와 같은 포지션이나 부족한 자리(빈자리 하나 대신, 자리마다 인원 ±1까지)를 "
+                                    "지명해요", width, DIM, tiny)
             rows.append(("gap", 6))
             rows.append(("buttons", 44, [("직접 지명", ("choice", "direct"), choice == "direct"),
                                          ("스카우트에게 맡기기", ("choice", "auto"), choice == "auto")]))
             rows += self._text_rows("직접 지명하면 우리 차례마다 스카우트 보고서 상위 10명 중에서 골라요. "
-                                    "중간에 남은 지명을 맡길 수도 있어요. 맡기면 스카우트 평가 1위를 뽑아요.", width, DIM, tiny)
+                                    "중간에 남은 지명을 맡길 수도 있어요. 맡기면 스카우트 평가 1위를 뽑되 "
+                                    "부족한 자리 선수는 평가를 조금 높게 쳐요.", width, DIM, tiny)
             rows.append(("gap", 6))
             rows.append(("head", 28, "스카우트 보고서 상위", "평가 · 본 잠재력"))
             for c in sorted(cands, key=lambda c: -c.grade)[:5]:
@@ -2842,14 +2846,21 @@ class GameView:
             rows.append(("head", 28, f"{turn.round}라운드 · 전체 {turn.number}순위", f"빈자리 {len(turn.open_keys)}곳"))
             rows += self._text_rows("남은 빈자리: " + ", ".join(
                 self._key_label(k) + (f" {n}" if n > 1 else "") for k, n in need.items()), width, DIM, tiny)
+            if turn.needs:
+                rows += self._text_rows("부족한 자리: " + ", ".join(self._key_label(k) for k in turn.needs), width,
+                                        ACCENT, tiny)
             rows.append(("buttons", 38, [("남은 지명 스카우트에게 맡기기", ("choice", "auto"), choice == "auto")]))
+            best = AUTO.choose_pick(turn, cands)
             ranked = sorted(cands, key=lambda c: -c.grade)[:DRAFT_SHOWN]
-            for i, c in enumerate(ranked):
+            if best not in ranked:
+                ranked[-1] = best
+            for c in ranked:
                 d = c.prospect.data
                 lines = [(f"{d['name']} {self._prospect_kind(d)}", TEXT, small),
                          (f"평가 {c.grade:.1f} · 본 잠재력 {c.seen_potential:.0f}", DIM, tiny)]
                 lines += [(part, DIM, tiny) for part in _wrap(c.prospect.line, tiny, width - 8)[:2]]
-                rows.append(self._card(lines, ("스카우트 1위", ACCENT) if i == 0 else None,
+                tag = ("추천", ACCENT) if c is best else ("부족한 자리", DIM) if c.prospect.key in turn.needs else None
+                rows.append(self._card(lines, tag,
                                        BTN if d["name"] == choice else CARD, ("choice", d["name"])))
             rows += self._text_rows("평가는 우리 스카우트가 본 잠재력 × 0.7 + 지금 기량 × 0.3이에요. 실제 잠재력은 몰라요.",
                                     width, DIM, tiny)
