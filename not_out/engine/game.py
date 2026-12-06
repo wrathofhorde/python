@@ -160,6 +160,16 @@ SHIFT_USE = 0.4  # 시프트를 거는 비율 = 0.4 + 0.5 × 운영 감각(aware
 SHIFT_TO_OUT = 0.12  # 시프트에 걸리면 안타 중 이만큼이 땅볼 아웃
 SHIFT_TO_HIT = 0.05  # 땅볼 아웃 중 이만큼은 비워 둔 쪽으로 빠지는 안타
 
+# ---- 전진 수비: 3루 주자를 홈에서 막으려고 내야수가 앞으로 나온다 ----
+INFIELD_IN_USE = 0.5  # 감독이 거는 비율 = 0.5 + 0.5 × 운영 감각 (7회 이후 그 주자가 동점·역전 점수, 2사 전)
+INFIELD_IN_TO_HIT = 0.15  # 땅볼 아웃 중 이만큼이 앞으로 나온 내야를 빠지는 안타
+INFIELD_IN_SCORE = 0.1  # 땅볼 아웃 때 (밀려나지 않는) 3루 주자가 홈에 들어오는 비율 (보통은 0.5)
+
+# ---- 감독의 고의4구: 1루가 비고 득점권에 주자, 7회 이후 1점 차 안 ----
+IBB_MIN = 50  # 타자 기량(컨택·파워·선구안 평균)이 이 이상이고
+IBB_GAP = 6  # 다음 타자보다 이만큼 이상 높을 때
+IBB_USE = 0.5  # 거르는 비율 = 0.5 + 0.5 × 운영 감각
+
 # ---- 비디오 판독 ----
 CHALLENGES = 2  # 팀당 한 경기 요청 횟수 (번복돼도 줄어든다)
 CLOSE_PLAY = {"steal": 0.25, "pickoff": 0.4, "run": 0.12, "first_out": 0.04, "first_hit": 0.06}  # 접전이 되는 비율
@@ -280,6 +290,8 @@ class Game:
         self._act: str | None = None  # 이번 차례에 쓰는 공격 작전
         self._held: set[Pitcher] = set()  # 지시로 올린 투수: 한 타자를 상대하기 전에는 감독이 바꾸지 않는다
         self._walk_order: Team | None = None  # 다음 타자를 고의4구로 내보내라는 지시를 낸 수비 팀
+        self._infield_order: Team | None = None  # 다음 타석에 전진 수비를 하라는 지시를 낸 수비 팀
+        self._infield_in = False  # 이번 타석에 수비 팀이 전진 수비를 하는지
         # 투수 교체를 플레이어가 직접 하는 팀: 감독이 바꿀 때라고 보면 바꾸지 않고 멈춰서 advice에 추천을 남긴다
         self.manual: set[Team] = set()
         self.advice: tuple[Team, str, Pitcher] | None = None  # (팀, 이유, 추천 투수): 이번 차례가 멈춘 까닭
@@ -365,6 +377,8 @@ class Game:
         order, self._order = self._order, None
         self._act = order[1] if order is not None and order[0] is self.batting else None
         walk, self._walk_order = self._walk_order, None
+        infield, self._infield_order = self._infield_order, None
+        self._infield_in = False
         self._maybe_pinch_run(lines)
         # 타석 전(투구 사이)의 일: 견제, 도루, 폭투·포일·보크
         for event in (self._maybe_pickoff, self._maybe_steal, self._maybe_loose_ball):
@@ -377,6 +391,10 @@ class Game:
             if self.outs >= 3:  # 견제사·도루 실패로 이닝 종료. 타자는 다음 이닝 선두로 나온다
                 return self._close(lines)
         self._maybe_pinch_hit(lines)
+        if walk is not self.fielding and self._wants_walk():
+            walk = self.fielding
+        if walk is not self.fielding:
+            self._infield_in = self._wants_infield_in(infield is self.fielding)
         batter = self.batting.next_batter()
         pitcher = self.fielding.pitcher
         self._resp[batter] = pitcher
@@ -420,6 +438,8 @@ class Game:
         else:
             self._hit_run = act != "swing" and self._wants_hit_run(batter)
             text = self._swing(batter, pitcher, st, bl, pl, seen, cold)
+            if self._infield_in:
+                text = "전진 수비. " + text
             if self._hit_run:
                 self.events["히트 앤드 런"] += 1
                 if self._play.kind not in ("walk", "hit_by_pitch"):  # 볼넷이면 주자가 그냥 걸어간다
@@ -498,6 +518,12 @@ class Game:
                 outcome = Outcome.SINGLE
                 self.events["시프트 안타"] += 1
                 prefix = "시프트로 비워 둔 쪽으로 빠집니다! "
+        if self._infield_in:
+            self.events["전진 수비"] += 1
+            if outcome == Outcome.GROUND_OUT and self.rng.random() < INFIELD_IN_TO_HIT:
+                outcome = Outcome.SINGLE
+                self.events["전진 수비 안타"] += 1
+                prefix = "앞으로 나온 내야를 빠져나갑니다! "
         outcome = self._first_base_call(outcome)
         n = pitches_thrown(outcome, self.rng)
         pl.pitches += n
@@ -584,6 +610,7 @@ class Game:
             return {"side": "field", "pitcher": team.pitcher,
                     "pitchers": [p for p in team.bullpen if p not in used and p is not team.pitcher],
                     "batter": self.batting.lineup[self.batting.order_idx], "walk": self._walk_order is team,
+                    "infield": self._infield_order is team, "can_infield": self._can_infield_in(),
                     "manual": team in self.manual,
                     "advice": self.advice[1:] if self.advice is not None and self.advice[0] is team else None}
         target = self._steal_target()
@@ -609,6 +636,9 @@ class Game:
         elif kind == "walk" and opt.get("side") == "field":
             self._walk_order = team
             lines.append(f"  ↳ 고의4구 지시({team.short}): {opt['batter'].name}")
+        elif kind == "infield" and opt.get("side") == "field" and opt["can_infield"]:
+            self._infield_order = team
+            lines.append(f"  ↳ 전진 수비 지시({team.short})")
         elif kind == "manual" and opt:
             on = bool(cmd.get("on", True))
             if on != (team in self.manual):
@@ -1168,6 +1198,43 @@ class Game:
             return mode == "항상"
         return self.rng.random() < SHIFT_USE + 0.5 * self.fielding.awareness
 
+    def _can_infield_in(self) -> bool:
+        """전진 수비: 2사 전 3루에 주자가 있을 때."""
+        return self.outs < 2 and self.bases[2] is not None
+
+    def _wants_infield_in(self, ordered: bool) -> bool:
+        """수비 팀이 이번 타석에 전진 수비를 하는지. 지시(ordered)나 운영 방침(`Team.policy["infield"]`: 항상 / 안 함)이
+        있으면 그대로, 없으면 감독이 7회 이후 3루 주자가 동점·역전 점수일 때 운영 감각만큼 건다."""
+        if not self._can_infield_in():
+            return False
+        if ordered:
+            return True
+        mode = self.fielding.policy.get("infield")
+        if mode is not None:
+            return mode == "항상"
+        fi = 0 if self.fielding is self.away else 1
+        lead = self.stats[fi].runs - self.stats[1 - fi].runs
+        if self.inning < 7 or not 0 <= lead <= 1:
+            return False
+        return self.rng.random() < INFIELD_IN_USE + 0.5 * self.fielding.awareness
+
+    def _wants_walk(self) -> bool:
+        """감독이 다음 타자를 고의4구로 거르는지: 1루가 비고 득점권에 주자가 있을 때, 7회 이후 1점 차 안에서 강타자 뒤에
+        약한 타자가 있으면 운영 감각만큼. 운영 방침(`Team.policy["walk"]`)이 "안 함"이면 거르지 않는다."""
+        if self.bases[0] or not (self.bases[1] or self.bases[2]) or self.inning < 7:
+            return False
+        team = self.fielding
+        if team.policy.get("walk") == "안 함":
+            return False
+        fi = 0 if team is self.away else 1
+        if abs(self.stats[fi].runs - self.stats[1 - fi].runs) > 1:
+            return False
+        lineup, i = self.batting.lineup, self.batting.order_idx
+        batter, after = lineup[i], lineup[(i + 1) % len(lineup)]
+        if batter.overall < IBB_MIN or batter.overall - after.overall < IBB_GAP:
+            return False
+        return self.rng.random() < IBB_USE + 0.5 * team.awareness
+
     def _first_base_call(self, outcome: Outcome) -> Outcome:
         """1루 접전: 땅볼 아웃·내야 안타를 심판이 반대로 볼 수 있다. 병살 상황이 아닐 때만."""
         if outcome not in (Outcome.GROUND_OUT, Outcome.SINGLE) or (self.bases[0] and self.outs < 2):
@@ -1443,7 +1510,7 @@ class Game:
         self.bases[0] = batter
 
     def _intentional_walk(self, batter: Batter, st: TeamStats, bl: BattingLine) -> str:
-        """고의4구 (지시): 공을 던지지 않고 타자를 1루로 보낸다. 볼넷으로 기록하고 난수는 쓰지 않는다."""
+        """고의4구 (지시·감독 판단): 공을 던지지 않고 타자를 1루로 보낸다. 볼넷으로 기록하고 난수는 쓰지 않는다."""
         pl = self.pitching_lines[self.fielding.pitcher]
         self._play.kind, self._play.label = "walk", "고의4구"
         self._play.pitches = 0
@@ -1643,7 +1710,7 @@ class Game:
         r1, r2, r3 = self.bases
         new: list[Batter | None] = [None, None, None]
         if r3:
-            if (r1 and r2) or self.rng.random() < 0.5:
+            if (r1 and r2) or self.rng.random() < (INFIELD_IN_SCORE if self._infield_in else 0.5):
                 self._score(st, r3)
             else:
                 new[2] = r3
