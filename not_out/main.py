@@ -5,7 +5,7 @@
     uv run main.py --league --years 10 --new   # 여러 해 연속 진행 (시즌 → 오프시즌), saves/not_out.db의 슬롯 1에 저장 (--slot 2·3)
     uv run main.py --league                    # 저장된 리그를 이어서 한 해 더
     uv run main.py --league --team 호크스        # 한 구단을 맡아 오프시즌 결정(감독·스카우트·드래프트)을 직접 내린다
-    uv run main.py --league --new --difficulty hard   # 새 게임: 난이도 → 연고지(20개 도시) → 구단 이름을 고르고 시작
+    uv run main.py --league --new --difficulty hard   # 새 게임: 난이도 → 연고지(31개 도시) → 구단 이름을 고르고 시작
     uv run main.py --season --difficulty normal --city 7 --name 11 --seed 3   # 새 게임 구성으로 한 시즌 (번호나 이름)
     uv run main.py               # 터미널 문자 중계로 한 경기
     uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
@@ -215,8 +215,8 @@ def main() -> None:
     p.add_argument("--new", action="store_true", help="--league에서 저장된 리그를 버리고 새로 시작")
     p.add_argument("--team", help="--league에서 맡을 구단 (약칭이나 이름). 오프시즌 결정을 직접 내린다")
     p.add_argument("--difficulty", help="새 게임 난이도: easy / normal / hard (쉬움·보통·어려움). 플레이어 구단의 관중석이 정해진다")
-    p.add_argument("--city", help="새 게임 연고지: 20개 도시 중 번호나 이름 (없으면 터미널에서 묻는다)")
-    p.add_argument("--name", help="새 게임 구단 이름: 목록의 번호나 이름 (없으면 터미널에서 묻는다)")
+    p.add_argument("--city", help="새 게임 연고지: 31개 도시 중 번호나 이름 (없으면 터미널에서 묻는다)")
+    p.add_argument("--name", help="새 게임 구단 이름: 목록의 번호나 이름, 목록에 없으면 직접 쓴 이름 (2~6글자, 없으면 터미널에서 묻는다)")
     p.add_argument("--auto", action="store_true", help="--league에서 새 게임의 플레이어 구단 결정도 컴퓨터가 내린다")
     p.add_argument("--slot", default=None, help="저장 슬롯 1~3 (터미널과 GUI가 같이 쓴다). --league 기본 1, --gui --season은 없으면 시작 화면에서 고른다")
     p.add_argument("--db", type=Path, default=DB_PATH, help="저장 파일 (SQLite, 기본 saves/not_out.db)")

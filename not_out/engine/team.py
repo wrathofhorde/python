@@ -124,6 +124,8 @@ class Team:
     ticket: str = "보통"  # 입장권 가격: 할인 / 보통 / 인상 (`engine/finance.py`)
     building: int = 0  # 짓고 있는 관중석 (다음 오프시즌에 완공)
     market: float | None = None  # 관중이 보는 시장 크기. 없으면 연고지 도시의 값 (새 게임 플레이어 구단은 난이도로 정한다)
+    difficulty: str | None = None  # 새 게임 플레이어 구단의 난이도. 난이도별 도움 규칙(`engine/club.py`의 ASSISTS)을 볼 때
+    boost: int = 0  # 포스트시즌 진출 뒤 관중이 늘어나는 남은 시즌 수 (난이도 도움)
     _misjudged: dict = field(default_factory=dict, init=False, repr=False)
     record_log: list[dict] = field(default_factory=list)  # 최근 시즌 성적 [{year, rank, expect 전력 순위, wins}]
     # 드래프트 지명 기록 (해 → [{pick, round, seen 스카우트가 본 잠재력, last 떠날 때의 기량}])
@@ -539,6 +541,8 @@ class Team:
             scout=Scout(**d["scout"]) if d.get("scout") else Scout(),
             city=d.get("city", ""),
             market=d.get("market"),
+            difficulty=d.get("difficulty"),
+            boost=d.get("boost", 0),
             funds=d.get("funds", 0),
             fans=d.get("fans", 0.0),
             ticket=d.get("ticket", "보통"),
@@ -565,6 +569,8 @@ class Team:
             "draft_log": {k: [dict(r) for r in v] for k, v in self.draft_log.items()},
             **({"city": self.city} if self.city else {}),
             **({"market": self.market} if self.market is not None else {}),
+            **({"difficulty": self.difficulty} if self.difficulty else {}),
+            **({"boost": self.boost} if self.boost else {}),
             **({"funds": self.funds} if self.funds else {}),
             **({"fans": self.fans} if self.fans else {}),
             **({"ticket": self.ticket} if self.ticket != "보통" else {}),

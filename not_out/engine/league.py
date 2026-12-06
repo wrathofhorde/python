@@ -43,6 +43,10 @@ class League:
         self.managers = managers or []  # 구단에 속하지 않은 감독 풀
         # 새 게임에서 플레이어가 맡은 구단 {"team": 약칭, "difficulty": 난이도, "city": 도시}. 기본 리그는 None
         self.player = player
+        if player:  # 난이도를 구단에 적기 전에 만든 저장이면 여기서 적는다 (난이도별 도움 규칙)
+            for t in teams:
+                if t.get("short") == player.get("team"):
+                    t.setdefault("difficulty", player.get("difficulty"))
         self.last_report = ""  # 마지막으로 치른 시즌의 리포트 (keep_report일 때)
         # 구단 약칭별 오프시즌 결정 주체. 여기 없는 구단은 컴퓨터가 자동으로 정한다. 저장하지 않는다
         self.offices: dict[str, FrontOffice] = {}

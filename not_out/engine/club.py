@@ -29,6 +29,7 @@ from .finance import BROADCAST, OPERATING, TICKETS, Ledger
 from .player import FA_YEARS, Batter, Pitcher, contract_years
 from .salary import CUT_LIMIT, MIN_SALARY, UNIT, market_value, money, salary
 from .team import Team
+from .world import EXPANSION_COST, assist
 
 if TYPE_CHECKING:
     from .season import Season
@@ -50,10 +51,8 @@ TRIM_MIN_SALARY = 15000  # 1.5억 이상 받는 선수만 연봉 정리 대상
 AUTO_SAFE_FUNDS = 300000  # 컴퓨터 구단: 잔고가 30억 넘게 있으면 적자가 예상돼도 정리하지 않는다
 AUTO_MAX_CUTS = 3  # 컴퓨터 구단이 스스로 정리하는 최대 인원 (안전장치로 줄일 때는 제한 없음)
 
-# 증축
-EXPANSION_SEATS = 3000
-EXPANSION_COST = 800000  # 80억
-MAX_CAPACITY = 30000
+# 증축 (기본값. 어려움 플레이어 구단은 `engine/world.py`의 ASSISTS)
+MAX_CAPACITY = 45000  # 모든 구단 같다
 AUTO_EXPAND_RESERVE = 500000  # 컴퓨터 구단: 공사비를 내고도 50억이 남을 때만
 AUTO_EXPAND_OCCUPANCY = 0.85  # 컴퓨터 구단: 지난 시즌 점유율이 이 이상일 때만
 
@@ -130,9 +129,18 @@ class ClubView:
         return round(self.pay[x] - market_value(x, self.level))
 
     @property
+    def expand_seats(self) -> int:
+        return assist(self.team).seats
+
+    @property
+    def expand_cost(self) -> int:
+        return assist(self.team).cost
+
+    @property
     def can_expand(self) -> bool:
         t = self.team
-        return not t.building and t.park.capacity + EXPANSION_SEATS <= MAX_CAPACITY and self.funds >= EXPANSION_COST
+        return (not t.building and t.park.capacity + self.expand_seats <= MAX_CAPACITY
+                and self.funds - self.expand_cost >= assist(t).floor)
 
 
 # ---------- 자동 규칙 (컴퓨터 구단, FrontOffice의 기본값) ----------
@@ -162,6 +170,9 @@ def auto_ticket(view: ClubView) -> str:
 
 
 def auto_expand(view: ClubView) -> bool:
+    a = assist(view.team)
+    if a.floor < 0:  # 빚을 내 지을 수 있는 구단(난이도 도움): 지을 수 있으면 짓는다 (관중석만큼 관중이 늘어 본전을 찾는다)
+        return view.can_expand
     return (view.can_expand and view.funds - EXPANSION_COST >= AUTO_EXPAND_RESERVE
             and view.occupancy >= AUTO_EXPAND_OCCUPANCY)
 
@@ -188,9 +199,30 @@ def update_fans(team: Team, season: Season) -> float:
         if post.champion is team:
             delta += FAN_CHAMPION
     delta += TICKETS.get(season.tickets.get(team, "보통"), TICKETS["보통"])[2]
+    help_ = assist(team)
+    team.boost = max(0, team.boost - 1)  # 이번 시즌 몫을 썼다
+    if help_.boost_years and post is not None and any(team in (sr.high, sr.low) for sr in post.series):
+        team.boost = help_.boost_years
     before = team.fans
     team.fans = round(max(FAN_MIN, min(FAN_MAX, team.fans + delta)), 4)
     return team.fans - before
+
+
+def boost_left(team: Team, season: Season) -> int:
+    """오프시즌 뒤 다음 시즌부터 관중 증가(난이도 도움)가 남는 시즌 수. update_fans 전에 미리 볼 때."""
+    a = assist(team)
+    post = season.postseason
+    if a.boost_years and post is not None and any(team in (sr.high, sr.low) for sr in post.series):
+        return a.boost_years
+    return max(0, team.boost - 1)
+
+
+def boost_note(team: Team, season: Season) -> str:
+    """스토브리그 화면에 보일 관중 증가 안내 (없으면 빈 글자)."""
+    left = boost_left(team, season)
+    if not left:
+        return ""
+    return f"포스트시즌 진출 효과: 앞으로 {left}시즌 관중 증가 (시장 크기 +{assist(team).boost:g})"
 
 
 def club_view(team: Team, season: Season, book: Ledger, players: list[Batter | Pitcher], rookies: int,
@@ -257,9 +289,10 @@ def open_market(view: ClubView) -> None:
 
 
 def start_expansion(team: Team) -> str:
-    team.funds -= EXPANSION_COST
-    team.building = EXPANSION_SEATS
-    return (f"관중석 {EXPANSION_SEATS:,}석 증축 시작 (공사비 {money(EXPANSION_COST)}, 한 시즌 뒤 완공)")
+    a = assist(team)
+    team.funds -= a.cost
+    team.building = a.seats
+    return f"관중석 {a.seats:,}석 증축 시작 (공사비 {money(a.cost)}, 한 시즌 뒤 완공)"
 
 
 # ---------- FA ----------

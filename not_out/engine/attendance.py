@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from .team import Team
 from .finance import ticket_of
-from .world import market_of
+from .world import assist, market_of
 
 if TYPE_CHECKING:
     from .season import Season
@@ -37,9 +37,11 @@ MIN_MARKET, MAX_MARKET = 0.15, 1.2  # 팬층 변화를 더한 시장 크기의 �
 
 
 def market(team: Team) -> float:
-    """시장 크기: 구단에 정해 둔 값(새 게임 플레이어 구단은 난이도), 없으면 연고지 도시 (`engine/world.py`)."""
+    """시장 크기: 구단에 정해 둔 값(새 게임 플레이어 구단은 난이도), 없으면 연고지 도시 (`engine/world.py`).
+    팬층을 더하고, 포스트시즌 진출 뒤 관중 증가가 남았으면(난이도 도움) 그 값도 더한다."""
     base = team.market if team.market is not None else market_of(team.home_city)
-    return max(MIN_MARKET, min(MAX_MARKET, base + team.fans))
+    lift = assist(team).boost if team.boost > 0 else 0.0
+    return max(MIN_MARKET, min(MAX_MARKET, base + team.fans + lift))
 
 
 @dataclass

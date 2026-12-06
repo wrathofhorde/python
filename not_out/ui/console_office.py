@@ -9,7 +9,7 @@ FA 조건(계약금 단계), 트레이드(제안하기·받은 제안), 감독·
 from collections import Counter
 from typing import Callable
 
-from engine.club import EXPANSION_COST, EXPANSION_SEATS, FA_LEVELS, ClubView, FaLook, FreeAgent
+from engine.club import FA_LEVELS, ClubView, FaLook, FreeAgent
 from engine.finance import TICKETS, signed
 from engine.front_office import EXPIRE, FIRE, KEEP, RENEW, Candidate, DraftTurn, FrontOffice, Verdict
 from engine.salary import money
@@ -117,8 +117,8 @@ class ConsoleOffice(FrontOffice):
     def decide_expansion(self, team: Team, view: ClubView) -> bool:
         self._money_header(team, view)
         advice = super().decide_expansion(team, view)
-        self.say(f"\n  [구장 증축] 관중석 {EXPANSION_SEATS:,}석을 늘려요: 공사비 {money(EXPANSION_COST)}는 지금 잔고에서 빠지고,"
-                 f" 한 시즌 공사 뒤 {team.park.capacity + EXPANSION_SEATS:,}석이 돼요. 추천: {'증축' if advice else '보류'}")
+        self.say(f"\n  [구장 증축] 관중석 {view.expand_seats:,}석을 늘려요: 공사비 {money(view.expand_cost)}는 지금 잔고에서 빠지고,"
+                 f" 한 시즌 공사 뒤 {team.park.capacity + view.expand_seats:,}석이 돼요. 추천: {'증축' if advice else '보류'}")
         while True:
             text = self.ask("  증축할까요? [y/n, Enter=추천] ").strip().lower()
             if not text:

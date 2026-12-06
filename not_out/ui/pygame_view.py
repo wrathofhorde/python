@@ -28,14 +28,15 @@ from engine import Game, load_teams
 from engine.awards import batting_awards, honor_awards, pitching_awards, war_table
 from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
 from engine.postseason import ROUNDS, date_label
-from engine.club import EXPANSION_COST, EXPANSION_SEATS, FA_LEVELS, MAX_CAPACITY, fa_preview, preview_view
+from engine.club import FA_LEVELS, MAX_CAPACITY, boost_note, fa_preview, preview_view
 from engine.finance import TICKETS, ledgers, signed
 from engine.front_office import AUTO, EXPIRE, FIRE, KEEP, RENEW, FrontOffice, Verdict
 from engine.league import League
 from engine.player import Batter
 from engine.team import HOOK_STYLES, MANAGER_STYLES, PINCH_STYLES, PLAY_STYLES, WIN_GROUP_SIZE
 from engine.report import GRADE_SHARE, TeamReport, fa_outlook, team_report
-from engine.world import CITIES, DIFFICULTIES, NICKNAMES, REGIONS, Setup, expected_crowd
+from engine.world import (CITIES, DIFFICULTIES, NICKNAMES, REGIONS, TEAM_COLORS, Setup, assist, check_nickname,
+                          expected_crowd)
 from engine.trade import CASH_MAX, PLAYER_TRADES, TradeOffer, control_years, desk_of
 from engine.salary import MIN_SALARY
 from engine.salary import money
@@ -224,6 +225,11 @@ def _font(size: int, weight: str = "regular"):
         if path:
             return pygame.font.Font(path, size)
     return pygame.font.SysFont(None, size, bold=bold)
+
+
+def _rgb(color: str) -> tuple[int, int, int]:
+    """'#RRGGBB'를 (r, g, b)로."""
+    return tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
 
 
 def _wrap(text: str, font: pygame.font.Font, width: int, first_width: int | None = None) -> list[str]:
@@ -2266,6 +2272,9 @@ class GameView:
                                 width, DIM, self.f_tiny)
         rows += self._text_rows(f"관중석 {team.park.capacity:,}석 · 점유율 {view.occupancy:.0%} · 팬층 {team.fans:+.2f}",
                                 width, DIM, self.f_tiny)
+        lift = boost_note(team, self.season)
+        if lift:
+            rows += self._text_rows(lift, width, BALL_ON, self.f_tiny)
         pay = self._stove_payroll()
         gap = pay - view.budget
         rows += self._text_rows(f"다음 시즌 연봉 약 {money(pay)} / 쓸 수 있는 돈 {money(view.budget)} → "
@@ -2278,12 +2287,14 @@ class GameView:
         rows += self._text_rows(f"객단가 ×{price:g}, 관중 ×{crowd:g}, 팬층 {fans:+.2f}/년", width, DIM, self.f_tiny)
         rows.append(("head", 30, "구장 증축", ""))
         if view.can_expand:
-            label = f"{EXPANSION_SEATS:,}석 증축 ({money(EXPANSION_COST)})" + (" ✓" if st["expand"] else "")
+            label = f"{view.expand_seats:,}석 증축 ({money(view.expand_cost)})" + (" ✓" if st["expand"] else "")
             rows.append(("buttons", 40, [(label, ("expand",), st["expand"])]))
             rows += self._text_rows("한 시즌 공사하고 다음 오프시즌에 완공돼요", width, DIM, self.f_tiny)
         else:
-            why = ("공사 중" if team.building else "관중석이 최대" if team.park.capacity + EXPANSION_SEATS > MAX_CAPACITY
-                   else f"잔고가 {money(EXPANSION_COST)} 넘어야 해요")
+            why = ("공사 중" if team.building else
+                   f"관중석이 최대 {MAX_CAPACITY:,}석" if team.park.capacity + view.expand_seats > MAX_CAPACITY
+                   else f"잔고가 {money(view.expand_cost)} 넘어야 해요" if assist(team).floor >= 0
+                   else f"공사비를 내고 잔고가 −{money(-assist(team).floor)} 위여야 해요")
             rows += self._text_rows(f"지금은 못 해요 ({why})", width, DIM, self.f_tiny)
         rows.append(("head", 30, "고액 선수 내보내기", "눌러서 고르기"))
         rows += self._text_rows("연봉은 협상하지 않아요. 돈을 줄이려면 선수를 내보내요", width, DIM, self.f_tiny)
@@ -3785,23 +3796,59 @@ class GameView:
                 y += 106
         elif step == "city":
             y = heading(f"연고지 도시 ({t['difficulty']})", "어느 도시를 골라도 관중은 난이도대로 와요. 권역에 따라 나머지 구단 배치가 달라져요.")
-            cw = (W - 32 - 8) // 2
+            cols = 3
+            cw = (W - 32 - 8 * (cols - 1)) // cols
             for region in REGIONS:
                 s.blit(self.f_tiny.render(region, True, DIM), (16, y))
                 y += 18
                 cities = [c for c in CITIES if c.region == region]
                 for k, c in enumerate(cities):
-                    r = pygame.Rect(16 + (k % 2) * (cw + 8), y + (k // 2) * 34, cw, 30)
-                    button(r, c.name + (" (돔)" if c.dome else ""), ("city", c.name))
-                y += ((len(cities) + 1) // 2) * 34 + 4
+                    r = pygame.Rect(16 + (k % cols) * (cw + 8), y + (k // cols) * 34, cw, 30)
+                    button(r, c.name + (" 돔" if c.dome else ""), ("city", c.name))
+                y += ((len(cities) + cols - 1) // cols) * 34 + 4
         elif step == "name":
             y = heading(f"구단 이름 ({t['city']} ○○)", f"{t['difficulty']} · 팀 컬러가 따라와요.")
             cw = (W - 32 - 8) // 2
             for k, (nick, color) in enumerate(NICKNAMES):
                 r = pygame.Rect(16 + (k % 2) * (cw + 8), y + (k // 2) * 40, cw, 34)
-                rgb = tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
-                button(r, nick, ("name", nick), chip=rgb)
-        if step in ("difficulty", "city", "name"):
+                button(r, nick, ("name", nick), chip=_rgb(color))
+            y += ((len(NICKNAMES) + 1) // 2) * 40 + 6
+            button(pygame.Rect(16, y, W - 32, 40), "직접 쓰기 — 이름과 팀 컬러를 정해요", ("custom",), color=BTN)
+        elif step == "custom":
+            y = heading(f"구단 이름 직접 쓰기 ({t['city']} ○○)", f"{t['difficulty']} · 2~6글자, 글자와 숫자만. 팀 컬러를 골라요.")
+            box = pygame.Rect(16, y, W - 32, 48)
+            pygame.draw.rect(s, CARD, box, border_radius=10)
+            pygame.draw.rect(s, ACCENT, box, 2, border_radius=10)
+            typed, editing = t.get("typed", ""), t.get("editing", "")
+            img = self.f_big.render(f"{t['city']} {typed}", True, TEXT)
+            s.blit(img, (box.x + 14, box.centery - img.get_height() // 2))
+            x = box.x + 14 + img.get_width()
+            if editing:  # 입력기에서 아직 조합 중인 글자
+                ed = self.f_big.render(editing, True, DIM)
+                s.blit(ed, (x, box.centery - ed.get_height() // 2))
+                pygame.draw.line(s, DIM, (x, box.bottom - 10), (x + ed.get_width(), box.bottom - 10))
+                x += ed.get_width()
+            if pygame.time.get_ticks() // 500 % 2 == 0:
+                pygame.draw.line(s, TEXT, (x + 2, box.y + 12), (x + 2, box.bottom - 12), 2)
+            pygame.key.set_text_input_rect(box)
+            rects.append((box, ("typing",)))
+            y = box.bottom + 8
+            if t.get("why"):
+                s.blit(self.f_tiny.render(t["why"], True, OUT_ON), (16, y))
+            y += 26
+            s.blit(self.f_tiny.render("팀 컬러", True, DIM), (16, y))
+            y += 20
+            cols = 4
+            cw = (W - 32 - 8 * (cols - 1)) // cols
+            for k, (label, color) in enumerate(TEAM_COLORS):
+                r = pygame.Rect(16 + (k % cols) * (cw + 8), y + (k // cols) * 40, cw, 34)
+                if t.get("color") == color:
+                    pygame.draw.rect(s, ACCENT, r.inflate(6, 6), 3, border_radius=12)
+                button(r, label, ("color", color), chip=_rgb(color))
+            ok = check_nickname(typed) is None and t.get("color")
+            button(pygame.Rect(W - 16 - 150, BTN_Y, 150, BTN_H), "이 이름으로 시작", ("custom_start",),
+                   color=BTN if ok else BTN_ALT)
+        if step in ("difficulty", "city", "name", "custom"):
             button(pygame.Rect(16, BTN_Y, 110, BTN_H), "뒤로", "back", color=BTN_ALT)
         t["rects"] = rects
 
@@ -3813,6 +3860,8 @@ class GameView:
             if t["step"] == "home":
                 return False
             self._title_back()
+            return True
+        if t["step"] == "custom" and self._type_title(ev):
             return True
         if ev.type != pygame.MOUSEBUTTONUP or ev.button != 1:
             return True
@@ -3837,12 +3886,52 @@ class GameView:
                 t["city"], t["step"] = what[1], "name"
             elif what[0] == "name":
                 self._start_new(Setup(t["difficulty"], t["city"], what[1]))
+            elif what[0] == "custom":
+                t["step"], t["typed"], t["editing"], t["why"] = "custom", "", "", ""
+                t.setdefault("color", TEAM_COLORS[0][1])
+                pygame.key.start_text_input()
+            elif what[0] == "color":
+                t["color"] = what[1]
+            elif what[0] == "custom_start":
+                self._start_custom()
             return True
         return True
 
+    def _type_title(self, ev: pygame.event.Event) -> bool:
+        """구단 이름 직접 쓰기의 글자 입력 (한글은 입력기가 조합해 TEXTINPUT으로 보낸다). 받은 이벤트면 True."""
+        t = self.title
+        if ev.type == pygame.TEXTEDITING:
+            t["editing"] = ev.text
+            return True
+        if ev.type == pygame.TEXTINPUT:
+            t["typed"] = (t.get("typed", "") + ev.text)[:12]
+            t["editing"], t["why"] = "", ""
+            return True
+        if ev.type == pygame.KEYDOWN:
+            if ev.key == pygame.K_BACKSPACE and not t.get("editing"):
+                t["typed"] = t.get("typed", "")[:-1]
+                t["why"] = ""
+                return True
+            if ev.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and not t.get("editing"):
+                self._start_custom()
+                return True
+        return False
+
+    def _start_custom(self) -> None:
+        t = self.title
+        name = t.get("typed", "").strip()
+        why = check_nickname(name)
+        if why:
+            t["why"] = why
+            return
+        pygame.key.stop_text_input()
+        self._start_new(Setup(t["difficulty"], t["city"], name, t.get("color")))
+
     def _title_back(self) -> None:
         t = self.title
-        t["step"] = {"difficulty": "home", "city": "difficulty", "name": "city"}.get(t["step"], "home")
+        if t["step"] == "custom":
+            pygame.key.stop_text_input()
+        t["step"] = {"difficulty": "home", "city": "difficulty", "name": "city", "custom": "name"}.get(t["step"], "home")
 
 
 class GuiOffice(FrontOffice):

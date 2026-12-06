@@ -2,9 +2,9 @@
 
 새 게임을 시작할 때 플레이어는
 1) 난이도(쉬움·보통·어려움)를 고르고 — 플레이어 구단의 관중석과 관중 규모(시장 크기)가 정해진다,
-2) 전국 20개 도시 중에서 연고지를 고르고 — 연고지는 이름과 권역만 정한다. 실제로는 작은 도시라도
+2) 전국 31개 도시(2026년 프로야구·프로축구·프로농구·프로배구 연고지) 중에서 연고지를 고르고 — 연고지는 이름과 권역만 정한다. 실제로는 작은 도시라도
    관중은 난이도대로 온다 (자기 고향을 고르고도 쉽게 풀어 갈 수 있게),
-3) 구단 이름을 목록에서 고른다.
+3) 구단 이름을 목록에서 고르거나 직접 써 넣는다 (직접 쓰면 팀 컬러도 고른다).
 나머지 9개 구단은 권역별 몫(수도권 2~4팀, 영남 2~5팀 …)을 지키며 다른 도시에 흩어 놓는다. 플레이어가 고른
 도시도 그 권역의 몫을 하나 차지하므로, 고른 곳에 따라 권역별 구단 배치가 달라진다.
 컴퓨터 구단의 관중석은 도시 규모(시장 크기)에 흔들림을 더해 정하고, 선수단(data/teams.json의 10개)은 무작위로 나눈다.
@@ -31,15 +31,19 @@ class City:
     dome: bool = False  # 새로 만드는 구장이 돔인지 (기본 리그 도시는 기본 리그 구장을 그대로 쓴다)
 
 
+# 2026년 프로야구(KBO)·프로축구(K리그1·2)·프로농구(KBL·WKBL)·프로배구(V리그) 연고지. 권역 순서대로 둔다 (화면 번호가 이 순서)
 CITIES: list[City] = [
     City("서울", "수도권", 1.0), City("인천", "수도권", 0.7), City("수원", "수도권", 0.6),
     City("성남", "수도권", 0.5), City("고양", "수도권", 0.5, dome=True), City("용인", "수도권", 0.45),
-    City("부천", "수도권", 0.4),
-    City("춘천", "강원", 0.3), City("강릉", "강원", 0.3),
-    City("대전", "충청", 0.6), City("청주", "충청", 0.4), City("천안", "충청", 0.4),
-    City("광주", "호남", 0.7), City("전주", "호남", 0.45),
-    City("대구", "대구·경북", 0.75), City("포항", "대구·경북", 0.35),
+    City("부천", "수도권", 0.4), City("화성", "수도권", 0.5), City("안양", "수도권", 0.45),
+    City("안산", "수도권", 0.45), City("김포", "수도권", 0.4), City("파주", "수도권", 0.4),
+    City("의정부", "수도권", 0.4),
+    City("춘천", "강원", 0.3), City("강릉", "강원", 0.3), City("원주", "강원", 0.35),
+    City("대전", "충청", 0.6), City("청주", "충청", 0.4), City("천안", "충청", 0.4), City("아산", "충청", 0.35),
+    City("광주", "호남", 0.7), City("전주", "호남", 0.45), City("광양", "호남", 0.25),
+    City("대구", "대구·경북", 0.75), City("포항", "대구·경북", 0.35), City("김천", "대구·경북", 0.25),
     City("부산", "부산·울산·경남", 0.9), City("울산", "부산·울산·경남", 0.5), City("창원", "부산·울산·경남", 0.55),
+    City("김해", "부산·울산·경남", 0.4),
     City("제주", "제주", 0.35),
 ]
 CITY = {c.name: c for c in CITIES}
@@ -61,6 +65,24 @@ NICKNAMES: list[tuple[str, str]] = [
     ("코메츠", "#3949AB"), ("바이킹스", "#AD1457"), ("크라운즈", "#B8860B"), ("스톰즈", "#00695C"),
     ("레이븐스", "#212121"), ("볼츠", "#F9A825"),
 ]
+# 구단 이름을 직접 쓸 때 고르는 팀 컬러 (목록 이름들의 컬러에 이름을 붙였다)
+TEAM_COLORS: list[tuple[str, str]] = [
+    ("파랑", "#1E5AA8"), ("빨강", "#C8102E"), ("남색", "#0B2545"), ("주황", "#F26B21"), ("보라", "#6A1B9A"),
+    ("초록", "#2E7D32"), ("먹색", "#37474F"), ("청록", "#00838F"), ("모래", "#8D6E63"), ("하늘", "#0288D1"),
+    ("밤색", "#5D4037"), ("노랑", "#FBC02D"), ("회청", "#455A64"), ("회색", "#546E7A"), ("쪽빛", "#3949AB"),
+    ("자주", "#AD1457"), ("금색", "#B8860B"), ("녹청", "#00695C"), ("검정", "#212121"), ("호박", "#F9A825"),
+]
+NICKNAME_LEN = (2, 6)  # 직접 쓰는 구단 이름의 글자 수
+
+
+def check_nickname(text: str) -> str | None:
+    """직접 쓴 구단 이름이 쓸 수 있으면 None, 아니면 이유."""
+    lo, hi = NICKNAME_LEN
+    if not lo <= len(text) <= hi:
+        return f"구단 이름은 {lo}~{hi}글자로 써 주세요"
+    if not all(ch.isalnum() for ch in text):
+        return "구단 이름에는 글자와 숫자만 쓸 수 있어요 (띄어쓰기·기호 없이)"
+    return None
 
 @dataclass(frozen=True)
 class Difficulty:
@@ -75,6 +97,32 @@ DIFFICULTIES: dict[str, Difficulty] = {
 }
 DIFFICULTY_KEYS = {"easy": "쉬움", "normal": "보통", "hard": "어려움"}  # 명령줄용
 
+# 증축 기본값 (쉬움·보통 플레이어 구단과 컴퓨터 구단)
+EXPANSION_SEATS = 3000
+EXPANSION_COST = 800000  # 80억
+
+
+@dataclass(frozen=True)
+class Assist:
+    """새 게임 플레이어 구단의 난이도별 도움: 작은 구단이 관중을 늘려 클 길. 지금은 어려움만 받는다."""
+    seats: int = EXPANSION_SEATS  # 한 번 증축하는 관중석
+    cost: int = EXPANSION_COST  # 증축 공사비
+    boost: float = 0.0  # 포스트시즌에 나가면 그 뒤 시즌들에 시장 크기에 더하는 값
+    boost_years: int = 0  # 그 시즌 수 (다시 나가면 새로 센다, 겹쳐 쌓이지 않는다)
+    floor: int = 0  # 공사비를 내고 남는 잔고가 이 이상이면 증축할 수 있다 (0 아래면 빚을 내 짓는다)
+
+
+NO_ASSIST = Assist()
+ASSISTS: dict[str, Assist] = {
+    # 어려움만 돕는다 (보통은 쉬움처럼 도움 없음). 30년 시험(시드 41~45)에서 21~30년 평균 61.2승 → 68.4승
+    "어려움": Assist(seats=2000, cost=250000, boost=0.15, boost_years=3, floor=-500000),
+}
+
+
+def assist(team) -> Assist:
+    """구단이 받는 난이도 도움 (team.difficulty로). 없으면 기본값."""
+    return ASSISTS.get(getattr(team, "difficulty", None) or "", NO_ASSIST)
+
 # 컴퓨터 구단 관중석 = 기본 + 시장 크기 × 기울기 + 흔들림, 500석 단위
 CAPACITY_BASE, CAPACITY_SLOPE, CAPACITY_NOISE = 9000, 16000, 1500
 CAPACITY_MIN, CAPACITY_MAX, CAPACITY_UNIT = 9000, 26000, 500
@@ -86,6 +134,7 @@ class Setup:
     difficulty: str  # 쉬움 / 보통 / 어려움
     city: str
     nickname: str
+    color: str | None = None  # 팀 컬러 (#RRGGBB). 목록의 이름이면 없어도 목록의 컬러, 직접 쓴 이름이면 꼭 고른다
 
     @property
     def team_name(self) -> str:
@@ -149,7 +198,12 @@ def build_league(pool: list[dict], setup: Setup, seed: int | None, count: int = 
         raise ValueError(f"도시를 찾을 수 없습니다: {setup.city}")
     names = dict(NICKNAMES)
     if setup.nickname not in names:
-        raise ValueError(f"구단 이름을 찾을 수 없습니다: {setup.nickname}")
+        why = check_nickname(setup.nickname)
+        if why:
+            raise ValueError(why)
+        names[setup.nickname] = setup.color or TEAM_COLORS[0][1]
+    if setup.color:
+        names[setup.nickname] = setup.color
     if count > len(pool):
         raise ValueError(f"팀 풀에 {len(pool)}개 팀뿐입니다 (요청 {count}개)")
     rng = random.Random(None if seed is None else f"world-{seed}")
@@ -171,6 +225,7 @@ def build_league(pool: list[dict], setup: Setup, seed: int | None, count: int = 
                       park=asdict(replace(park, norm=norm)))
         teams.append(roster)
     teams[0]["market"] = level.market  # 플레이어 구단: 도시 대신 난이도의 시장 크기
+    teams[0]["difficulty"] = setup.difficulty  # 난이도별 도움 규칙(포스트시즌 뒤 관중 증가·증축)을 볼 때
     return teams
 
 
