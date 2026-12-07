@@ -38,7 +38,7 @@ BASE_RATES = {
     Outcome.STRIKEOUT: 0.195,
     Outcome.WALK: 0.086,
     Outcome.HIT_BY_PITCH: 0.010,
-    Outcome.SINGLE: 0.157,
+    Outcome.SINGLE: 0.158,
     Outcome.DOUBLE: 0.043,
     Outcome.TRIPLE: 0.004,
     Outcome.HOME_RUN: 0.022,
