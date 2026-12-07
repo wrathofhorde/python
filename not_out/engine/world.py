@@ -91,9 +91,10 @@ class Difficulty:
     prospects: bool = False  # 플레이어 구단의 비싼 FA 자격 선수를 젊은 유망주로 바꿔 연봉을 쓸 수 있는 돈에 맞춘다
 
 
-# 경기당 관중(평균적인 날): 쉬움 약 22,500명 (서울급), 보통 약 13,400명 (리그 중간), 어려움 약 6,700명 (제주급)
+# 경기당 관중(평균적인 날): 쉬움 약 17,800명 (인천·광주보다 조금 큼), 보통 약 13,400명 (리그 중간), 어려움 약 6,700명 (제주급)
+# 쉬움은 25,000석·1.0(서울급)에서 낮췄다: 자동 판단 16시드 10년 평균 77.7승·우승 2.1번 → 73.8승·1.3번 (보통 69.8승, 어려움 67.5승)
 DIFFICULTIES: dict[str, Difficulty] = {
-    "쉬움": Difficulty(25000, 1.0), "보통": Difficulty(18000, 0.65), "어려움": Difficulty(11000, 0.35, prospects=True),
+    "쉬움": Difficulty(22000, 0.8), "보통": Difficulty(18000, 0.65), "어려움": Difficulty(11000, 0.35, prospects=True),
 }
 DIFFICULTY_KEYS = {"easy": "쉬움", "normal": "보통", "hard": "어려움"}  # 명령줄용
 
@@ -104,7 +105,7 @@ EXPANSION_COST = 800000  # 80억
 
 @dataclass(frozen=True)
 class Assist:
-    """새 게임 플레이어 구단의 난이도별 도움: 작은 구단이 관중을 늘려 클 길. 지금은 어려움만 받는다."""
+    """새 게임 플레이어 구단의 난이도별 도움: 작은 구단이 관중을 늘려 클 길 (어려움), 빚을 내 증축할 수 있는 조건."""
     seats: int = EXPANSION_SEATS  # 한 번 증축하는 관중석
     cost: int = EXPANSION_COST  # 증축 공사비
     boost: float = 0.0  # 포스트시즌에 나가면 그 뒤 시즌들에 시장 크기에 더하는 값
@@ -114,8 +115,12 @@ class Assist:
 
 
 NO_ASSIST = Assist()
+PLAYER_EXPAND_FLOOR = -400000  # 쉬움·보통 플레이어 구단: 잔고가 40억 이상이면 모자란 공사비는 빚으로 짓는다 (컴퓨터 구단은 80억)
 ASSISTS: dict[str, Assist] = {
-    # 어려움만 돕는다 (보통은 쉬움처럼 도움 없음). 30년 시험(시드 41~45)에서 21~30년 평균 62.6승 → 68.8승,
+    # 쉬움·보통은 증축을 직접 누를 수 있는 조건만 다르다. 추천(자동 판단)은 컴퓨터 구단과 같아 빚으로 짓지 않는다
+    "쉬움": Assist(floor=PLAYER_EXPAND_FLOOR),
+    "보통": Assist(floor=PLAYER_EXPAND_FLOOR),
+    # 관중을 늘리는 도움은 어려움만 받는다. 30년 시험(시드 41~45)에서 21~30년 평균 62.6승 → 68.8승,
     # 30년 뒤 관중석 19,000~45,000석 (자금 모으기 없이는 13,000~23,000석)
     "어려움": Assist(seats=2000, cost=250000, boost=0.15, boost_years=3, floor=-500000, save=50000),
 }

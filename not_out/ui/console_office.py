@@ -10,9 +10,11 @@ FA 조건(계약금 단계), 트레이드(제안하기·받은 제안), 외국�
 from collections import Counter
 from typing import Callable
 
-from engine.club import FA_LEVELS, ClubView, FaLook, FreeAgent
+from engine.club import FA_LEVELS, ClubView, FaLook, FreeAgent, expand_income, ticket_income
 from engine.finance import TICKETS, signed
-from engine.front_office import EXPIRE, FIRE, KEEP, RENEW, Candidate, DraftTurn, ForeignCandidate, FrontOffice, Verdict
+from engine.front_office import (EXPIRE, FIRE, KEEP, RENEW, Candidate, DraftTurn, ForeignCandidate, FrontOffice, Verdict,
+                                 foreign_traits)
+from engine.managers import FORTE_NOTE, forte
 from engine.salary import money
 from engine.trade import CASH_MAX, CASH_UNIT, MARGIN, PLAYER_TRADES, TradeDesk, TradeOffer, control_years
 from engine.game import POSITION_NAMES
@@ -108,12 +110,15 @@ class ConsoleOffice(FrontOffice):
         self._money_header(team, view)
         advice = super().choose_ticket(team, view)
         names = list(TICKETS)
-        self.say("\n  [입장권 가격] 값을 올리면 관중이 줄고 팬층이 조금 줄어요. 내리면 반대예요.")
+        self.say("\n  [입장권 가격] 값을 올리면 관중이 줄고 팬층이 조금 줄어요. 내리면 반대예요."
+                 f" 매진이 잦으면 올려도 자리가 차요 (지난 시즌 점유율 {view.occupancy:.0%}, 매진 {view.full:.0%}).")
         for i, n in enumerate(names, 1):
             price, crowd, fans = TICKETS[n]
             now = " (지금)" if n == team.ticket else ""
             mark = " ← 추천" if n == advice else ""
-            self.say(f"    {i}) {n}  객단가 ×{price:g}, 관중 ×{crowd:g}, 팬층 {fans:+.2f}/년{now}{mark}")
+            diff = ticket_income(view, n)
+            self.say(f"    {i}) {n}  객단가 ×{price:g}, 관중 ×{crowd:g}, 팬층 {fans:+.2f}/년,"
+                     f" 홈 입장 수입 {signed(diff) if diff else '그대로'}{now}{mark}")
         got = self._choose("  다음 시즌 입장권 가격은? [번호, Enter=추천] ", len(names))
         return advice if got is None else names[int(got) - 1]
 
@@ -121,7 +126,10 @@ class ConsoleOffice(FrontOffice):
         self._money_header(team, view)
         advice = super().decide_expansion(team, view)
         self.say(f"\n  [구장 증축] 관중석 {view.expand_seats:,}석을 늘려요: 공사비 {money(view.expand_cost)}는 지금 잔고에서 빠지고,"
-                 f" 한 시즌 공사 뒤 {team.park.capacity + view.expand_seats:,}석이 돼요. 추천: {'증축' if advice else '보류'}")
+                 f" 한 시즌 공사 뒤 {team.park.capacity + view.expand_seats:,}석이 돼요."
+                 f" 지난 시즌 점유율이면 입장 수입이 한 해 약 {money(expand_income(view))} 늘어요."
+                 + (f" 지으면 잔고가 {signed(view.funds - view.expand_cost)}(빚)이 돼요." if view.funds < view.expand_cost else "")
+                 + f" 추천: {'증축' if advice else '보류'}")
         while True:
             text = self.ask("  증축할까요? [y/n, Enter=추천] ").strip().lower()
             if not text:
@@ -288,7 +296,8 @@ class ConsoleOffice(FrontOffice):
         ranked = sorted(pool, key=lambda m: -m.reputation)
         self.say(f"\n■ {team.short} 새 감독 고르기 (감독 풀, 평판 순)")
         for i, m in enumerate(ranked, 1):
-            self.say(f"    {i:>2}) {m.name}  평판 {m.reputation:>2}  {m.style}  선발 교체 {m.hook}, 대타 {m.pinch}, 작전 {m.play}")
+            self.say(f"    {i:>2}) {m.name}  평판 {m.reputation:>2}  {m.style}  선발 교체 {m.hook}, 대타 {m.pinch}, 작전 {m.play}"
+                     f"  — {FORTE_NOTE[forte(m)]}")
         got = self._choose("  누구를 데려올까요? [번호, Enter=평판 1위] ", len(ranked))
         return ranked[0] if got is None else ranked[int(got) - 1]
 
@@ -343,10 +352,11 @@ def _key_name(key: tuple[str, str]) -> str:
 def _foreign_describe(c: ForeignCandidate) -> str:
     d = c.data
     if c.kind == "P":
-        return f"{'좌완' if d['throws'] == 'L' else '우완'} 선발, {d['age']}세  본 기량 {c.seen:.1f}"
+        return f"{'좌완' if d['throws'] == 'L' else '우완'} 선발, {d['age']}세  본 기량 {c.seen:.1f}  — {', '.join(foreign_traits(c))}"
     pos = POSITION_NAMES.get(d["position"], "지명타자")
     mine = f"우리 주전 {c.starter:.1f}" if c.starter else "우리 주전 없음"
-    return f"{pos} ({_BATS.get(d['bats'], d['bats'])}), {d['age']}세  본 기량 {c.seen:.1f}  ({mine})"
+    return (f"{pos} ({_BATS.get(d['bats'], d['bats'])}), {d['age']}세  본 기량 {c.seen:.1f}  ({mine})"
+            f"  — {', '.join(foreign_traits(c))}")
 
 
 _BATS = {"R": "우타", "L": "좌타", "S": "양타"}

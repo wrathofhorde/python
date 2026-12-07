@@ -52,6 +52,28 @@ class ManagerChange:
                 f" → {n.name}(평판 {n.reputation}, {n.style}, 육성 {n.develop}, 운영 {n.tactics}) {CONTRACT_YEARS}년 계약")
 
 
+FORTE_GAP = 8  # 육성과 운영 능력이 이만큼 넘게 벌어지면 그쪽이 강점으로 알려진다
+
+
+def forte(m: Manager) -> str:
+    """알려진 강점: "육성" / "운영" / "두루". 능력이 얼마나 높은지는 구단도 모르고(평판으로만 짐작한다),
+    둘 중 어느 쪽이 나은 사람인지만 알려져 있다. 새 감독을 고를 때 평판 말고 볼 것."""
+    gap = m.develop - m.tactics
+    return "육성" if gap > FORTE_GAP else "운영" if gap < -FORTE_GAP else "두루"
+
+
+FORTE_NOTE = {
+    "육성": "육성에 강하다는 평 (젊은 선수가 빨리 큼)",
+    "운영": "경기 운영에 강하다는 평 (교체 판단·체력 관리)",
+    "두루": "육성과 경기 운영이 비슷하다는 평",
+}
+STYLE_NOTE = {
+    "공격형": "수비가 조금 모자라도 잘 치는 선수를 주전으로",
+    "균형형": "타격과 수비를 고루 봄",
+    "수비형": "센터라인에 수비 좋은 선수를 먼저",
+}
+
+
 def develop_factor(team: Team) -> float:
     """이 팀 감독 아래에서 선수 성장 폭에 곱해지는 값."""
     return 1 + (team.head.develop - 50) * DEVELOP_EFFECT

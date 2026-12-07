@@ -79,6 +79,36 @@ class ForeignCandidate:
         return "SP" if self.kind == "P" else self.data["position"]
 
 
+def foreign_traits(c: ForeignCandidate) -> list[str]:
+    """스카우트 보고서에 적히는 후보의 특징 (짧은 말 몇 개). 기량 숫자는 스카우트 눈이라 틀릴 수 있지만
+    어떤 유형인지와 몸 상태는 그대로 적힌다. 같은 기량이면 팀에 맞는 유형을 고를 거리."""
+    d = c.data
+    out = []
+    if c.kind == "P":
+        gap = d["stuff"] - d["control"]
+        out.append("구위형 (삼진이 많고 볼넷도 있음)" if gap >= 5 else "제구형 (볼넷이 적고 맞혀 잡음)" if gap <= -5
+                   else "구위·제구 균형")
+        if d["stamina"] >= 69:
+            out.append("이닝을 길게 던짐")
+        elif d["stamina"] <= 59:
+            out.append("이닝이 짧음")
+    else:
+        out.append({"파워형": "장타형", "컨택형": "정교한 타격"}.get(d.get("style", ""), "타격 균형"))
+        if d["eye"] >= max(d["contact"], d["power"]):
+            out.append("선구안이 좋음")
+        if d.get("legs") == "빠름":
+            out.append("발이 빠름")
+        elif d.get("legs") == "느림":
+            out.append("발이 느림")
+        if d["position"] != "DH":
+            out.append("수비 좋음" if d["fielding"] >= 58 else "수비 불안" if d["fielding"] <= 42 else "수비 보통")
+    if d["durability"] >= 63:
+        out.append("몸이 튼튼함")
+    elif d["durability"] <= 37:
+        out.append("부상이 잦았음")
+    return out
+
+
 class FrontOffice:
     """컴퓨터 구단의 자동 판단. 메서드를 바꿔 끼우면 그 결정만 달라진다."""
 

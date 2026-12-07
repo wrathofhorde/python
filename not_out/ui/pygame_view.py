@@ -28,12 +28,14 @@ from engine import Game, load_teams
 from engine.awards import batting_awards, honor_awards, pitching_awards, war_table
 from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
 from engine.postseason import ROUNDS, date_label
-from engine.club import FA_LEVELS, FUNDS_FLOOR, MAX_CAPACITY, SALARY_CAP, boost_note, fa_preview, preview_view
+from engine.club import (FA_LEVELS, FUNDS_FLOOR, MAX_CAPACITY, SALARY_CAP, boost_note, expand_income, fa_preview,
+                         preview_view, ticket_income)
 from engine.finance import TICKETS, ledgers, signed
-from engine.front_office import AUTO, EXPIRE, FIRE, KEEP, RENEW, FrontOffice, Verdict
+from engine.front_office import AUTO, EXPIRE, FIRE, KEEP, RENEW, FrontOffice, Verdict, foreign_traits
 from engine.josa import josa
 from engine.league import League
 from engine.player import Batter
+from engine.managers import FORTE_NOTE, STYLE_NOTE, forte
 from engine.team import HOOK_STYLES, MANAGER_STYLES, PINCH_STYLES, PLAY_STYLES, WIN_GROUP_SIZE
 from engine.report import GRADE_SHARE, TeamReport, fa_outlook, team_report
 from engine.world import (CITIES, DIFFICULTIES, NICKNAMES, REGIONS, TEAM_COLORS, Setup, assist, check_nickname,
@@ -2314,17 +2316,31 @@ class GameView:
         rows.append(("buttons", 40, [(name, ("ticket", name), st["ticket"] == name) for name in TICKETS]))
         price, crowd, fans = TICKETS[st["ticket"]]
         rows += self._text_rows(f"객단가 ×{price:g}, 관중 ×{crowd:g}, 팬층 {fans:+.2f}/년", width, DIM, self.f_tiny)
+        diff = ticket_income(view, st["ticket"])
+        tip = AUTO.choose_ticket(team, view)
+        rows += self._text_rows(
+            f"지난 시즌 관중(점유율 {view.occupancy:.0%}, 매진 {view.full:.0%})이면 홈 입장 수입 {signed(diff) if diff else '그대로'}"
+            f" · 프런트 추천: {tip}", width, BALL_ON if diff > 0 else OUT_ON if diff < 0 else DIM, self.f_tiny)
+        rows += self._text_rows("매진이 잦으면 올려도 자리가 차고, 빈자리가 많으면 내려야 관중이 늘어요", width, DIM, self.f_tiny)
         rows.append(("head", 30, "구장 증축", ""))
         if view.can_expand:
             label = f"{view.expand_seats:,}석 증축 ({money(view.expand_cost)})" + (" ✓" if st["expand"] else "")
             rows.append(("buttons", 40, [(label, ("expand",), st["expand"])]))
-            rows += self._text_rows("한 시즌 공사하고 다음 오프시즌에 완공돼요", width, DIM, self.f_tiny)
+            more = expand_income(view)
+            years = f", 본전까지 약 {view.expand_cost / more:.0f}년" if more > 0 else ""
+            rows += self._text_rows(f"한 시즌 공사하고 다음 오프시즌에 완공돼요. 지난 시즌 점유율이면 입장 수입이 한 해 약 "
+                                    f"{money(more)} 늘어요{years}", width, DIM, self.f_tiny)
+            left = view.funds - view.expand_cost
+            note = "프런트 추천: " + ("증축" if AUTO.decide_expansion(team, view) else "보류")
+            if left < 0:
+                note += f" · 지으면 잔고가 −{money(-left)}(빚)이 돼요"
+            rows += self._text_rows(note, width, OUT_ON if left < 0 else DIM, self.f_tiny)
         else:
-            why = ("공사 중" if team.building else
-                   f"관중석이 최대 {MAX_CAPACITY:,}석" if team.park.capacity + view.expand_seats > MAX_CAPACITY
-                   else f"잔고가 {money(view.expand_cost)} 넘어야 해요" if assist(team).floor >= 0
-                   else f"공사비를 내고 잔고가 −{money(-assist(team).floor)} 위여야 해요")
-            rows += self._text_rows(f"지금은 못 해요 ({why})", width, DIM, self.f_tiny)
+            need = view.expand_cost + assist(team).floor  # 이 잔고부터 지을 수 있다
+            why = ("공사 중이에요" if team.building else
+                   f"관중석은 {MAX_CAPACITY:,}석까지예요" if team.park.capacity + view.expand_seats > MAX_CAPACITY
+                   else f"잔고가 {signed(need)} 이상이어야 해요. 지금 {signed(view.funds)}, {money(need - view.funds)} 모자라요")
+            rows += self._text_rows(f"지금은 못 해요 — {why}", width, DIM, self.f_tiny)
         rows += self._foreign_keep_rows(width)
         rows.append(("head", 30, "고액 선수 내보내기", "눌러서 고르기"))
         rows += self._text_rows("연봉은 협상하지 않아요. 돈을 줄이려면 선수를 내보내요", width, DIM, self.f_tiny)
@@ -2933,6 +2949,7 @@ class GameView:
             if kind == "boss":
                 rows += self._text_rows(f"{person.style} · 선발 교체 {person.hook} · 대타 {person.pinch} · 작전 {person.play}",
                                         width)
+                rows += self._text_rows(FORTE_NOTE[forte(person)], width, DIM, tiny)
             else:
                 rows += self._text_rows(f"전문 분야 {person.focus}", width)
             since = f"{self._year_label(person.hired)}부터" if person.hired else "리그 시작부터"
@@ -2970,12 +2987,20 @@ class GameView:
             scout = kind == "hire_scout"
             rows += self._text_rows(("새 스카우트" if scout else "새 감독") + "를 골라요. 평판 순이에요. 평판은 실제 "
                                     + ("실력을" if scout else "육성·운영 능력을") + " 어느 정도만 반영해요.", width, DIM, tiny)
+            if not scout:
+                squad = team.batters + team.all_pitchers
+                age = sum(x.age for x in squad) / len(squad)
+                young = sum(1 for x in team.org_batters + team.org_pitchers if x.age <= 25 and x.potential >= x.overall + 5)
+                rows += self._text_rows(f"우리 1군 평균 {age:.1f}세, 더 클 여지가 있는 25세 이하 {young}명. 키울 선수가 많으면 육성, "
+                                        "지금 순위를 다투면 운영 쪽이 맞아요.", width, DIM, tiny)
+                rows += self._text_rows("성향: " + " / ".join(f"{k}은 {v}" for k, v in STYLE_NOTE.items()), width, DIM, tiny)
             best = max(pool, key=lambda m: m.reputation).name
             for m in sorted(pool, key=lambda m: -m.reputation):
                 lines = [(f"{m.name} · 평판 {m.reputation}", TEXT, small)]
                 if scout:
                     lines.append((f"전문 분야 {m.focus}", DIM, tiny))
                 else:
+                    lines.append((FORTE_NOTE[forte(m)], ACCENT if forte(m) != "두루" else DIM, tiny))
                     lines.append((f"{m.style} · 선발 교체 {m.hook} · 대타 {m.pinch} · 작전 {m.play}", DIM, tiny))
                 lines += [(c, DIM, tiny) for c in self._careers(m, scout)]
                 rows.append(self._card(lines, ("추천", ACCENT) if m.name == best else None,
@@ -3013,6 +3038,8 @@ class GameView:
                                     f"최대 {money(FOREIGN_NEW_PAY)}예요.", width, DIM, tiny)
             if fkind == "B":
                 rows += self._text_rows("타자는 그 포지션 우리 주전보다 얼마나 나아 보이는지로 추천해요.", width, DIM, tiny)
+            rows += self._text_rows("본 기량은 틀릴 수 있어요. 기량이 비슷하면 유형·몸 상태·나이(35세부터 재계약 안 함)를 보고 골라요.",
+                                    width, DIM, tiny)
 
             def score(c) -> float:
                 return c.seen - (c.starter if fkind == "B" else 0)
@@ -3028,7 +3055,7 @@ class GameView:
                     bats = {"R": "우타", "L": "좌타", "S": "양타"}.get(d["bats"], d["bats"])
                     head = f"후보 {n} · {POS_SHORT.get(d['position'], d['position'])} {bats} · {d['age']}세"
                     sub = f"본 기량 {c.seen:.1f} · " + (f"우리 주전 {c.starter:.1f}" if c.starter else "우리 주전 없음")
-                rows.append(self._card([(head, TEXT, small), (sub, DIM, tiny)],
+                rows.append(self._card([(head, TEXT, small), (sub, DIM, tiny), (" · ".join(foreign_traits(c)), DIM, tiny)],
                                        ("추천", ACCENT) if c is advice else None,
                                        BTN if c.id == choice else CARD, ("choice", c.id)))
             sf["labels"] = {c.id: f"후보 {n}" for n, c in enumerate(ranked, 1)}

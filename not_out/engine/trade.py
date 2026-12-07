@@ -50,6 +50,10 @@ SHOP = 12  # 컴퓨터 구단이 거래를 찾을 때 구단마다 보는 선수
 AUTO_TRADES = 1  # 컴퓨터 구단끼리 한 구단이 한 해에 하는 트레이드
 OFFERS_TO_PLAYER = 2  # 컴퓨터 구단이 플레이어 구단에 내는 제안 수
 PLAYER_TRADES = 3  # 플레이어 구단이 한 해에 성사시킬 수 있는 제안 수
+# 컴퓨터 구단은 주전을 내주면서 지금 기량이 이보다 더 낮은 선수를 받지 않는다 (연봉을 아끼려고 전력을 깎지 않는다).
+# 파는 구단은 예외: 돈 사정이 나쁜 구단, 시즌 중에는 포스트시즌에서 멀어진 구단, 오프시즌에는 SELL_AGE세 이상 선수
+KEEP_GAP = 2.0
+SELL_AGE = 32
 # 앞으로의 기량 어림 (오프시즌 성장·노쇠의 평균 폭)
 GROWTH_BY_AGE = [(22, 0.34), (25, 0.28), (27, 0.20), (29, 0.10)]
 GROWTH_MEAN = 0.9  # 성장 폭 평균 배율 (출전 정도를 보통으로)
@@ -136,6 +140,7 @@ class TradeDesk:
         self.moved: set = set()  # 이번에 트레이드된 선수
         self.count: dict[Team, int] = {t: 0 for t in self.teams}  # 컴퓨터 구단끼리 한 트레이드 수
         self.player_count: dict[Team, int] = {t: 0 for t in self.teams}  # 플레이어 구단이 성사시킨 제안 수
+        self.human = set(state.offices)  # 플레이어 구단 약칭 (스스로 정하므로 전력을 깎는 거래도 막지 않는다)
         for t in self.teams:
             self.views[t].funds = t.funds
 
@@ -178,6 +183,20 @@ class TradeDesk:
         if short <= 0:
             return 0
         return _round_up(short / self.cost_weight(offer.b))
+
+    # ---------- 전력 지키기 ----------
+
+    def sells(self, team: Team, out: Batter | Pitcher) -> bool:
+        """이 구단이 이 선수를 기량이 낮은 선수와도 바꿀 만한가 (파는 구단): 돈 사정이 나쁘거나 선수가 노장일 때."""
+        return self.cost_weight(team) == COST_POOR or out.age >= SELL_AGE
+
+    def unwilling(self, team: Team, out: Batter | Pitcher, inc: Batter | Pitcher) -> str:
+        """컴퓨터 구단이 전력 때문에 이 맞교환을 받지 않으면 그 이유, 받으면 빈 문자열."""
+        if team.short in self.human or inc.overall >= out.overall - KEEP_GAP:
+            return ""
+        if chance(team, out) < 1.0 or self.sells(team, out):
+            return ""
+        return f"{josa(team.short, "은는")} 주전 {josa(out.name, "을를")} 기량이 낮은 선수와 바꾸지 않아요"
 
     # ---------- 자리와 돈 ----------
 
@@ -222,7 +241,7 @@ class TradeDesk:
         if abs(offer.cash) > CASH_MAX:
             return f"현금은 {money(CASH_MAX)}까지예요"
         for team, out, inc in ((a, x, y), (b, y, x)):
-            why = self._side(team, out, inc)[2]
+            why = self._side(team, out, inc)[2] or self.unwilling(team, out, inc)
             if why:
                 return why
         if offer.cash:
@@ -481,6 +500,10 @@ class SeasonDesk(TradeDesk):
                 total += play * v - w * s
         return total
 
+    def sells(self, team: Team, out: Batter | Pitcher) -> bool:
+        """시즌 중에 파는 구단: 포스트시즌에서 멀어졌거나 돈 사정이 나쁜 구단 (나이는 보지 않는다)."""
+        return self.race[team] == RACE_COLD or self.cost_weight(team) == COST_POOR
+
     @staticmethod
     def same_kind(x: Batter | Pitcher, y: Batter | Pitcher) -> bool:
         if isinstance(x, Batter) and isinstance(y, Batter):
@@ -516,6 +539,9 @@ class SeasonDesk(TradeDesk):
                 return f"{team.short} 연봉 총액이 상한 {money(SALARY_CAP)}을 넘어요"
             if team.funds < FUNDS_FLOOR and payroll > view.payroll and payroll > view.limit:
                 return f"{team.short} 잔고가 바닥 아래라 연봉을 늘릴 수 없어요"
+            why = self.unwilling(team, out, inc)
+            if why:
+                return why
         if offer.cash:
             payer = a if offer.cash > 0 else b
             floor = AUTO_FA_RESERVE if auto else FUNDS_FLOOR

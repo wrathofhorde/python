@@ -25,7 +25,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from .attendance import market
-from .finance import BROADCAST, HOME_SHARE, OPERATING, TICKETS, Ledger
+from .finance import BROADCAST, DEFAULT_TICKET, HOME_SHARE, OPERATING, TICKETS, Ledger
 from .player import FA_YEARS, Batter, Pitcher, contract_years
 from .salary import CUT_LIMIT, MIN_SALARY, UNIT, market_value, money, salary
 from .team import Team
@@ -94,6 +94,14 @@ class ClubView:
     leaving: list[Batter | Pitcher] = field(default_factory=list)
     foreign: int = 0  # 다음 시즌 외국인 선수 연봉 (예상, pay에는 없다. 총액 상한에 넣지 않고 쓸 수 있는 돈에서 먼저 뺀다)
     allowed: int = 0  # FA 시장에서 감당할 적자: 연봉 정리 뒤 FA가 모두 남는다고 본 예상 적자 (없으면 0)
+    crowds: list[int] = field(default_factory=list)  # 지난 시즌 홈 경기별 관중 (입장권 가격을 바꾸면 얼마나 달라질지 어림할 때)
+    seats: int = 0  # 지난 시즌 관중석
+    ticket: str = DEFAULT_TICKET  # 지난 시즌 입장권 가격
+
+    @property
+    def full(self) -> float:
+        """지난 시즌 홈 경기 중 매진 비율."""
+        return sum(n >= self.seats for n in self.crowds) / len(self.crowds) if self.crowds else 0.0
 
     @property
     def payroll(self) -> int:
@@ -144,6 +152,30 @@ class ClubView:
                 and self.funds - self.expand_cost >= assist(t).floor)
 
 
+SOLD_OUT_DEMAND = 1.1  # 매진된 경기는 관중석의 이 배율만큼 오려 했다고 본다 (어림)
+
+
+def ticket_income(view: ClubView, name: str) -> int:
+    """입장권 가격을 name으로 하면 지난 시즌과 같은 관중 흐름에서 홈 입장 수입이 얼마나 달라지나 (어림, 만원).
+    지난 시즌 가격 그대로면 0. 경기마다 관중석을 넘는 몫은 버린다. 팬층 변화(다음 해부터)는 넣지 않는다."""
+    p0, m0, _ = TICKETS.get(view.ticket, TICKETS[DEFAULT_TICKET])
+    p1, m1, _ = TICKETS.get(name, TICKETS[DEFAULT_TICKET])
+    if not view.crowds or not view.seats or (p0, m0) == (p1, m1):
+        return 0
+    before = after = 0.0
+    for n in view.crowds:
+        want = (view.seats * SOLD_OUT_DEMAND if n >= view.seats else n) * m1 / m0
+        before += n * p0
+        after += min(view.seats, want) * p1
+    return round(view.book.gate_home * (after / before - 1)) if before else 0
+
+
+def expand_income(view: ClubView) -> int:
+    """증축한 관중석이 지난 시즌 점유율만큼 차면 한 해에 늘어나는 홈 입장 수입 (어림, 만원)."""
+    seats = view.team.park.capacity
+    return round(view.book.gate_home * view.expand_seats / seats) if seats else 0
+
+
 # ---------- 자동 규칙 (컴퓨터 구단, FrontOffice의 기본값) ----------
 
 def saving(view: ClubView) -> int:
@@ -183,7 +215,7 @@ def auto_ticket(view: ClubView) -> str:
 
 def auto_expand(view: ClubView) -> bool:
     a = assist(view.team)
-    if a.floor < 0:  # 빚을 내 지을 수 있는 구단(난이도 도움): 지을 수 있으면 짓는다 (관중석만큼 관중이 늘어 본전을 찾는다)
+    if a.save:  # 증축 자금을 모으는 구단(어려움 도움): 지을 수 있으면 짓는다 (관중석만큼 관중이 늘어 본전을 찾는다)
         return view.can_expand
     return (view.can_expand and view.funds - EXPANSION_COST >= AUTO_EXPAND_RESERVE
             and view.occupancy >= AUTO_EXPAND_OCCUPANCY)
@@ -248,7 +280,9 @@ def club_view(team: Team, season: Season, book: Ledger, players: list[Batter | P
     level = season.talent_level
     pay = pay if pay is not None else {x: salary(x, level) for x in players}
     view = ClubView(team, book, team.funds if funds is None else funds, occ, pay, rookies, level,
-                    leaving=list(leaving or []), foreign=foreign)
+                    leaving=list(leaving or []), foreign=foreign,
+                    crowds=[n for g, n in season.crowd_of.items() if g.home is team],
+                    seats=season.capacity[team], ticket=season.tickets.get(team, DEFAULT_TICKET))
     if view.payroll > SALARY_CAP:
         view.must_cut, view.cut_reason = view.payroll - SALARY_CAP, f"연봉 총액 상한 {money(SALARY_CAP)} 초과"
     if view.funds < FUNDS_FLOOR and view.payroll - view.limit > view.must_cut:
