@@ -28,7 +28,7 @@ from engine import Game, load_teams
 from engine.awards import batting_awards, honor_awards, pitching_awards, war_table
 from engine.ballpark import BASE_CENTER, BASE_CORNER, BASE_WALL
 from engine.postseason import ROUNDS, date_label
-from engine.club import FA_LEVELS, MAX_CAPACITY, boost_note, fa_preview, preview_view
+from engine.club import FA_LEVELS, FUNDS_FLOOR, MAX_CAPACITY, SALARY_CAP, boost_note, fa_preview, preview_view
 from engine.finance import TICKETS, ledgers, signed
 from engine.front_office import AUTO, EXPIRE, FIRE, KEEP, RENEW, FrontOffice, Verdict
 from engine.josa import josa
@@ -2378,12 +2378,34 @@ class GameView:
         rows += self._text_rows("필요: 보강할 자리를 메울 선수 · 붙잡기: 그 자리 우리 주전 · 가능성은 다른 구단의 예상 "
                                 "조건과 견준 어림이에요", width, BALL_ON, self.f_tiny)
         rows.append(("buttons", 36, [("추천대로 되돌리기", ("auto_fa",), False)]))
+        rows += self._fa_total_rows(width)
         if not st["fa"]:
             rows += self._text_rows("이번 오프시즌에 계약이 끝나는 1군 FA가 없어요", width, DIM, self.f_tiny)
         for f in st["fa"]:
             rows.append(self._fa_rows_of(f, rep, width))
         rows += self._text_rows("이번 시즌 1군 기준 예상이에요. 실제 시장은 오프시즌에 열리고, 내보낸 고액 선수도 나와요.",
                                 width, DIM, self.f_tiny)
+        return rows
+
+    def _fa_total_rows(self, width: int) -> list[tuple]:
+        """직접 낸 조건이 모두 받아들여질 때 나갈 돈과 그 뒤 잔고 (맡긴 선수는 프런트가 잔고 안에서 정해 빼고 센다)."""
+        st, team = self.stove, self.player_team
+        by = {f.player: f for f in st["fas_all"]}
+        mine = [(by[x], v) for x, v in st["plan"].items() if v in FA_LEVELS and x in by]
+        if not mine:
+            return []
+        bonus = sum(f.bonus(v) for f, v in mine)
+        comp = sum(f.compensation(team) for f, _ in mine)
+        funds = st["view"].funds
+        after = funds - bonus - comp
+        rows = self._text_rows(f"직접 낸 조건 {len(mine)}명이 다 되면: 계약금 {money(bonus)} + 보상금 {money(comp)} = "
+                               f"{money(bonus + comp)} · 잔고 {signed(funds)} → {signed(after)}", width, TEXT, self.f_tiny)
+        if after < FUNDS_FLOOR:
+            rows += self._text_rows(f"잔고가 바닥({signed(FUNDS_FLOOR)}) 아래로 내려가요. 그 조건은 낼 수 없거나, 내면 다음 해부터 "
+                                    "연봉을 줄여 갚아야 해요.", width, OUT_ON, self.f_tiny)
+        elif after < 0 <= funds:
+            rows += self._text_rows("잔고가 적자로 바뀌어요. 바닥 아래면 연봉을 줄여 갚아야 해요",
+                                    width, OUT_ON, self.f_tiny)
         return rows
 
     def _draw_stove(self, s: pygame.Surface) -> None:
@@ -2540,6 +2562,30 @@ class GameView:
                       "tab": "trade", "report": None, "suggest": {}, "spot": None, "scroll": 0, "drag": None,
                       "back_scroll": 0, "season": True}
 
+    def _fa_result_rows(self, width: int) -> list[tuple]:
+        """방금 끝난 FA 시장에서 우리 구단과 얽힌 결과 (오프시즌 트레이드 화면 첫머리)."""
+        if self.trade.get("season") or self.off_state is None:
+            return []
+        me = self.player_team
+        moves = [m for m in self.off_state.report.fa_moves if me in (m.team, m.origin)]
+        rows: list[tuple] = [("head", 28, "FA 시장 결과", f"잔고 {signed(me.funds)}")]
+        if not moves:
+            rows += self._text_rows("우리 구단과 얽힌 계약이 없어요", width, DIM, self.f_tiny)
+        for m in moves:
+            who = f"{m.player.name} {self._kind(m.player)} {m.player.overall:.0f}"
+            if m.team is me:
+                cost = f"계약금 {money(m.bonus)}" + (f" + 보상금 {money(m.compensation)}" if m.compensation else "")
+                what = "재계약" if m.origin is me else f"영입 ({m.origin.short}에서)"
+                rows += self._text_rows(f"{who}: {what} · {cost} · 연봉 {money(m.salary)} · {m.years}년",
+                                        width, BALL_ON, self.f_tiny)
+            elif m.team is None:
+                rows += self._text_rows(f"{who}: 계약한 구단이 없어 리그를 떠났어요", width, DIM, self.f_tiny)
+            else:
+                got = f" · 보상금 {money(m.compensation)} 받음" if m.compensation else ""
+                rows += self._text_rows(f"{who}: {m.team.short}로 떠났어요{got}", width, OUT_ON, self.f_tiny)
+        rows.append(("gap", 8))
+        return rows
+
     def _trade_rows(self, team) -> list:
         desk = self.trade["desk"]
         return sorted(desk.shop(team), key=lambda x: -x.overall)[:TRADE_ROWS]
@@ -2586,7 +2632,8 @@ class GameView:
         if tr["tab"] == "report":
             rep = self._trade_report()  # 트레이드가 성사되면 다시 만든다
             width = x1 - x0
-            rows = self._spot_rows(rep, tr["spot"], width, "trade") if tr["spot"] else self._report_rows(rep, width)
+            rows = self._spot_rows(rep, tr["spot"], width, "trade") if tr["spot"] else (
+                self._fa_result_rows(width) + self._report_rows(rep, width))
             self._draw_rows(s, pygame.Rect(area.x, y, area.width, area.bottom - 6 - y), rows, tr)
             tr["rects"] = rects
             self._draw_trade_button(s)
@@ -2609,7 +2656,7 @@ class GameView:
                 button(pygame.Rect(x1 - 2 * bw - 6, y, bw, 26), "받기", ("accept", i), color=BTN)
                 button(pygame.Rect(x1 - bw, y, bw, 26), "거절", ("reject", i))
                 gain = desk.gain(team, o)
-                s.blit(self.f_tiny.render(f"우리 평가 {signed(round(gain))}", True, DIM), (x0, y + 5))
+                s.blit(self.f_tiny.render(f"우리 평가 {signed(round(gain))} (0보다 크면 이득)", True, DIM), (x0, y + 5))
                 y += 30
         y += 4
         s.blit(self.f_mid_b.render(f"제안하기 ({desk.player_count[team]}/{PLAYER_TRADES}건)", True, ACCENT), (x0, y))
@@ -2627,9 +2674,13 @@ class GameView:
                  " 초록색 선수는 팀 분석의 보강할 자리를 메울 수 있어요.")
         else:
             half = (x1 - x0 - 8) // 2
-            s.blit(self.f_tiny.render(f"받을 선수 ({partner.short})", True, DIM), (x0, y))
-            s.blit(self.f_tiny.render("줄 선수 (우리)", True, DIM), (x0 + half + 8, y))
-            y += 20
+            for col, t in enumerate((partner, team)):  # 구단 돈 사정: 잔고와 국내 연봉 총액 (상한 80억)
+                v = desk.views[t]
+                cx = x0 + col * (half + 8)
+                s.blit(self.f_tiny.render(f"받을 선수 ({t.short})" if t is partner else "줄 선수 (우리)", True, DIM), (cx, y))
+                s.blit(self.f_tiny.render(f"잔고 {t.funds / 10000:+.0f}억 · 연봉 {v.payroll / 10000:.0f}/{SALARY_CAP // 10000}억", True, DIM),
+                       (cx, y + 16))
+            y += 36
             top = y
             for col, (owner, key) in enumerate(((partner, "theirs"), (team, "ours"))):
                 y = top
@@ -2638,8 +2689,11 @@ class GameView:
                     on = tr[key] is x
                     pygame.draw.rect(s, BTN if on else CARD, r, border_radius=6)
                     want = key == "theirs" and self._trade_report().wanted(x)
-                    s.blit(self.f_tiny.render(self._trade_name(x), True, BALL_ON if want and not on else TEXT),
-                           (r.x + 6, r.y + 3))
+                    nt = self.f_tiny.render(self._trade_name(x), True, BALL_ON if want and not on else TEXT)
+                    s.blit(nt, (r.x + 6, r.y + 3))
+                    extra = self.f_tiny.render(f"{x.age}세 {desk.pay(x) / 10000:.1f}억", True, DIM)
+                    if r.x + 6 + nt.get_width() + 6 + extra.get_width() <= r.right - 5:
+                        s.blit(extra, (r.right - 5 - extra.get_width(), r.y + 3))
                     rects.append((r, (key, x)))
                     y += 24
             y = top + TRADE_ROWS * 24 + 2
@@ -3229,6 +3283,7 @@ class GameView:
             if what == "sim":
                 what = "done"
         start = season.dates[season.day_idx] if not season.is_over else None
+        mark = self._skip_mark() if what in ("week", "star", "end") else None
         while what != "done" and not season.is_over:
             d = season.day_idx
             date = season.dates[d]
@@ -3245,8 +3300,58 @@ class GameView:
                     self.popup = ("우천 취소", [f"{date_label(date)} 우리 경기는 비로 열리지 못했어요."])
                 break
         self._desk_logged()
+        summary = self._skip_summary(mark) if mark is not None and not self.replaying else None
         if season.is_over:
             self._close_desk()
+        if summary is not None:
+            self.popup = summary
+
+    def _skip_mark(self) -> dict:
+        """여러 날을 한 번에 넘기기 전 상태 (넘긴 뒤 요약과 견준다)."""
+        season, me = self.season, self.player_team
+        st = season.standings[me]
+        return {"day": season.day_idx, "results": len(season.results), "rank": season.ranked().index(st) + 1,
+                "moves": len(season.moves), "injuries": len(season.injuries), "trades": len(season.trade_log.trades),
+                "star": season.all_star is not None and season.all_star.game is not None}
+
+    def _skip_summary(self, mark: dict) -> tuple[str, list[str]]:
+        """넘긴 기간에 우리 구단에 있었던 일: 성적·순위, 부상, 1군 이동, 트레이드, 올스타전."""
+        season, me = self.season, self.player_team
+        st = season.standings[me]
+        mine = [r for r in season.results[mark["results"]:] if me in (r.away, r.home)]
+        w = sum((r.away_runs > r.home_runs) == (r.away is me) and r.away_runs != r.home_runs for r in mine)
+        t = sum(r.away_runs == r.home_runs for r in mine)
+        rank = season.ranked().index(st) + 1
+        first = date_label(season.dates[mark["day"]])
+        last = date_label(season.dates[min(season.day_idx, len(season.dates)) - 1]) if season.day_idx else first
+        lines = [f"{first} ~ {last}", f"{len(mine)}경기 {w}승 {len(mine) - w - t}패 {t}무 · {mark['rank']}위 → {rank}위"
+                 f" (시즌 {st.w}승 {st.l}패 {st.t}무)"]
+        hurt = [i for i in season.injuries[mark["injuries"]:] if i.team is me]
+        for i in hurt[:4]:
+            lines.append(f"부상: {i.player.name} {i.part} (약 {i.days}일)")
+        if len(hurt) > 4:
+            lines.append(f"부상 {len(hurt) - 4}명 더")
+        moves = [m for m in season.moves[mark["moves"]:] if m.team is me and m.kind != "부상"]
+        if moves:
+            lines.append(f"1군 이동 {len(moves)}건: " + ", ".join(f"{m.up.name}↑" for m in moves[:4])
+                         + (" ..." if len(moves) > 4 else ""))
+        trades = season.trade_log.trades[mark["trades"]:]
+        for tr in trades:
+            if me in (tr.a, tr.b):
+                got, gave = (tr.y, tr.x) if tr.a is me else (tr.x, tr.y)
+                lines.append(f"트레이드: {gave.name} 주고 {got.name} 받음")
+        if len(trades) and not any(me in (tr.a, tr.b) for tr in trades):
+            lines.append(f"다른 구단 트레이드 {len(trades)}건 (기록 탭)")
+        star = season.all_star
+        if star is not None and star.game is not None and not mark["star"]:
+            a, h = star.game.score
+            lines.append(f"올스타전: {star.away} {a} : {h} {star.home}"
+                         + (f" · MVP {star.mvp.player.name} ({star.mvp.team.short})" if star.mvp else ""))
+            ours = [k.player.name for k in star.picks if k.team is me]
+            lines.append("우리 올스타: " + (", ".join(ours) if ours else "없음"))
+        if season.is_over:
+            lines.append("정규시즌이 끝났어요. 시상식과 포스트시즌으로 넘어가요.")
+        return ("그동안 있었던 일", lines)
 
     def _watch(self, g: Game) -> None:
         self.day_next = None
@@ -3359,7 +3464,8 @@ class GameView:
         past_star = season.is_over or season.dates[season.day_idx] > season.all_star_date
         rows.append(("buttons", 44, [("다음 주", ("run", "week") if free else None, False),
                                      ("올스타까지", ("run", "star") if free and not past_star else None, False),
-                                     ("시즌 끝까지", ("run", "end") if free else None, False)]))
+                                     ("한 번 더 누르면 진행" if self.desk.get("confirm_end") else "시즌 끝까지",
+                                      ("run", "end") if free else None, bool(self.desk.get("confirm_end")))]))
         if season.day_idx <= season.deadline_idx:
             d = season.dates[season.deadline_idx]
             used = season.player_trade_count.get(me, 0)
@@ -3392,8 +3498,8 @@ class GameView:
     def _policy_rows(self, width: int) -> list[tuple]:
         me = self.player_team
         rows: list[tuple] = [("head", 28, "운영 방침", f"{me.head.name} 감독")]
-        rows += self._text_rows("정하지 않은 항목은 감독 성향대로 해요. 판단의 정확도는 감독의 운영 능력"
-                                f"({me.head.tactics})에 달렸어요.", width, DIM, self.f_tiny)
+        rows += self._text_rows("정하지 않은 항목은 감독 성향대로 해요. 판단의 정확도는 감독의 운영 능력에 달렸는데, "
+                                "그 능력은 구단도 몰라요.", width, DIM, self.f_tiny)
         for key, label, options, note in POLICY_KEYS:
             cur = me.policy.get(key)
             base = me.manager if key == "style" else POLICY_BASE.get(key) or getattr(me.head, key)
@@ -3411,6 +3517,13 @@ class GameView:
         avg = f"{line.avg:.3f}"[1:] if line.avg < 1 else "1.000"
         return f"타율 {avg} · OPS {line.ops:.3f} · {line.hr}홈런"
 
+    def _bat_skill(self, b) -> str:
+        return (f"기량 {b.overall:.0f} · 컨택 {b.contact} 파워 {b.power} 선구 {b.eye} · 주력 {b.speed} 수비 {b.fielding}"
+                f" · {b.age}세")
+
+    def _pit_skill(self, p) -> str:
+        return f"기량 {p.overall:.0f} · 구위 {p.stuff} 제구 {p.control} 체력 {p.stamina} · {p.age}세"
+
     def _pit_line(self, p) -> str:
         line = self.season.pitching.get(p)
         if line is None or not line.outs:
@@ -3426,14 +3539,16 @@ class GameView:
         rows += self._text_rows("선수를 누른 뒤 다른 타순이나 벤치 선수를 누르면 바꿔요. 지친 주전은 그날 감독이 쉬게 해요.",
                                 width, DIM, self.f_tiny)
         for i, (b, pos) in enumerate(zip(me.starters, me.slot_positions)):
-            off = "" if b.position == pos or pos == "DH" else f" (본래 {POS_SHORT.get(b.position, b.position)})"
+            off = "" if b.position == pos or pos == "DH" else f" (본래 {POS_SHORT.get(b.position, b.position)}, 수비 −8)"
             rows.append(self._card([(f"{i + 1}. {POS_SHORT.get(pos, pos)}  {b.name}{off}", TEXT, self.f_small),
+                                    (self._bat_skill(b), TEXT, self.f_tiny),
                                     (f"{b.number}번 · {self._bat_line(b)} · 체력 {b.energy:.0f}", DIM, self.f_tiny)],
                                    None, BTN if sel == ("s", i) else CARD, ("s", i)))
         rows.append(("gap", 4))
         rows.append(("head", 28, "벤치", f"{len(me.bench)}명"))
         for b in me.bench:
             rows.append(self._card([(f"{POS_SHORT.get(b.position, b.position)}  {b.name}", TEXT, self.f_small),
+                                    (self._bat_skill(b), TEXT, self.f_tiny),
                                     (f"{b.number}번 · {self._bat_line(b)} · 체력 {b.energy:.0f}", DIM, self.f_tiny)],
                                    None, BTN if sel == ("b", b.pid) else CARD, ("b", b.pid)))
         rows.append(("buttons", 44, [("감독에게 맡기기", ("auto",) if plan else None, False)]))
@@ -3446,6 +3561,7 @@ class GameView:
                                 width, DIM, self.f_tiny)
         for i, p in enumerate(me.rotation_order):
             rows.append(self._card([(f"{i + 1}. {p.name}  {p.arm_label}", TEXT, self.f_small),
+                                    (self._pit_skill(p), TEXT, self.f_tiny),
                                     (f"{self._pit_line(p)} · 체력 {p.energy:.0f}", DIM, self.f_tiny)],
                                    None, BTN if sel == ("r", i) else CARD, ("r", i)))
         rows.append(("gap", 4))
@@ -3460,6 +3576,7 @@ class GameView:
             pin = " · 고정" if p.pid in me.win_pins else ""
             color = ACCENT if p.role == "CL" else TEXT
             rows.append(self._card([(f"{p.name}  {p.arm_label}", color, self.f_small),
+                                    (self._pit_skill(p), TEXT, self.f_tiny),
                                     (f"{self._pit_line(p)} · 체력 {p.energy:.0f}", DIM, self.f_tiny)],
                                    (role + pin, ACCENT if p.role == "CL" else DIM), CARD, ("p", p.pid)))
         rows.append(("buttons", 44, [("승리조 감독에게", ("unpin",) if me.win_pins else None, False)]))
@@ -3652,11 +3769,14 @@ class GameView:
     def _desk_act(self, a: tuple) -> None:
         dk, me = self.desk, self.player_team
         kind = a[0]
+        confirmed, dk["confirm_end"] = dk.get("confirm_end"), False
         if kind == "page":
             dk.update(page=a[1], scroll=0, sel=None)
         elif kind == "run":
             if a[1] in ("watch", "sim"):
                 self._desk_run(a[1])
+            elif a[1] == "end" and not confirmed:
+                dk["confirm_end"] = True  # 남은 시즌을 한 번에 넘기므로 한 번 더 눌러야 진행한다
             else:
                 label = {"week": "일주일", "star": "올스타 휴식까지", "end": "정규시즌 끝까지"}[a[1]]
                 self.busy = (f"desk:{a[1]}", f"{label} 진행하는 중...")
