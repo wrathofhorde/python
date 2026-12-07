@@ -283,8 +283,29 @@ def _usage(x: Batter | Pitcher, season: "Season") -> float:
     return min(1.0, (season.pitching[x].outs + season.farm_pitching[x].outs) / FULL_OUTS[x.is_starter])
 
 
-def rebuild_roster(team: Team) -> None:
-    """기량 순으로 1군 28명을 다시 뽑는다. 나머지는 2군."""
+def _domestic_pay(team: Team, level: float) -> int:
+    return sum(salary(x, level) for x in team.org_batters + team.org_pitchers if not x.foreign)
+
+
+def _role_fits(team: Team, roles: dict[Pitcher, str], level: float | None) -> bool:
+    """보직을 roles대로 바꿔도 국내 연봉 총액이 상한 안이거나 줄어드는지. level이 없으면 따지지 않는다.
+    스토브리그·FA·트레이드가 상한을 따진 뒤에 보직을 바꾸므로, 연봉이 오르는 보직 변경(불펜 → 선발 등)이
+    상한을 넘기지 않게 한다."""
+    if level is None:
+        return True
+    before = _domestic_pay(team, level)
+    old = {p: p.role for p in roles}
+    for p, role in roles.items():
+        p.role = role
+    after = _domestic_pay(team, level)
+    for p, role in old.items():
+        p.role = role
+    return after <= before or after <= SALARY_CAP
+
+
+def rebuild_roster(team: Team, level: float | None = None) -> None:
+    """기량 순으로 1군 28명을 다시 뽑는다. 나머지는 2군.
+    level(연봉을 매길 리그 수준)이 있으면 새 마무리 때문에 국내 연봉 총액이 상한을 넘지 않게 고른다."""
     batters = team.org_batters
     left = list(batters)
     slots = team.slot_positions
@@ -311,7 +332,9 @@ def rebuild_roster(team: Team) -> None:
     pitchers = team.org_pitchers
     sp = sorted((p for p in pitchers if p.is_starter), key=lambda p: -team.judged_pitcher(p))
     rp = sorted((p for p in pitchers if not p.is_starter), key=lambda p: -team.judged_pitcher(p))
-    closer = next((p for p in rp[:3] if p.role == "CL"), rp[0])  # 기존 마무리가 아직 상위권이면 그대로
+    closer = next((p for p in rp[:3] if p.role == "CL"), None)  # 기존 마무리가 아직 상위권이면 그대로
+    if closer is None:
+        closer = next((c for c in rp if _role_fits(team, {p: "CL" if p is c else "RP" for p in rp}, level)), rp[0])
     for p in rp:
         p.role = "CL" if p is closer else "RP"
     pen = [p for p in rp if p is not closer][:BULLPEN_SIZE - 1] + [closer]
@@ -330,8 +353,9 @@ def _room(team: Team, src: tuple[str, str], dst: tuple[str, str]) -> bool:
             and _count(team, dst) + 1 <= ROSTER_SHAPE[dst] + MOVE_DRIFT)
 
 
-def change_positions(team: Team) -> list[str]:
-    """감독이 보직과 포지션을 바꾼다. 바꾼 내용을 문장으로 돌려준다. 난수는 쓰지 않는다."""
+def change_positions(team: Team, level: float | None = None) -> list[str]:
+    """감독이 보직과 포지션을 바꾼다. 바꾼 내용을 문장으로 돌려준다. 난수는 쓰지 않는다.
+    level(연봉을 매길 리그 수준)이 있으면 국내 연봉 총액이 상한을 넘게 되는 불펜 → 선발은 하지 않는다."""
     out: list[str] = []
     for _ in range(MAX_POSITION_MOVES):
         best_at = {pos: max((team.judged_value(b, pos) for b in team.org_batters if b.position == pos), default=0.0)
@@ -356,7 +380,7 @@ def change_positions(team: Team) -> list[str]:
     if len(sp) >= ROTATION_SIZE:
         fifth = team.judged_pitcher(sp[ROTATION_SIZE - 1])
         up = next((p for p in rp if p.stamina >= ROLE_STAMINA and p.age <= ROLE_AGE
-                   and team.judged_pitcher(p) >= fifth + ROLE_MARGIN), None)
+                   and team.judged_pitcher(p) >= fifth + ROLE_MARGIN and _role_fits(team, {p: "SP"}, level)), None)
         if up is not None and _room(team, ("P", "RP"), ("P", "SP")):
             out.append(f"보직 변경 {up.name} 불펜→선발")
             up.role = "SP"
@@ -875,7 +899,7 @@ def finish_offseason(state: OffseasonState) -> OffseasonReport:
     sign_foreigners(order, {t: foreign_openings(t) for t in order}, rng, used, state.season.talent_level, report,
                     offices)
     for team in order:
-        for text in change_positions(team):
+        for text in change_positions(team, state.season.talent_level):
             report.news.append((team, text))
             report.moved.append((team, text))
     run_draft(order, vacancies, rng, used, year, report, offices)
@@ -883,7 +907,7 @@ def finish_offseason(state: OffseasonState) -> OffseasonReport:
         trim_log(team, year)
 
     for team in teams:
-        rebuild_roster(team)
+        rebuild_roster(team, state.season.talent_level)
         now_first = set(team.batters) | set(team.all_pitchers)
         # FA·트레이드로 온 선수는 2군에서 올라온 게 아니다
         joined = ({m.player for m in report.fa_moves if m.team is team} | report.traded_in(team)
