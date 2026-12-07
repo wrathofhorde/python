@@ -129,7 +129,11 @@ def make_calendar(teams: list[Team], games_per_team: int, year: int) -> tuple[li
         plan = [(1, day) for day in _daily_schedule(teams, games_per_team)]
     else:
         twos = [r for r in plan if r[0] == 2]
-        plan = twos[:1] + [r for r in plan if r[0] != 2] + twos[1:]
+        rest = [r for r in plan if r[0] != 2]
+        # 개막 2연전은 바로 뒤 3연전과 상대가 겹치지 않는 대진으로 고른다 (같은 구장·같은 상대 5연전을 피한다)
+        first = next((i for i, r in enumerate(twos) if not rest or {frozenset(p) for p in r[1]}.isdisjoint(
+            {frozenset(p) for p in rest[0][1]})), 0) if twos else 0
+        plan = twos[first:first + 1] + rest + twos[:first] + twos[first + 1:]
     day = opening_day(year)
     break_start, break_end = all_star_break(year)
     rested = False
@@ -538,6 +542,8 @@ class Season:
         시작하자마자 self.postseason이 생기고, 경기가 끝날 때마다 결과가 쌓인다."""
         if self.postseason is not None:
             return
+        for t in self.teams:  # 정규시즌 마지막 날 다친 선수를 빼고 시작한다
+            self.moves.extend(roster.manage(t, self.day_idx, self, injured_only=True))
         self._tiebreakers()
         rng = random.Random(self.rng.randrange(2**31))
         start = self._tiebreak_day() + dt.timedelta(days=2) if self.tiebreaks else self.dates[-1] + dt.timedelta(days=2)

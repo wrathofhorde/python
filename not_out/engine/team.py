@@ -500,7 +500,7 @@ class Team:
     def resume_game(self, lineup: list[Batter], bench_today: list[Batter], pitcher: Pitcher, order_idx: int,
                     rest: bool = True) -> None:
         """서스펜디드 경기를 이어서 치른다: 하루치 회복만 하고 라인업·마운드·타순은 멈췄던 그대로 둔다.
-        그사이 2군으로 내려간 벤치 선수는 쓰지 않는다."""
+        그사이 2군으로 내려간 벤치 선수는 쓰지 않는다. 1군을 떠난 라인업·마운드 선수는 Game._refit이 바꾼다."""
         if rest:
             self.rest_day(TRAVEL_RECOVERY if self.traveled_today else 1.0)
         self.lineup = list(lineup)

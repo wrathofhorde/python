@@ -30,6 +30,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .josa import josa
 from .club import AUTO_FA_RESERVE, FUNDS_FLOOR, SALARY_CAP, ClubView, chance
 from .player import FA_YEARS, Batter, Pitcher
 from .salary import CUT_LIMIT, MIN_SALARY, PRE_FA_SHARE, ability_at, money
@@ -213,11 +214,11 @@ class TradeDesk:
             return "이미 다른 곳으로 간 선수예요"
         for z in (x, y):
             if z.foreign:
-                return f"{z.name}은(는) 외국인 선수라 트레이드할 수 없어요"
+                return f"{josa(z.name, "은는")} 외국인 선수라 트레이드할 수 없어요"
             if z in self.signed:
-                return f"{z.name}은(는) 이번에 FA로 계약해서 트레이드할 수 없어요"
+                return f"{josa(z.name, "은는")} 이번에 FA로 계약해서 트레이드할 수 없어요"
             if z in self.moved:
-                return f"{z.name}은(는) 이번에 이미 트레이드됐어요"
+                return f"{josa(z.name, "은는")} 이번에 이미 트레이드됐어요"
         if abs(offer.cash) > CASH_MAX:
             return f"현금은 {money(CASH_MAX)}까지예요"
         for team, out, inc in ((a, x, y), (b, y, x)):
@@ -501,11 +502,11 @@ class SeasonDesk(TradeDesk):
             return "시즌 중에는 같은 갈래끼리만 바꿔요 (타자는 같은 포지션 그룹, 투수는 선발끼리·불펜끼리)"
         for z in (x, y):
             if z.foreign:
-                return f"{z.name}은(는) 외국인 선수라 트레이드할 수 없어요"
+                return f"{josa(z.name, "은는")} 외국인 선수라 트레이드할 수 없어요"
             if z in self.moved:
-                return f"{z.name}은(는) 이번 시즌에 이미 트레이드됐어요"
+                return f"{josa(z.name, "은는")} 이번 시즌에 이미 트레이드됐어요"
             if z.injury:
-                return f"{z.name}은(는) 부상 중이에요"
+                return f"{josa(z.name, "은는")} 부상 중이에요"
         if abs(offer.cash) > CASH_MAX:
             return f"현금은 {money(CASH_MAX)}까지예요"
         for team, out, inc in ((a, x, y), (b, y, x)):
@@ -513,6 +514,8 @@ class SeasonDesk(TradeDesk):
             payroll = view.payroll - self.pay(out) + self.pay(inc)
             if payroll > SALARY_CAP and payroll > view.payroll:
                 return f"{team.short} 연봉 총액이 상한 {money(SALARY_CAP)}을 넘어요"
+            if team.funds < FUNDS_FLOOR and payroll > view.payroll and payroll > view.limit:
+                return f"{team.short} 잔고가 바닥 아래라 연봉을 늘릴 수 없어요"
         if offer.cash:
             payer = a if offer.cash > 0 else b
             floor = AUTO_FA_RESERVE if auto else FUNDS_FLOOR
@@ -523,12 +526,15 @@ class SeasonDesk(TradeDesk):
     def execute(self, offer: TradeOffer, kind: str) -> Trade:
         a, b, x, y = offer.a, offer.b, offer.x, offer.y
         season = self.season
+        # 바꾸기 전에 적어 둔다: 역할은 서로 맞바꾸고(받은 선수가 내보낸 선수의 역할), 연봉은 이번 시즌에 정한 값 그대로
+        pays = {x: self.pay(x), y: self.pay(y)}
+        roles = {x: getattr(x, "role", None), y: getattr(y, "role", None)}
         for team, out, inc in ((a, x, y), (b, y, x)):
-            _replace(team, out, inc)
+            _replace(team, out, inc, roles[out])
             season.player_team[inc] = team
             season.start_stint(inc)
             # 연봉: 이미 치른 몫은 보낸 구단, 남은 몫은 받은 구단 (선수 연봉 자체는 그대로 둔다)
-            pay = self.pay(inc)
+            pay = pays[inc]
             done = round(pay * (1 - self.left))
             prs = season.payrolls
             src = b if team is a else a
@@ -616,8 +622,8 @@ class SeasonDesk(TradeDesk):
         return best
 
 
-def _replace(team: Team, out: Batter | Pitcher, inc: Batter | Pitcher) -> None:
-    """out이 있던 자리(1군 주전·벤치·로테이션·불펜·2군)에 inc를 넣는다."""
+def _replace(team: Team, out: Batter | Pitcher, inc: Batter | Pitcher, role: str | None = None) -> None:
+    """out이 있던 자리(1군 주전·벤치·로테이션·불펜·2군)에 inc를 넣는다. role: out이 맡던 역할 (투수)."""
     if isinstance(out, Batter):
         for lst in (team.starters, team.bench, team.farm_batters):
             if out in lst:
@@ -629,7 +635,7 @@ def _replace(team: Team, out: Batter | Pitcher, inc: Batter | Pitcher) -> None:
         inc.fatigue, inc.resting, inc.out_until = 0, False, 0
         team.reorder_batters()
     else:
-        inc.role = out.role
+        inc.role = role or out.role
         for lst in (team.rotation, team.rotation_order, team.bullpen, team.farm_pitchers):
             if out in lst:
                 lst[lst.index(out)] = inc

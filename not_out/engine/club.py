@@ -25,7 +25,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from .attendance import market
-from .finance import BROADCAST, OPERATING, TICKETS, Ledger
+from .finance import BROADCAST, HOME_SHARE, OPERATING, TICKETS, Ledger
 from .player import FA_YEARS, Batter, Pitcher, contract_years
 from .salary import CUT_LIMIT, MIN_SALARY, UNIT, market_value, money, salary
 from .team import Team
@@ -257,12 +257,30 @@ def club_view(team: Team, season: Season, book: Ledger, players: list[Batter | P
     return view
 
 
+PROJECT_MIN_GAMES = 5  # 홈·원정을 각각 이만큼 치른 뒤부터 지금까지의 경기당 입장 수입으로 한 시즌을 어림한다
+
+
+def _full_season_book(team: Team, season: Season, book: Ledger, foreign: int) -> Ledger:
+    """정규시즌 도중의 장부(지금까지 치른 경기까지)를 한 시즌치로 어림한다. 시즌 중 트레이드와 팀 분석이
+    지금까지 번 입장 수입만으로 "다음 시즌 적자"를 보지 않게 한다. 아직 경기를 거의 안 했으면 수지 0으로 본다."""
+    half = season.games_per_team / 2
+    home = season.gates[team].games
+    away = sum(1 for g in season.crowd_of if g.away is team)
+    if home >= PROJECT_MIN_GAMES and away >= PROJECT_MIN_GAMES:
+        return replace(book, gate_home=round(book.gate_home * max(1.0, half / home)),
+                       gate_away=round(book.gate_away * max(1.0, half / away)))
+    even = max(0, book.payroll + book.operating - book.broadcast)  # 수지가 0이 되는 입장 수입
+    return replace(book, gate_home=round(even * HOME_SHARE), gate_away=even - round(even * HOME_SHARE))
+
+
 def preview_view(team: Team, season: Season) -> ClubView:
     """오프시즌 전에 미리 보는 돈 사정 (화면의 스토브리그용): 연봉은 이번 시즌 값, 잔고는 결산을 더한 값.
     실제 결정은 오프시즌에서 성장·노쇠를 반영한 예상 연봉으로 다시 따진다."""
     from .finance import ledgers
     book = ledgers(season)[team]
     pr = season.payrolls[team]
+    if not season.is_over:
+        book = _full_season_book(team, season, book, pr.foreign)
     pay = {x: v for x, v in pr.pay.items() if not x.foreign}
     leaving = [x for x in fa_preview([team], season) if x.player in pr.first]  # 계약이 끝나 FA 시장에 나갈 1군 선수
     return club_view(team, season, book, list(pay), 0, pay, team.funds + book.profit, [f.player for f in leaving],

@@ -31,6 +31,7 @@ from engine.postseason import ROUNDS, date_label
 from engine.club import FA_LEVELS, MAX_CAPACITY, boost_note, fa_preview, preview_view
 from engine.finance import TICKETS, ledgers, signed
 from engine.front_office import AUTO, EXPIRE, FIRE, KEEP, RENEW, FrontOffice, Verdict
+from engine.josa import josa
 from engine.league import League
 from engine.player import Batter
 from engine.team import HOOK_STYLES, MANAGER_STYLES, PINCH_STYLES, PLAY_STYLES, WIN_GROUP_SIZE
@@ -2013,7 +2014,9 @@ class GameView:
         tr = self.trade
         if tr["report"] is None:
             team = self.player_team
-            tr["report"] = team_report(team, tr["desk"].teams, tr["desk"].views[team], before=False)
+            desk = tr["desk"]
+            war = war_table(desk.season) if isinstance(desk, SeasonDesk) else None  # 시즌 중에는 올해 기록으로
+            tr["report"] = team_report(team, desk.teams, desk.views[team], war, before=False)
             tr["suggest"] = {}
         return tr["report"]
 
@@ -2847,7 +2850,10 @@ class GameView:
         return [self._career_text(c, scout) for c in person.career[-2:]]
 
     def _verdict_options(self, verdict: Verdict) -> list[tuple[str, str]]:
-        return [(RENEW, "재계약"), (EXPIRE, "결별")] if verdict.expired else [(KEEP, "유임"), (FIRE, "해임")]
+        if verdict.expired:  # 계약이 끝나는 해: 프런트 의견이 해임이면 결별 쪽이 그 판정(해임)을 그대로 낸다
+            return [(KEEP if verdict.verdict == KEEP else RENEW, "재계약"),
+                    (FIRE if verdict.verdict == FIRE else EXPIRE, "결별")]
+        return [(KEEP, "유임"), (FIRE, "해임")]
 
     def _prospect_kind(self, d: dict) -> str:
         school = "대졸" if d["age"] >= COLLEGE_AGE else "고졸"
@@ -3135,7 +3141,7 @@ class GameView:
         office = self.league.offices.get(team.short)
         gone = {x for t, x in report.retired + report.released if t is team}
         cut = {x for t, x, _ in report.money_cuts}
-        lines += [f"{x.name}은(는) 은퇴·방출로 이미 떠났어요" for x in getattr(office, "release", [])
+        lines += [f"{josa(x.name, "은는")} 은퇴·방출로 이미 떠났어요" for x in getattr(office, "release", [])
                   if x in gone and x not in cut]
         lines += report.news_of(team)
         for role, changes in (("감독", report.manager_changes), ("스카우트", report.scout_changes)):
@@ -3486,7 +3492,7 @@ class GameView:
                                               for k, label in (("bat", "통산 타자"), ("pit", "통산 투수"),
                                                                ("award", "역대 수상"), ("hall", "명예의 전당"))])]
         if dk["rec"] == "hall":  # 리그 상태에 있어서 저장 슬롯 없이도 보인다
-            return rows + self._hall_rows(width)
+            return rows + self._fame_rows(width)
         span = self._record_data("span")
         if span is None:
             msg = ("저장 슬롯 없이 하는 게임이라 기록이 없어요." if self.save is None else
@@ -3517,7 +3523,7 @@ class GameView:
                              MINE_BG if mine else None))
         return rows
 
-    def _hall_rows(self, width: int) -> list[tuple]:
+    def _fame_rows(self, width: int) -> list[tuple]:
         me = self.player_team
         hall = self.league.hall if self.league is not None else []
         rows: list[tuple] = [("gap", 4), ("head", 28, "명예의 전당", f"{len(hall)}명")]
@@ -3741,7 +3747,7 @@ class GameView:
             if opt["advice"]:
                 reason, new = opt["advice"]
                 rows.append(("head", 28, "감독 의견", reason))
-                rows += self._text_rows(f"{p.name}을(를) {new.name}(으)로 바꿀 때라고 봐요. 그대로 가면 이 이닝에는"
+                rows += self._text_rows(f"{josa(p.name, "을를")} {josa(new.name, "으로")} 바꿀 때라고 봐요. 그대로 가면 이 이닝에는"
                                         " 이 투수로 다시 묻지 않아요.", width, TEXT, tiny)
                 rows.append(("buttons", 40, [(f"{new.name} 등판", ("pitcher", new.pid), False),
                                              ("그대로 가기", ("close",), False)]))

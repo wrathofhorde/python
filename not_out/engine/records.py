@@ -111,7 +111,10 @@ def offseason_records(report, teams, season=None) -> dict:
     for t, x in report.retired:
         moves.append(("은퇴", who(x), t.short, None, f"{x.age}세"))
     cut = {id(x) for _, x, _ in report.money_cuts}
+    traded_out = {id(x) for tr in report.trades for _, x in tr.dropped}  # 아래 트레이드 줄에서 따로 적는다
     for t, x in report.released:
+        if id(x) in traded_out:
+            continue
         moves.append(("연봉 정리" if id(x) in cut else "방출", who(x), t.short, None, ""))
     for m in report.fa_moves:
         detail = f"계약금 {m.level} {m.bonus}, 보상금 {m.compensation}, 연봉 {m.salary}" if m.team else "미계약"

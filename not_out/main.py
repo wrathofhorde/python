@@ -186,9 +186,9 @@ def run_sim(n: int, seed: int | None) -> None:
             tot["err"] += st.errors
 
     team_games = n * 2
-    print(f"{n}경기 시뮬레이션 결과")
-    print(f"  팀당 평균 득점   {tot['runs'] / team_games:.2f}   (KBO 참고치 약 4.5~5.0)")
-    print(f"  리그 타율        {tot['hits'] / tot['ab']:.3f}   (약 .260~.275)")
+    print(f"{n}경기 시뮬레이션 결과 (두 팀이 쉬는 날·1군 교체 없이 계속 맞붙어요. 리그 밸런스는 --season으로 봐요)")
+    print(f"  팀당 평균 득점   {tot['runs'] / team_games:.2f}   (시즌 목표 4.4~5.0보다 낮게 나와요)")
+    print(f"  리그 타율        {tot['hits'] / tot['ab']:.3f}   (시즌 목표 .255~.265보다 낮게 나와요)")
     print(f"  삼진율 (K/PA)    {tot['k'] / tot['pa']:.1%}   (약 18~22%)")
     print(f"  볼넷율 (BB/PA)   {tot['bb'] / tot['pa']:.1%}   (약 9~10%)")
     print(f"  팀당 경기당 홈런 {tot['hr'] / team_games:.2f}   (약 0.7~1.0)")

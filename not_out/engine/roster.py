@@ -62,7 +62,8 @@ class Move:
         return f"{self.down.name} 말소[{self.kind}{why}] ↔ {self.up.name} 등록{farm}"
 
 
-def manage(team: Team, day: int, season: "Season") -> list[Move]:
+def manage(team: Team, day: int, season: "Season", injured_only: bool = False) -> list[Move]:
+    """injured_only: 부상자 말소만 한다 (정규시즌이 끝난 뒤 포스트시즌 앞)."""
     moves: list[Move] = []
 
     def full() -> bool:
@@ -128,16 +129,18 @@ def manage(team: Team, day: int, season: "Season") -> list[Move]:
         gap = (x.value - up.value) / n
         return min(MAX_PATIENCE, 1 + max(0.0, gap) / PATIENCE_STEP)
 
-    # 0) 다친 선수는 부상자 명단에 올리고(2군으로 말소) 2군에서 대신 올린다. 준비된 선수가 없으면 다치지 않은 누구든
+    # 0) 다친 선수는 부상자 명단에 올리고(2군으로 말소) 2군에서 대신 올린다. 준비된 선수가 없으면 다치지 않은 같은 갈래 누구든
     for x in [p for p in team.all_pitchers if p.injury] + [b for b in team.batters if b.injury]:
         if isinstance(x, Pitcher):
             up = pitcher_candidate(x.is_starter) or pitcher_candidate(not x.is_starter) or best(
                 [p for p in team.farm_pitchers if not p.injury])
         else:
-            up = batter_candidate(x) or best([b for b in team.farm_batters if b.group == x.group and not b.injury]) \
-                or best([b for b in team.farm_batters if not b.injury])
+            # 같은 갈래(포수·내야·외야)에 성한 선수가 없으면 1군 구성을 지키려고 그대로 둔다
+            up = batter_candidate(x) or best([b for b in team.farm_batters if b.group == x.group and not b.injury])
         if up is not None:
             execute(x, up, "부상", x.injury)
+    if injured_only:
+        return moves
 
     # 1) 휴식·부상을 마친 선수 복귀: 같은 역할에서 기량이 가장 낮은 선수와 교대
     for x in list(team.farm_pitchers) + list(team.farm_batters):

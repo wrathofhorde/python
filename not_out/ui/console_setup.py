@@ -32,7 +32,7 @@ def _pick(text: str | None, options: list[str], ask: Callable[[str], str], say: 
 def _given(text: str | None, options: list[str], what: str, say: Callable[[str], None]) -> str | None:
     if text is None or text in options or (text.isdigit() and 1 <= int(text) <= len(options)):
         return text
-    say(f"  {what} '{text}'을(를) 찾을 수 없어요. 목록에서 고르세요.")
+    say(f"  {what} '{text}': 찾을 수 없어요. 목록에서 고르세요.")
     return None
 
 

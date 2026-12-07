@@ -249,6 +249,7 @@ class Game:
         park: 경기하는 구장 (없으면 홈 팀 구장). rain_after: 이만큼 반 이닝을 마친 뒤 비가 쏟아져 경기가 멈춘다
         (강우 콜드, 서스펜디드 또는 노게임). None이면 비가 오지 않는다."""
         self.exhibition = exhibition
+        self.doubleheader = doubleheader  # 같은 날 둘째 경기 (화면 안내용)
         self.park = park or home.park
         self.rain_after = rain_after
         self.called = ""  # "강우 콜드" / "서스펜디드" / "노게임": 비로 멈춘 경기
@@ -1906,8 +1907,10 @@ class Game:
         """서스펜디드 경기를 멈춘 자리(다음 반 이닝)부터 이어서 치를 준비를 한다. 그 뒤 play_next / play_all.
         rain_after: 이어서 치르는 날 비가 다시 오면, 처음부터 센 반 이닝 수. doubleheader: 같은 날 둘째 경기."""
         assert self.suspended
-        for t in (self.away, self.home):
+        self.doubleheader = doubleheader
+        for fi, t in enumerate((self.away, self.home)):
             t.resume_game(*self._snapshot[t], rest=not doubleheader)
+            self._refit(fi, t)
         self.is_over = False
         self.suspended = False
         self.called = ""
@@ -1923,6 +1926,40 @@ class Game:
             self.top = True
             self.inning += 1
         self._start_half()
+
+    def _refit(self, fi: int, team: Team) -> None:
+        """서스펜디드 재개: 멈춘 뒤 1군을 떠난 선수(부상·2군행·트레이드)를 지금 1군 선수로 바꾼다.
+        이 경기에 이미 나왔던 선수는 다시 나오지 못한다."""
+        played = {b for chain in self.lineage[fi] for b, _ in chain}
+        active = team.batters
+        for idx, old in enumerate(team.lineup):
+            if old in active:
+                continue
+            pos = team.slot_positions[idx]
+            pool = list(team.bench_today) + [b for b in active
+                                             if b not in played and b not in team.lineup and b not in team.bench_today]
+            fits = ([b for b in pool if b.position == pos] or [b for b in pool if pos == "DH" or b.group == old.group]
+                    or pool)
+            if not fits:
+                continue
+            x = fits[0]
+            team.lineup[idx] = x
+            if x in team.bench_today:
+                team.bench_today.remove(x)
+            self.batting_lines[x] = BattingLine(games=1)
+            self.lineage[fi][idx].append((x, pos))
+            self._pending.append(f"  ↳ 선수 교체({team.short}): {old.name} → {x.name} ({POSITION_NAMES.get(pos, '지명타자')})")
+        p = team.pitcher
+        if p not in team.all_pitchers:
+            used = self.pitchers_used[fi]
+            pool = [x for x in team.bullpen if x not in used] or [x for x in team.rotation if x not in used]
+            if pool:
+                new = min(pool, key=lambda x: x.tired / x.max_pitches)
+                team.pitcher = new
+                used.append(new)
+                self.pitching_lines[new] = PitchingLine(games=1)
+                self._entry_lead[new] = self.stats[fi].runs - self.stats[1 - fi].runs
+                self._pending.append(f"  ↳ 투수 교체({team.short}): {p.name} → {new.name}")
 
     def _charge_pitchers(self) -> None:
         """던진 공을 투수의 피로와 시즌 체력에 반영한다 (이미 반영한 만큼은 빼고)."""

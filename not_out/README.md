@@ -16,7 +16,7 @@ uv run main.py --season --difficulty normal --city 8 --name 11 --seed 3 --quiet 
 uv run main.py --league --new --difficulty easy --city 1 --name 1 --auto --years 10 --db /tmp/x.db   # 맡은 구단도 자동, 다른 저장 파일
 uv run main.py               # 터미널 문자 중계로 한 경기 (풀의 1·2번 팀)
 uv run main.py --seed 7      # 같은 시드면 같은 경기 재현
-uv run main.py --sim 1000    # N경기 일괄 시뮬레이션 → 밸런스 통계
+uv run main.py --sim 1000    # 두 팀 N경기 일괄 시뮬레이션 (쉬는 날·1군 교체가 없어 시즌보다 득점·타율이 낮게 나옴)
 uv run main.py --gui         # 390×844 세로형 pygame 화면 (새 경기마다 홈 팀·구장이 바뀐다)
 uv run main.py --gui --rain      # 야외 구장 경기마다 경기 중 비 (강우 콜드·서스펜디드 연출, 서스펜디드는 이어서 보기)
 uv run main.py --gui --allstar   # 전반기를 진행한 뒤 올스타전: 선발 결과 → 경기 시작 → MVP
@@ -67,6 +67,7 @@ uv run tools/make_teams.py           # 시드 고정 재생성
 | `engine/farm.py` | 2군 경기용 선수단 구성 (그날 라인업·선발) |
 | `engine/roster.py` | 1군·2군 이동 판단 (부상자 명단, 휴식·부진 말소, 복귀) |
 | `engine/hall.py` | 등번호, 리그 경력, 명예의 전당·영구결번 |
+| `engine/josa.py` | 이름 뒤 조사 고르기 (은/는, 을/를, 으로/로) |
 | `engine/injury.py` | 부상: 1군 정규시즌 출장마다 확률, 부위와 결장 기간 |
 | `engine/offseason.py` | 오프시즌: 성장·노쇠, 은퇴·방출, 스토브리그, FA 시장, 보직·포지션 변경, 신인 드래프트, 1군·2군 재편. FA 시장까지와 그 뒤로 나눠 트레이드가 가운데에 끼어든다 |
 | `engine/report.py` | 팀 분석 보고서: 자리별 전력 등급(리그 순위), 내년 위험(FA·은퇴·하락·몸값), 올라올 유망주, 보강할 자리와 프런트 추천 전략, 자리별 트레이드 후보와 FA 데려올 가능성 어림 (GUI 오프시즌 1단계) |

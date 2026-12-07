@@ -16,7 +16,8 @@ from .offseason import (
     start_offseason,
 )
 from .records import offseason_records, season_records
-from .salary import money
+from .club import SALARY_CAP
+from .salary import money, payroll
 from .season import FIRST_SEASON, Season
 from .stats import BattingLine, PitchingLine
 from .team import Manager, Scout, Team
@@ -51,6 +52,7 @@ class League:
             for t in teams:
                 if t.get("short") == player.get("team"):
                     t.setdefault("difficulty", player.get("difficulty"))
+        self.pay_level: float | None = None  # 지난 오프시즌이 연봉 총액 상한을 따진 리그 수준 (1년째는 없음)
         self.last_report = ""  # 마지막으로 치른 시즌의 리포트 (keep_report일 때)
         # 구단 약칭별 오프시즌 결정 주체. 여기 없는 구단은 컴퓨터가 자동으로 정한다. 저장하지 않는다
         self.offices: dict[str, FrontOffice] = {}
@@ -86,14 +88,18 @@ class League:
     @classmethod
     def from_dict(cls, d: dict) -> "League":
         """저장 형태(to_dict)에서. 모르는 키(GUI 진행 기록 등)는 읽지 않는다."""
-        return cls(d["teams"], d["year"], d.get("seed"), d.get("history"), d.get("scouts"), d.get("managers"),
-                   d.get("player"), d.get("next_pid", 1), d.get("hall"))
+        league = cls(d["teams"], d["year"], d.get("seed"), d.get("history"), d.get("scouts"), d.get("managers"),
+                     d.get("player"), d.get("next_pid", 1), d.get("hall"))
+        league.pay_level = d.get("pay_level")
+        return league
 
     def to_dict(self) -> dict:
         d = {"version": SAVE_VERSION, "year": self.year, "seed": self.seed, "history": self.history,
              "scouts": self.scouts, "managers": self.managers, "teams": self.teams, "next_pid": self.next_pid}
         if self.hall:
             d["hall"] = self.hall
+        if self.pay_level:
+            d["pay_level"] = self.pay_level
         if self.player:
             d["player"] = self.player
         return d
@@ -129,6 +135,14 @@ class League:
         self._expect = {t: i for i, t in enumerate(sorted(teams, key=lambda t: -power[t]), 1)}
         season = Season(teams, games, seed=self._rng("season").randrange(2**31), farm_games=farm_games,
                         year=self.calendar_year)
+        if self.pay_level:
+            # 리그 수준이 내려가 새 연봉 총액이 상한을 넘은 구단은 오프시즌이 상한을 따진 수준으로 매긴다
+            for t in teams:
+                pr = season.payrolls[t]
+                if pr.total - pr.foreign > SALARY_CAP:
+                    old = payroll(t, self.pay_level)
+                    if old.total < pr.total:
+                        season.payrolls[t] = old
         # 플레이어가 맡은 구단은 컴퓨터 구단끼리의 시즌 중 트레이드에 끼지 않는다
         season.human = set(self.offices) | ({self.player["team"]} if self.player else set())
         return season
@@ -147,6 +161,7 @@ class League:
             t.clear_plan()  # 플레이어가 시즌 동안 정한 타순·승리조는 시즌과 함께 끝난다
         pool = [Scout(**d) for d in self.scouts]
         bosses = [Manager(**d) for d in self.managers]
+        self.pay_level = season.talent_level  # 다음 시즌 연봉이 상한을 넘으면 이 수준으로 다시 매긴다
         return start_offseason(season.teams, season, self._rng("offseason"), self.year, pool, bosses, self._expect,
                                self.offices)
 
